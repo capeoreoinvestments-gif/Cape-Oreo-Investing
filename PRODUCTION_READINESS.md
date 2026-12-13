@@ -43,7 +43,7 @@ The Worker code deployment and Render static-site deployment are live. The stora
 
 ## Other release blockers
 
-- Full customer and administrator journeys need staging tests.
+- Full customer and administrator journeys, including notification rendering and ownership-isolation tests, still need browser-based staging verification.
 - KYC malware scanning, retention/deletion policy, privacy and data-residency review remain outstanding.
 - Email verification, MFA, rate limiting, security monitoring and operational runbooks remain outstanding.
 - Trusted chain-monitor service is not implemented; deposit credit remains disabled.
