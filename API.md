@@ -36,3 +36,19 @@ The health endpoint reports storage configured only when both S3 credentials are
 - Do not accept real identity documents until upload, retrieval, access isolation, malware scanning, retention/deletion controls, and privacy/data-residency review are complete.
 - Deposit credit remains disabled until a trusted chain monitor is implemented.
 - Withdrawals remain manual-review only; automated signing is disabled.
+
+
+## Customer notifications
+
+Authenticated customer routes:
+
+- `GET /api/v1/notifications` — returns the signed-in user's latest 50 notifications and unread count.
+- `POST /api/v1/notifications/{id}/read` — marks one notification as read, scoped to the signed-in user.
+- `POST /api/v1/notifications/read-all` — marks all of the signed-in user's notifications as read.
+
+KYC workflow events create in-app notifications:
+- Successful document submission creates a pending-review notice.
+- Administrator approval creates an approval notice.
+- Administrator rejection creates a notice with the administrator's reason when provided.
+
+Notifications are stored in D1 table `user_notifications`, with deduplication keys to prevent repeated events from creating duplicate notices. The customer portal displays an unread badge, inbox, individual mark-as-read actions, and mark-all-as-read. These are **in-app notifications only**; email delivery is not configured.
