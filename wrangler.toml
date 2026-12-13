@@ -3,6 +3,12 @@ main = "src/index.ts"
 compatibility_date = "2026-12-13"
 workers_dev = true
 
-# Bind a D1 database as DB and a private R2 bucket as KYC_DOCUMENTS
-# only after provisioning them in the Cape Oreo Cloudflare account.
-# Keep resource IDs and secrets out of source control.
+[[d1_databases]]
+binding = "DB"
+database_name = "cape-oreo-investments-db"
+database_id = "0f86d479-8ccb-4741-85bf-870b881ddab1"
+
+# Add the private R2 bucket binding after R2 is enabled in the Cloudflare account:
+# [[r2_buckets]]
+# binding = "KYC_DOCUMENTS"
+# bucket_name = "cape-oreo-kyc-private"
