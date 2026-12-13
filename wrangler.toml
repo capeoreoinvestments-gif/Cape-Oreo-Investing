@@ -1,14 +1,8 @@
-name = "11investor"
-main = "src/index.ts"
-compatibility_date = "2026-12-13"
-workers_dev = true
-
-[[d1_databases]]
-binding = "DB"
-database_name = "cape-oreo-investments-db"
-database_id = "0f86d479-8ccb-4741-85bf-870b881ddab1"
-
-# Add the private R2 bucket binding after R2 is enabled in the Cloudflare account:
-# [[r2_buckets]]
-# binding = "KYC_DOCUMENTS"
-# bucket_name = "cape-oreo-kyc-private"
+# Cape Oreo — Cloudflare Workers Static Assets (optional)
+# If you deploy with Pages, Pages ignores this file and uses _headers + _redirects.
+# If you deploy with Workers, `npx wrangler deploy` uses this file to serve this folder as static assets.
+name = "1investor"
+compatibility_date = "2026-12-12"
+[assets]
+directory = "./"
+not_found_handling = "single-page-application"
