@@ -2,50 +2,70 @@
 
 ## Current infrastructure
 
-- Production API Worker: `11investor`.
-- Customer/admin frontend: Render static site.
-- Database: Cloudflare D1 (`cape-oreo-investments-db`).
-- KYC object storage: private Supabase bucket `cape-oreo-kyc-private`, 5 MB limit, JPEG/PNG/PDF.
-- Supabase project region: `eu-central-1`.
+- Production API Worker: Cloudflare Worker 11investor.
+- Customer and administrator portals: Render static site, publish directory public/.
+- Database: Cloudflare D1, cape-oreo-investments-db.
+- KYC storage: private Supabase Storage S3-compatible bucket cape-oreo-kyc-private, 5 MB limit, JPEG/PNG/PDF.
+- Supabase project region: eu-central-1.
+- KYC storage credentials are server-side Cloudflare secrets only. Never expose their values in source code, the browser, or support messages.
 
-## KYC upload root-cause findings
+## KYC storage verification
 
-The earlier REST upload attempts were rejected by Supabase before objects were created:
-- The new `sb_secret_...` API key was reported as `bad_checksum`.
-- The legacy JWT Bearer credential failed JWT signature verification.
-- Earlier requests were also rejected when the required Authorization header was absent.
+The production Worker uses the Supabase S3-compatible endpoint with AWS Signature Version 4. The administrator-only synthetic storage test performs upload, download, content-hash verification, and deletion. The test passed in production. Customer KYC upload and the administrator review flow were also exercised; the KYC decision and audit record were persisted.
 
-These were authentication failures, not bucket MIME or file-size failures. No KYC rows or objects were persisted from those attempts.
+The bucket is private. Malware scanning, retention/deletion automation, privacy notices, and data-residency review remain outstanding before broad production use of real identity documents.
 
-## Current remediation deployed
+## Customer portal and notifications
 
-The production Worker `11investor` uses Supabase's S3-compatible interface with AWS Signature Version 4:
-- `PUT` for object upload.
-- `GET` for administrator retrieval.
-- `DELETE` for cleanup and test-object deletion.
-- Project region: `eu-central-1`.
-- Direct storage hostname: `gigpuswnmzycqbsuxjxk.storage.supabase.co`.
-- Required Worker secrets: `SUPABASE_S3_ACCESS_KEY_ID` and `SUPABASE_S3_SECRET_ACCESS_KEY`.
+The live customer portal includes:
+- Customer notifications inbox, unread count, mark-one-read and mark-all-read.
+- KYC status, review date, and administrator rejection feedback.
+- Wallet address list and wallet request form.
+- Available/reserved balance summary.
+- Deposit activity, transaction history, and withdrawal history views.
 
-Both S3 secret **binding names** are now present on the production Worker. Secret values are not read by the management connection, so their validity is not independently confirmed yet. The obsolete API key/JWT storage implementation is absent from the deployed KYC module, although the old secret bindings remain in Worker settings and are not used by this KYC code.
+Notifications are in-app only; outbound email delivery is not configured.
 
-An administrator-only storage self-test has been deployed at `POST /api/v1/admin/kyc/storage-test`. The Admin Console now has a **Test storage** button under Identity reviews. It creates a small synthetic object in a `system-checks/` prefix, reads it back, verifies the content hash, and deletes it. It does not create a customer KYC submission or use actual identity information.
+## Self-custody ledger and withdrawal changes
 
-The Worker code deployment and Render static-site deployment are live. The storage self-test has not yet been run, and Supabase currently reports zero stored objects.
+Migration 0004_self_custody_ledger.sql was committed and applied to production D1. It adds:
+- wallet_balances with exact integer atomic-unit strings for available and reserved amounts.
+- Ledger transaction metadata for customer, asset, network, amount, description, and transaction hash.
+- Withdrawal idempotency support and indexes.
 
-## Required next steps
+The production Worker 11investor was updated and read back from Cloudflare. The customer withdrawal route now requires approved KYC, an assigned wallet, a network-compatible destination address, valid decimal precision, and sufficient available balance. It uses a D1 atomic batch to reserve funds and create the double-entry reservation. A concurrent balance change causes the request to fail rather than overspend.
 
-1. Sign in to the Admin Console at https://cape-oreo-securities-crypto.onrender.com/admin.html.
-2. Under Identity reviews, click **Test storage**. A successful result must show upload, download, content verification, and cleanup as passed.
-3. If the test fails, capture the displayed S3 error code. The Worker records safe status/code diagnostics without logging credential values.
-4. After the storage test passes, submit the three synthetic KYC test files and verify D1 metadata, Supabase object count, administrator downloads, and denial for non-admin access.
-5. Remove the obsolete `SUPABASE_SECRET_KEY` and `SUPABASE_SERVICE_ROLE_JWT` bindings after confirming no other Worker routes use them.
+The administrator workflow now:
+- Approves a request for manual signing only; it does not broadcast.
+- Releases reserved funds to available balance if a pending request is rejected.
+- Records a transaction hash only after an operator has broadcast from the self-custody wallet process.
+- Leaves funds reserved until independent node confirmation.
 
-## Other release blockers
+The customer portal displays the requested amount in asset units. No private key, seed phrase, or signing share is stored in Cloudflare, Render, the browser, or D1.
 
-- Full customer and administrator journeys, including notification rendering and ownership-isolation tests, still need browser-based staging verification.
-- KYC malware scanning, retention/deletion policy, privacy and data-residency review remain outstanding.
-- Email verification, MFA, rate limiting, security monitoring and operational runbooks remain outstanding.
-- Trusted chain-monitor service is not implemented; deposit credit remains disabled.
-- Withdrawals remain manual review only; no automated signing or custody key management.
-- **NO-GO for production funds or real customer identity documents** until the security review and end-to-end staging tests pass.
+## Deposit monitoring remains disabled
+
+There is no production chain monitor connected to Bitcoin Core, Ethereum execution/consensus nodes, or a TRON node. The chain deposit event endpoint remains disabled. No customer balances are credited from manually entered transaction hashes or administrator assertions.
+
+The current D1 verification returned zero rows in wallet_accounts, wallet_balances, withdrawal_requests, chain_deposits, ledger_transactions, and ledger_entries at the time of the check. There are therefore no ledger-funded withdrawals available to process.
+
+To enable deposits, the operator must provision a private monitor that verifies network identity, contract/event data, destination address, exact atomic amount, confirmation/finality, duplicate references, and reorgs using the operator's own nodes. Its server-to-server authentication and RPC endpoints are not configured yet. The supported network list also needs confirmation against the chains actually operated.
+
+## Validation already performed
+
+- D1 migration and required columns/indexes applied successfully.
+- Worker 11investor deployment accepted by Cloudflare and read-back verified for balance, reservation, release, and manual-broadcast routes.
+- Render static-site deployments for customer and admin UI changes reached live status.
+- Supabase security/performance/health issue scan returned no findings at the time of the check.
+
+## Remaining release blockers
+
+- No chain monitor or chain-crediting flow.
+- No independent outgoing-transaction reconciliation or reorg reversal process.
+- No offline signing integration, multisignature policy, hot-wallet limit, sweep process, or operational fee schedule.
+- Customer and administrator UI changes still require browser-based staging tests for ownership isolation, idempotency, concurrent reservations, rejection/release, and broadcast recording.
+- The new Worker TypeScript source has not yet had a successful project typecheck or full automated test run in this session.
+- Email verification, MFA, login throttling, security monitoring, incident response, and operational runbooks need further completion.
+- KYC malware scanning, retention/deletion automation, privacy and data-residency review are outstanding.
+
+**NO-GO for accepting customer deposits, crediting balances, or paying withdrawals until the private node monitor, custody controls, fee policy, reconciliations, and end-to-end staging tests are implemented and verified.**
