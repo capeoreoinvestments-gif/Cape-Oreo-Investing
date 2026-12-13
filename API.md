@@ -2,7 +2,7 @@
 
 Base URL: `https://11investor.capeoreoinvestments.workers.dev`
 
-All authenticated requests use `Authorization: Bearer <token>`. Responses are JSON unless a KYC document is downloaded. Tokens expire after 7 days. Passwords are PBKDF2-SHA256 hashed; session tokens are stored as SHA-256 hashes.
+All authenticated requests use `Authorization: Bearer <token>`. Responses are JSON unless a KYC document is downloaded. Tokens expire after 7 days. Passwords are currently PBKDF2-SHA256 hashed at 100,000 iterations to stay within the Cloudflare Workers runtime limit; session tokens are stored as SHA-256 hashes. This is a temporary compatibility setting, not the final production password-storage standard. Migrate to Argon2id or a dedicated authentication service with a stronger work factor before production onboarding.
 
 ## Customer authentication
 - `POST /api/v1/auth/register` — JSON `{ "email": "...", "password": "at least 12 characters" }`
