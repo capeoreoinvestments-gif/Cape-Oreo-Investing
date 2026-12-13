@@ -3648,6 +3648,13 @@ input[type=range]{
 <style id="co-modal-fix">
 /* FIX: every page / popup must appear fully, never clipped */
 [role="dialog"], [role="alertdialog"], .co-modal, #co-search > div, #co-terms-gate > div { max-height: 90dvh !important; overflow-y: auto !important; box-sizing: border-box !important; }
+/* Mobile registration gate: keep the panel and checkbox rows inside the viewport. */
+#co-terms-gate { box-sizing:border-box!important; padding:14px!important; }
+#co-terms-gate > div { width:min(100%,480px)!important; max-width:480px!important; min-width:0!important; box-sizing:border-box!important; margin:auto!important; }
+#co-terms-gate label { display:flex!important; width:100%!important; max-width:100%!important; min-width:0!important; justify-content:flex-start!important; align-items:flex-start!important; gap:12px!important; box-sizing:border-box!important; }
+#co-terms-gate label input[type="checkbox"] { display:block!important; flex:0 0 18px!important; width:18px!important; height:18px!important; min-width:18px!important; margin:2px 0 0!important; }
+#co-terms-gate label span { display:block!important; flex:1 1 auto!important; min-width:0!important; max-width:100%!important; overflow-wrap:anywhere!important; }
+#co-terms-gate button { display:block!important; width:100%!important; max-width:100%!important; box-sizing:border-box!important; }
 div[style*="position:fixed"][style*="inset:0"], div[style*="position: fixed"][style*="inset: 0"] { overflow-y: auto !important; }
 #co-loading.hidden { display: none !important; }
 /* FAQ + View More buttons must always look clickable */
