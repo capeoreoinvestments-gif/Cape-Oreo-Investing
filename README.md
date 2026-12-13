@@ -26,7 +26,7 @@ This platform is limited to crypto transaction processing, wallet and deposit-ad
 - Customer registration, login, logout and 7-day bearer sessions.
 - Password hashing with PBKDF2-SHA256; only session-token hashes are stored.
 - One-time admin bootstrap endpoint protected by a Cloudflare Worker secret.
-- KYC submission/status and admin review endpoints; private document storage requires the R2 binding.
+- KYC submission/status and admin review endpoints; private document storage uses a private Supabase Storage bucket; Worker secret `SUPABASE_SECRET_KEY` is required.
 - KYC approval gate for wallet address requests and withdrawal requests.
 - Admin-controlled assignment of deposit addresses.
 - Deposit-credit endpoint is intentionally disabled until an independent blockchain monitor is implemented and verified.
@@ -37,19 +37,20 @@ See [API.md](./API.md) for endpoint details and configuration.
 
 ## Outstanding activation requirements
 
-1. **R2 is not enabled on the Cloudflare account yet.** Enable R2 in the Cloudflare Dashboard, create a private bucket named `cape-oreo-kyc-private` in the EU region, and bind it as `KYC_DOCUMENTS` on Worker `11investor`. Until then, KYC document upload/download is unavailable.
-2. Set Worker secrets `ADMIN_BOOTSTRAP_SECRET` and `CHAIN_MONITOR_SECRET` in Workers & Pages → 11investor → Settings → Variables and Secrets.
-3. Call the one-time admin bootstrap endpoint using the secret, then sign in as the administrator.
-4. Deploy and independently test a trusted blockchain monitor before enabling deposit credits. The `CHAIN_MONITOR_SECRET` binding has been removed until then.
-5. Assign deposit addresses only from a reviewed custody setup. This application does not generate private keys.
-6. Withdrawals are review-only. No private key storage, transaction signing, or blockchain broadcasting is implemented.
+1. **Supabase KYC bucket is created.** The private bucket `cape-oreo-kyc-private` exists in the `Cape Oreo Investing` Supabase project, with a 5 MB limit and JPEG, PNG and PDF allowlist.
+2. Create a Supabase secret API key in Project Settings → API Keys. Add it as the `SUPABASE_SECRET_KEY` secret in Cloudflare Workers & Pages → `11investor` → Settings → Variables and Secrets. Never expose this key in the frontend or GitHub.
+3. The Worker has been updated to use Supabase Storage. KYC upload/download remains unavailable until `SUPABASE_SECRET_KEY` is configured.
+4. Rotate and use `ADMIN_BOOTSTRAP_SECRET` for the one-time administrator setup, then sign in as the administrator.
+5. Deploy and independently test a trusted blockchain monitor before enabling deposit credits. Deposit crediting is disabled until then.
+6. Assign deposit addresses only from a reviewed custody setup. This application does not generate private keys.
+7. Withdrawals are review-only. No private key storage, transaction signing, or blockchain broadcasting is implemented.
 
 ## Current activation status
 
 - Customer portal and administrator console are deployed.
 - Cloudflare D1 is connected; no customer or administrator accounts have been created yet.
 - The one-time administrator setup page requires the owner to rotate `ADMIN_BOOTSTRAP_SECRET` in Cloudflare Dashboard and enter it directly in the setup page. Never send the secret or account password through chat.
-- Cloudflare R2 is not enabled on the account. KYC document storage and uploads remain disabled until R2 is enabled and the private bucket is bound to the Worker.
+- Supabase private bucket `cape-oreo-kyc-private` is created. KYC upload/download will activate after the Worker secret `SUPABASE_SECRET_KEY` is configured.
 - Deposit crediting is disabled until a trusted blockchain monitor exists. Withdrawal requests remain manual review only; no signing or broadcasting exists.
 
 ## Security and production readiness
