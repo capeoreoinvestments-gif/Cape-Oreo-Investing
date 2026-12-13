@@ -1,42 +1,54 @@
-# Cape Oreo Investing
+# Cape Oreo Securities and Crypto
 
-This repository contains the **1investor / Cape Oreo Investing** customer-facing frontend. It is the separate investing-platform project and must not be confused with the Cape Oreo Securities and Crypto transaction-processing/KYC project.
+This repository contains the customer and administration portal plus the Cloudflare Worker API for Cape Oreo Securities and Crypto.
+
+## Production services
+
+- Customer portal: https://cape-oreo-securities-crypto.onrender.com
+- Admin console: https://cape-oreo-securities-crypto.onrender.com/admin.html
+- One-time admin setup: https://cape-oreo-securities-crypto.onrender.com/admin-setup.html
+- API health: https://11investor.capeoreoinvestments.workers.dev/health
+- API base: https://11investor.capeoreoinvestments.workers.dev
+- Cloudflare Worker: `11investor` (the authoritative Worker for this project)
+- Worker entry point: `src/index.ts`
+- D1 database: `cape-oreo-investments-db`
+- Supabase project: `Cape Oreo Investing`
+- Private KYC bucket: `cape-oreo-kyc-private`
+
+Do not deploy this project to Worker `1investor`. That name belongs to a separate deployment and must not be used by this repository's Wrangler configuration.
 
 ## Deployment
 
-- Customer website / Cloudflare Worker: `https://1investor.capeoreoinvestments.workers.dev`
-- Worker name: `1investor`
+This repository's Wrangler configuration deploys the API Worker only. The Render-hosted static frontend is deployed separately from `public/`.
+
 - Worker configuration: `wrangler.toml`
-- Static asset directory: `site/`
-- Frontend repository: `capeoreoinvestments-gif/Cape-Oreo-Investing`, branch `main`
-- Backend API: `https://cape-oreo-backend-3.onrender.com`
-- Backend repository: `capeoreoinvestments-gif/Cape-oreo-backend`, branch `main`
-- Render backend service: `Cape-oreo-backend-3`
+- Worker entry: `src/index.ts`
+- D1 binding: `DB`
+- D1 migrations: `migrations/`
+- Frontend files: `public/`
+- Worker deploy command: `npm run deploy`
+- Type check: `npm run typecheck`
+- Tests: `npm test`
 
-## Owner portal
+Secrets are configured in Cloudflare Worker settings and must never be committed:
+- `SUPABASE_SECRET_KEY` — server-side access to private KYC storage.
+- `ADMIN_BOOTSTRAP_SECRET` — one-time administrator bootstrap.
 
-The owner-only portal is a separate, unlinked page in the frontend:
+Never place secrets, passwords, private keys, seed phrases, or real identity documents in GitHub or chat.
 
-- Owner portal: `https://1investor.capeoreoinvestments.workers.dev/owner.html`
-- Files: `site/owner.html` and `site/owner.js`
-- Access is protected by the backend owner-passcode hash. The passcode itself must never be committed to the repository or shared in chat.
-- The portal uses the 1investor backend API at `https://cape-oreo-backend-3.onrender.com`.
+## Authentication and KYC
 
-## Platform scope
+Customer authentication is handled by Worker routes under `/api/v1/auth/`. Passwords are hashed server-side using PBKDF2-SHA256. Session tokens are stored as SHA-256 hashes.
 
-Cape Oreo Investing is the investing-platform project. Its frontend includes market-information, account, plan, dashboard and risk-disclosure experiences. Do not describe it as the separate crypto-only KYC transaction-processing system.
+KYC files are stored in the private Supabase Storage bucket `cape-oreo-kyc-private`. The Worker uses the server-side `SUPABASE_SECRET_KEY`; the browser does not receive this key. The health endpoint currently reports private document storage configured and KYC enabled. Use synthetic files for integration tests until malware scanning, retention/deletion controls, privacy review and access monitoring are completed.
 
-## Backend and operational safeguards
+## Operational safeguards
 
-The backend is maintained in the separate `Cape-oreo-backend` repository and deployed as the Render service above. Deposits and withdrawals are controlled by backend feature flags and must remain disabled until the corresponding operational and compliance integrations have been reviewed and explicitly enabled. Owner review and audit records are part of the administrative workflow.
+- Deposit event ingestion remains disabled until a trusted blockchain monitor is independently implemented and verified.
+- Wallet address assignment is admin-controlled.
+- Withdrawals are manual-review only; this Worker does not sign or broadcast transactions.
+- Do not accept real customer funds or represent the platform as production-ready until the security and operational blockers in `SECURITY_REVIEW.md` are resolved and independently tested.
 
-## Important project separation
+## Project boundaries
 
-The following belong to a different project and must not be configured or documented as the 1investor deployment:
-
-- Cape Oreo Securities and Crypto
-- Worker name `11investor`
-- Any separate Render-hosted Cape Oreo Securities and Crypto customer/admin portal
-- Any D1/Supabase KYC transaction-processing deployment dedicated to that separate project
-
-Keep repository, Worker, backend service, secrets, databases, domains and deployment changes scoped to the correct project.
+The `11investor` Worker, this D1 database, the Supabase KYC bucket, and the Render portal above belong to Cape Oreo Securities and Crypto. Keep all changes scoped to this project. Do not modify Worker `1investor` or its separate site/backend.
