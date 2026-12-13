@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   SUPABASE_SECRET_KEY?: string;
+  SUPABASE_SERVICE_ROLE_JWT?: string;
   ADMIN_BOOTSTRAP_SECRET?: string;
 }
 const cors={"access-control-allow-origin":"https://cape-oreo-securities-crypto.onrender.com","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"authorization, content-type, x-bootstrap-secret, x-chain-monitor-secret","access-control-max-age":"86400","vary":"Origin"};
@@ -18,9 +19,9 @@ async function bodyJson(req:Request){try{return await req.json() as Record<strin
 async function session(req:Request,env:Env){const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"");if(!token)return null;return await env.DB.prepare("SELECT u.id,u.email,u.role FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),new Date().toISOString()).first<{id:string,email:string,role:string}>();}
 async function audit(env:Env,actor:string,action:string,type:string,target:string,meta={}){await env.DB.prepare("INSERT INTO admin_audit_log(id,actor_id,action,target_type,target_id,metadata_json) VALUES(?,?,?,?,?,?)").bind(id(),actor,action,type,target,JSON.stringify(meta)).run();}
 const KYC_BUCKET="cape-oreo-kyc-private";
-const storageReady=(env:Env)=>Boolean(env.SUPABASE_SECRET_KEY);
+const storageReady=(env:Env)=>Boolean(env.SUPABASE_SECRET_KEY&&env.SUPABASE_SERVICE_ROLE_JWT);
 const storageUrl=(env:Env,path:string)=>"https://gigpuswnmzycqbsuxjxk.supabase.co/storage/v1"+path;
-const storageHeaders=(env:Env,extra:Record<string,string>={})=>({"apikey":env.SUPABASE_SECRET_KEY!,"authorization":"Bearer "+env.SUPABASE_SECRET_KEY!,...extra});
+const storageHeaders=(env:Env,extra:Record<string,string>={})=>({"apikey":env.SUPABASE_SECRET_KEY!,"authorization":"Bearer "+env.SUPABASE_SERVICE_ROLE_JWT!,...extra});
 async function storeKycFile(env:Env,key:string,file:File){const path="/object/"+KYC_BUCKET+"/"+key.split("/").map(encodeURIComponent).join("/");const r=await fetch(storageUrl(env,path),{method:"POST",headers:storageHeaders(env,{"content-type":file.type,"cache-control":"no-store","x-upsert":"false"}),body:await file.arrayBuffer()});if(!r.ok)throw new Error("supabase_storage_upload_failed");}
 async function removeKycFile(env:Env,key:string){const r=await fetch(storageUrl(env,"/object/"+KYC_BUCKET),{method:"DELETE",headers:storageHeaders(env,{"content-type":"application/json"}),body:JSON.stringify({prefixes:[key]})});if(!r.ok)throw new Error("supabase_storage_delete_failed");}
 async function readKycFile(env:Env,key:string){const path="/object/"+KYC_BUCKET+"/"+key.split("/").map(encodeURIComponent).join("/");return await fetch(storageUrl(env,path),{headers:storageHeaders(env)});}
