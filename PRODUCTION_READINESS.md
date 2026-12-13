@@ -3,32 +3,40 @@
 ## Current infrastructure
 
 - Production API Worker: `11investor`.
-- Frontend: Render static site.
-- Database: Cloudflare D1.
-- KYC object storage: private Supabase bucket `cape-oreo-kyc-private` (5 MB, JPEG/PNG/PDF).
-- Existing Worker binding names include `SUPABASE_SECRET_KEY`, `ADMIN_BOOTSTRAP_SECRET`, and `DB`.
+- Customer/admin frontend: Render.
+- Database: Cloudflare D1 (`cape-oreo-investments-db`).
+- KYC object storage: private Supabase bucket `cape-oreo-kyc-private`, 5 MB limit, JPEG/PNG/PDF.
+- Supabase project region: `eu-central-1`.
 
-## KYC upload failure diagnosis
+## KYC upload root-cause findings
 
-A synthetic KYC upload reached Supabase Storage but was rejected before object creation. Supabase logs showed:
-- Storage upload returned HTTP 400 / AccessDenied.
-- The new `sb_secret_...` API key was reported with `bad_checksum`.
-- The same non-JWT secret key was also being sent in the `Authorization: Bearer` header, where Supabase reports `Invalid Compact JWS`.
+The REST upload attempts were rejected by Supabase before objects were created:
+- The new `sb_secret_...` API key was logged as `bad_checksum`.
+- The legacy JWT used as the Bearer credential failed JWT signature verification.
+- Earlier requests were also rejected when the required Authorization header was absent.
 
-The Worker was updated to separate the credentials:
-- `SUPABASE_SECRET_KEY` is sent in the `apikey` header.
-- `SUPABASE_SERVICE_ROLE_JWT` is sent in the `Authorization: Bearer` header.
-- KYC is reported as configured only when both bindings exist.
+These are credential-validation failures, not bucket MIME or file-size failures. D1 and Supabase showed zero persisted KYC records/objects after the failed attempts.
 
-The updated Worker is deployed, but the upload test is **not yet passed**. The currently configured secret key must be replaced with a complete valid key, and the legacy service-role JWT must be added as a separate Cloudflare secret.
+## Current remediation deployed
+
+The production Worker `11investor` now uses Supabase's S3-compatible interface with AWS Signature Version 4 for KYC object operations:
+- `PUT` for upload.
+- `GET` for administrator document retrieval.
+- `DELETE` for cleanup after a partial failed submission.
+- The project region is configured as `eu-central-1`, with direct storage hostname `gigpuswnmzycqbsuxjxk.storage.supabase.co`.
+- The Worker requires `SUPABASE_S3_ACCESS_KEY_ID` and `SUPABASE_S3_SECRET_ACCESS_KEY`.
+- The deployed bundle was checked for the S3 signer and no longer references the old Supabase JWT/API key bindings for KYC storage.
+
+The code deployment is complete, but S3 credentials have not yet been added and the upload test has not passed. Supabase S3 access keys are high-privilege credentials that bypass RLS across all buckets; keep them only in Cloudflare Worker secrets.
 
 ## Required next steps
 
-1. In Supabase Project Settings → API Keys, create/copy a complete new `sb_secret_...` key and set it as Cloudflare Worker secret `SUPABASE_SECRET_KEY`.
-2. In the Legacy anon, service_role API keys tab, copy the JWT-based `service_role` key and set it as Cloudflare Worker secret `SUPABASE_SERVICE_ROLE_JWT`.
-3. Save/deploy Worker `11investor`. Do not send either key in chat.
-4. Confirm `/health` reports `privateDocumentStorageConfigured:true`.
-5. Retry the three synthetic test documents. Verify D1 metadata and Supabase object count; then test authenticated admin download and ensure non-admin access is denied.
+1. In Supabase Storage → Configuration → S3, enable the S3 protocol and generate an Access Key ID / Secret Access Key pair. Save the secret access key when it is shown.
+2. Add `SUPABASE_S3_ACCESS_KEY_ID` and `SUPABASE_S3_SECRET_ACCESS_KEY` as secrets on the production Cloudflare Worker `11investor`. Do not send either value in chat.
+3. Confirm `/health` reports `privateDocumentStorageProvider: "supabase_storage_s3"` and `privateDocumentStorageConfigured: true`.
+4. Upload synthetic test documents. Verify D1 metadata and Supabase object count.
+5. Test administrator retrieval and verify that non-admin users cannot access KYC document routes.
+6. After successful validation, remove the obsolete `SUPABASE_SECRET_KEY` and `SUPABASE_SERVICE_ROLE_JWT` bindings.
 
 ## Other release blockers
 
