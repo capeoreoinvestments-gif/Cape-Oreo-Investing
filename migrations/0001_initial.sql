@@ -20,7 +20,6 @@ CREATE TABLE IF NOT EXISTS kyc_submissions (
   submitted_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
-
 CREATE INDEX IF NOT EXISTS idx_kyc_user_submitted ON kyc_submissions(user_id, submitted_at DESC);
 CREATE INDEX IF NOT EXISTS idx_kyc_status_submitted ON kyc_submissions(status, submitted_at DESC);
 
@@ -33,7 +32,6 @@ CREATE TABLE IF NOT EXISTS kyc_documents (
   byte_size INTEGER NOT NULL CHECK (byte_size > 0 AND byte_size <= 5242880),
   uploaded_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
-
 CREATE TABLE IF NOT EXISTS admin_notes (
   id TEXT PRIMARY KEY,
   submission_id TEXT NOT NULL REFERENCES kyc_submissions(id),
@@ -50,20 +48,17 @@ CREATE TABLE IF NOT EXISTS wallet_accounts (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   UNIQUE(user_id, asset, network)
 );
-
 CREATE TABLE IF NOT EXISTS deposit_addresses (
   id TEXT PRIMARY KEY,
   wallet_account_id TEXT NOT NULL REFERENCES wallet_accounts(id),
+  network TEXT NOT NULL CHECK (network IN ('TRC20', 'ERC20', 'BITCOIN', 'ETHEREUM')),
   address TEXT NOT NULL,
   address_reference TEXT,
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  UNIQUE(wallet_account_id, address),
-  UNIQUE(network_placeholder)
+  UNIQUE(network, address),
+  UNIQUE(wallet_account_id, address)
 );
-
--- A unique per-network address constraint is added in application migrations
--- after the network column is denormalized into this table.
 
 CREATE TABLE IF NOT EXISTS chain_deposits (
   id TEXT PRIMARY KEY,
@@ -79,7 +74,6 @@ CREATE TABLE IF NOT EXISTS chain_deposits (
   credited_at TEXT,
   UNIQUE(tx_hash, output_reference)
 );
-
 CREATE TABLE IF NOT EXISTS withdrawal_requests (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id),
@@ -103,7 +97,6 @@ CREATE TABLE IF NOT EXISTS ledger_transactions (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   UNIQUE(reference_type, reference_id)
 );
-
 CREATE TABLE IF NOT EXISTS ledger_entries (
   id TEXT PRIMARY KEY,
   transaction_id TEXT NOT NULL REFERENCES ledger_transactions(id),
@@ -113,7 +106,6 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
   amount_atomic TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
-
 CREATE INDEX IF NOT EXISTS idx_ledger_transaction ON ledger_entries(transaction_id);
 CREATE INDEX IF NOT EXISTS idx_withdrawals_status ON withdrawal_requests(status, created_at);
 CREATE INDEX IF NOT EXISTS idx_chain_deposits_status ON chain_deposits(status, detected_at);
@@ -127,5 +119,4 @@ CREATE TABLE IF NOT EXISTS admin_audit_log (
   metadata_json TEXT NOT NULL DEFAULT '{}',
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
-
 CREATE INDEX IF NOT EXISTS idx_audit_target ON admin_audit_log(target_type, target_id, created_at DESC);
