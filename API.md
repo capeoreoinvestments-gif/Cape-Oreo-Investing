@@ -20,13 +20,13 @@ Admin:
 - `GET /api/v1/admin/kyc/documents/{document_id}` — authenticated document download; no public object URLs.
 - `POST /api/v1/admin/kyc/{submission_id}/review` — JSON `{ "status": "approved" }` or `{ "status": "rejected", "reason": "..." }`
 
-KYC file upload and document download require a private R2 bucket binding named `KYC_DOCUMENTS`. R2 is not enabled on the Cloudflare account yet, so these document operations currently return a configuration error.
+KYC documents are stored in the private Supabase Storage bucket `cape-oreo-kyc-private` in the `Cape Oreo Investing` project. The Worker uses a server-side Supabase secret API key (`SUPABASE_SECRET_KEY`) and never exposes it to the browser. The bucket is private with a 5 MB per-file limit and JPEG, PNG and PDF restrictions. Upload/download return a configuration error until that Worker secret is added.
 
 ## Wallets and deposits
 - `POST /api/v1/wallet/address-requests` — JSON `{ "asset": "USDT", "network": "TRC20" }` (also USDT/ERC20, BTC/BITCOIN, ETH/ETHEREUM). Requires approved KYC.
 - `GET /api/v1/wallet/addresses`
 - Admin: `POST /api/v1/admin/wallet/assign-address` — JSON `{ "user_id": "...", "asset": "USDT", "network": "TRC20", "address": "..." }`. An admin manually assigns an address generated and custody-controlled outside this application.
-- `POST /api/v1/chain/deposit-event` — server-to-server only; requires `x-chain-monitor-secret`. The trusted chain monitor must independently verify the transaction, destination, asset, amount and confirmation threshold before sending the event. Duplicate transaction/output references are ignored.
+- `POST /api/v1/chain/deposit-event` — currently disabled (`503`) until an independently verified blockchain monitor is deployed.
 
 ## Withdrawals
 - `POST /api/v1/withdrawals` — JSON `{ "asset": "USDT", "network": "TRC20", "destination_address": "...", "amount_atomic": "1000000", "fee_atomic": "0" }`. Amounts are integer atomic units as strings. Requires approved KYC.
@@ -37,8 +37,7 @@ KYC file upload and document download require a private R2 bucket binding named 
 Approval records an administrative decision only. This service does not generate private keys, sign, or broadcast transactions. A separately secured custody/signing process and independent controls are required before real withdrawals.
 
 ## Required Cloudflare configuration before activation
-1. Enable R2 in the Cloudflare Dashboard, create a private bucket named `cape-oreo-kyc-private` in the EU region, then bind it as `KYC_DOCUMENTS` on Worker `11investor`.
-2. Set Worker secrets `ADMIN_BOOTSTRAP_SECRET` and `CHAIN_MONITOR_SECRET` using long random values in Workers & Pages → 11investor → Settings → Variables and Secrets.
-3. Call `POST /api/v1/admin/bootstrap` once with header `x-bootstrap-secret: <ADMIN_BOOTSTRAP_SECRET>` and JSON `{ "email": "...", "password": "at least 16 characters" }`. The endpoint refuses to create another admin once one exists.
-4. Implement and operate a trusted chain-monitor service before enabling deposit-event ingestion. Never expose the monitor secret in browser code.
-5. Before production: add email verification, MFA, rate limiting, alerting, independent security review, operational runbooks, and a reviewed custody/signing design. Do not place seed phrases or private keys in this Worker, D1, GitHub or chat.
+1. The private Supabase bucket `cape-oreo-kyc-private` is already created. Generate a Supabase secret API key in Project Settings → API Keys and add it as `SUPABASE_SECRET_KEY` under Cloudflare Workers & Pages → `11investor` → Settings → Variables and Secrets. Do not use a publishable key for server-side storage access; never expose the secret key in browser code or GitHub.
+2. Rotate or set `ADMIN_BOOTSTRAP_SECRET` in the same Worker settings. The one-time administrator setup page at https://cape-oreo-securities-crypto.onrender.com/admin-setup.html uses this secret directly in the browser and does not send it through chat.
+3. Implement and operate a trusted chain-monitor service before enabling deposit-event ingestion. Deposit credits are currently disabled.
+4. Before production: add email verification, MFA, rate limiting, alerting, independent security review, operational runbooks, and a reviewed custody/signing design. Do not place seed phrases or private keys in this Worker, D1, GitHub or chat.
