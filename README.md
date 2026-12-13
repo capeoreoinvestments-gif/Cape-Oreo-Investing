@@ -1,8 +1,12 @@
-# Cape Oreo Investments — KYC and Crypto Wallet Systems
+# Cape Oreo Securities and Crypto — Transaction Processing and KYC
 
-This repository contains the new implementation for Cape Oreo Investments. It is separate from the legacy backend repository.
+This repository contains the new implementation for Cape Oreo Securities and Crypto. It is separate from the legacy backend repository.
 
 ## Live infrastructure
+
+- Customer portal: https://cape-oreo-securities-crypto.onrender.com
+- Administrator console: https://cape-oreo-securities-crypto.onrender.com/admin.html
+- Static frontend deployment: Render, automatic deploy from `main`
 
 - Cloudflare Worker: `11investor`
 - API base URL: https://11investor.capeoreoinvestments.workers.dev
@@ -11,6 +15,10 @@ This repository contains the new implementation for Cape Oreo Investments. It is
 - Region: Western Europe
 - SQL schema: applied (customer accounts, auth sessions, KYC, wallet accounts, deposit addresses, chain deposits, withdrawals, ledger and audit log).
 - Worker deployment: active with 100% traffic allocation.
+
+## Platform scope
+
+This platform is limited to crypto transaction processing, wallet and deposit-address requests, KYC verification, deposit monitoring, withdrawal review, reconciliation, and administrative audit. It is not an investment-return, stock-trading, or forex-trading platform.
 
 ## Implemented API workflows
 
