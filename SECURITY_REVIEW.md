@@ -12,6 +12,8 @@
 4. **Ledger accounting is incomplete.** Deposit credit writes a single credit entry; there is no complete balanced double-entry accounting model or authoritative available-balance calculation/hold model. This cannot be used as a customer balance ledger.
 5. **KYC storage is configured but not yet end-to-end verified.** The handler validates required files before creating the submission, checks JPEG/PNG/PDF file signatures, applies a 5 MB limit, and attempts cleanup of uploaded objects and database rows if an upload fails. Documents are routed to the private Supabase Storage bucket `cape-oreo-kyc-private`. The production Worker `11investor` now has the `SUPABASE_SECRET_KEY` binding and its health endpoint reports private storage configured. A synthetic upload and authenticated admin download have not yet been successfully exercised. Malware scanning, formal retention/deletion controls, and a documented data-residency/privacy assessment remain outstanding.
 
+6. **Password hashing work factor is constrained by the Worker runtime.** The previous 310,000-iteration PBKDF2-SHA256 configuration failed because Cloudflare Workers rejects PBKDF2 iteration counts above 100,000. The Worker is now set to 100,000 so registration can execute, but this is below current OWASP PBKDF2-SHA256 recommendations. Migrate to Argon2id or a dedicated authentication service with a stronger work factor before production onboarding.
+
 ## High findings
 
 6. **No rate limiting or abuse controls** on registration, login, bootstrap, KYC, or withdrawal endpoints. Add per-IP and per-account limits, credential-stuffing protection, and alerting.
