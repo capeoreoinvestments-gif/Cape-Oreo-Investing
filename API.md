@@ -20,7 +20,7 @@ Admin:
 - `GET /api/v1/admin/kyc/documents/{document_id}` — authenticated document download; no public object URLs.
 - `POST /api/v1/admin/kyc/{submission_id}/review` — JSON `{ "status": "approved" }` or `{ "status": "rejected", "reason": "..." }`
 
-KYC documents are stored in the private Supabase Storage bucket `cape-oreo-kyc-private` in the `Cape Oreo Investing` project. The Worker uses a server-side Supabase secret API key (`SUPABASE_SECRET_KEY`) and never exposes it to the browser. The bucket is private with a 5 MB per-file limit and JPEG, PNG and PDF restrictions. Upload/download return a configuration error until that Worker secret is added.
+KYC documents are stored in the private Supabase Storage bucket `cape-oreo-kyc-private` in the `Cape Oreo Investing` project. The Worker uses a server-side Supabase secret API key (`SUPABASE_SECRET_KEY`) and never exposes it to the browser. The bucket is private with a 5 MB per-file limit and JPEG, PNG and PDF restrictions. The production Worker has the server-side secret configured; the health endpoint confirms storage configuration. End-to-end upload and administrator retrieval still require synthetic integration testing.
 
 ## Wallets and deposits
 - `POST /api/v1/wallet/address-requests` — JSON `{ "asset": "USDT", "network": "TRC20" }` (also USDT/ERC20, BTC/BITCOIN, ETH/ETHEREUM). Requires approved KYC.
