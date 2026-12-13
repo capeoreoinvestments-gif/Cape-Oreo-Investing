@@ -1,31 +1,47 @@
-# Cape Oreo Investments — Infrastructure Foundation
+# Cape Oreo Investments — KYC and Crypto Wallet Systems
 
-This repository is the new implementation workspace for Cape Oreo Investments.
+This repository contains the new implementation for Cape Oreo Investments. It is separate from the legacy backend repository.
 
-## Deployment layout
+## Live infrastructure
 
-- **Cloudflare Worker `11investor`**: public API edge and request validation.
-- **Cloudflare D1**: application records, KYC workflow metadata, deposit/withdrawal state, ledger and audit trail.
-- **Cloudflare R2 (private bucket)**: encrypted-at-rest KYC document objects; never expose public object URLs.
-- **Render**: planned background chain-monitoring and reconciliation service, isolated from the public API.
-- **GitHub**: source of truth for this project.
+- Cloudflare Worker: `11investor`
+- API base URL: https://11investor.capeoreoinvestments.workers.dev
+- Cloudflare D1: `cape-oreo-investments-db`
+- D1 binding: `DB`
+- Region: Western Europe
+- SQL schema: applied (customer accounts, auth sessions, KYC, wallet accounts, deposit addresses, chain deposits, withdrawals, ledger and audit log).
+- Worker deployment: active with 100% traffic allocation.
 
-The old `11investor` Worker was removed at the user's direction. The separate `1investor` Worker was left untouched.
+## Implemented API workflows
 
-## Safety gates
+- Customer registration, login, logout and 7-day bearer sessions.
+- Password hashing with PBKDF2-SHA256; only session-token hashes are stored.
+- One-time admin bootstrap endpoint protected by a Cloudflare Worker secret.
+- KYC submission/status and admin review endpoints; private document storage requires the R2 binding.
+- KYC approval gate for wallet address requests and withdrawal requests.
+- Admin-controlled assignment of deposit addresses.
+- Server-to-server deposit event ingestion protected by a monitor secret, idempotent on transaction/output reference, and confirmation-threshold gated by the trusted monitor.
+- Withdrawal request queue and manual admin review.
+- Double-entry style ledger records and admin audit log.
 
-This first commit is a foundation, not a live financial service. It deliberately does not:
-- accept or store wallet private keys, seed phrases, signing shares or exchange credentials;
-- credit deposits based only on client-supplied transaction hashes;
-- broadcast withdrawals or sign blockchain transactions;
-- approve KYC or withdrawals automatically;
-- expose KYC documents through public URLs.
+See [API.md](./API.md) for endpoint details and configuration.
 
-Real-money operations remain disabled until authentication, admin authorization, database/storage bindings, chain-specific verification, monitoring, reconciliation, backup/restore and security review are completed.
+## Outstanding activation requirements
+
+1. **R2 is not enabled on the Cloudflare account yet.** Enable R2 in the Cloudflare Dashboard, create a private bucket named `cape-oreo-kyc-private` in the EU region, and bind it as `KYC_DOCUMENTS` on Worker `11investor`. Until then, KYC document upload/download is unavailable.
+2. Set Worker secrets `ADMIN_BOOTSTRAP_SECRET` and `CHAIN_MONITOR_SECRET` in Workers & Pages → 11investor → Settings → Variables and Secrets.
+3. Call the one-time admin bootstrap endpoint using the secret, then sign in as the administrator.
+4. Operate a trusted blockchain monitor that independently verifies on-chain transactions before calling the deposit event endpoint.
+5. Assign deposit addresses only from a reviewed custody setup. This application does not generate private keys.
+6. Withdrawals are review-only. No private key storage, transaction signing, or blockchain broadcasting is implemented.
+
+## Security and production readiness
+
+This is an implementation foundation requiring deployment hardening before handling real customer funds or identity documents. Add email verification, MFA, rate limiting, monitoring/alerting, backups and restore drills, independent security review, and a separately secured HSM/offline/multisig custody and signing process. Never put seed phrases or private keys in this Worker, D1, GitHub, or chat.
 
 ## Local development
 
-Requirements: Node.js 20+.
+Node.js 20+:
 
 ```sh
 npm install
@@ -33,14 +49,3 @@ npm run typecheck
 npm test
 npm run dev
 ```
-
-## Cloudflare setup (not yet provisioned)
-
-Create a D1 database and private R2 bucket in the intended Cloudflare account. Apply `migrations/0001_initial.sql`, then bind them as `DB` and `KYC_DOCUMENTS` in the Worker configuration. Do not put credentials in Git.
-
-## Current implementation status
-
-- Worker health endpoint and safe feature-disabled responses: initial scaffold.
-- KYC schema and state-transition constraints: initial scaffold.
-- Ledger, deposit, withdrawal and audit schema: initial scaffold.
-- Authentication, admin console, document upload workflow, chain indexers and signing infrastructure: not yet enabled.
