@@ -59,10 +59,15 @@ async function removeKycFile(env:Env,key:string){const r=await s3Request(env,"DE
 async function readKycFile(env:Env,key:string){return await s3Request(env,"GET",key);}
 async function testKycStorage(env:Env){
  const key="system-checks/"+id()+".txt";
- const payload=new TextEncoder().encode("Cape Oreo private storage connectivity test — no customer data.");
+ const objects=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Kids [3 0 R] /Count 1 >>","<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1 1] /Resources << >> >>"];
+ let pdf="%PDF-1.4\n";const offsets:number[]=[];
+ for(let i=0;i<objects.length;i++){offsets.push(new TextEncoder().encode(pdf).length);pdf+=(i+1)+" 0 obj\n"+objects[i]+"\nendobj\n";}
+ const xrefOffset=new TextEncoder().encode(pdf).length;
+ pdf+="xref\n0 4\n0000000000 65535 f \n"+offsets.map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n"+xrefOffset+"\n%%EOF\n";
+ const payload=new TextEncoder().encode(pdf);
  let created=false;
  try{
-  const put=await s3Request(env,"PUT",key,payload.buffer as ArrayBuffer,"text/plain");
+  const put=await s3Request(env,"PUT",key,payload.buffer as ArrayBuffer,"application/pdf");
   if(!put.ok)throw await s3Failure(put,"upload");
   created=true;
   const get=await s3Request(env,"GET",key);
