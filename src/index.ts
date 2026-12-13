@@ -57,6 +57,27 @@ async function s3Failure(response:Response,operation:string){const detail=await 
 async function storeKycFile(env:Env,key:string,file:File){const r=await s3Request(env,"PUT",key,await file.arrayBuffer(),file.type);if(!r.ok)throw await s3Failure(r,"upload");}
 async function removeKycFile(env:Env,key:string){const r=await s3Request(env,"DELETE",key);if(!r.ok&&r.status!==404)throw await s3Failure(r,"delete");}
 async function readKycFile(env:Env,key:string){return await s3Request(env,"GET",key);}
+async function testKycStorage(env:Env){
+ const key="system-checks/"+id()+".txt";
+ const payload=new TextEncoder().encode("Cape Oreo private storage connectivity test — no customer data.");
+ let created=false;
+ try{
+  const put=await s3Request(env,"PUT",key,payload.buffer as ArrayBuffer,"text/plain");
+  if(!put.ok)throw await s3Failure(put,"upload");
+  created=true;
+  const get=await s3Request(env,"GET",key);
+  if(!get.ok)throw await s3Failure(get,"download");
+  const downloaded=new Uint8Array(await get.arrayBuffer());
+  if(await sha256Hex(downloaded)!==await sha256Hex(payload))throw new Error("supabase_s3_self_test_content_mismatch");
+  const del=await s3Request(env,"DELETE",key);
+  if(!del.ok&&del.status!==404)throw await s3Failure(del,"delete");
+  created=false;
+  return {provider:"supabase_storage_s3",upload:"passed",download:"passed",contentVerification:"passed",cleanup:"passed"};
+ }catch(error){
+  if(created){try{await s3Request(env,"DELETE",key);}catch(cleanupError){console.error("s3_self_test_cleanup_failed",String((cleanupError as Error)?.message||"unknown"));}}
+  throw error;
+ }
+}
 async function validKycFile(file:File){const b=new Uint8Array(await file.slice(0,8).arrayBuffer());if(file.type==="image/jpeg")return b.length>=3&&b[0]===255&&b[1]===216&&b[2]===255;if(file.type==="image/png")return b.length===8&&b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10;if(file.type==="application/pdf")return b.length>=5&&b[0]===37&&b[1]===80&&b[2]===68&&b[3]===70&&b[4]===45;return false;}
 const assets={USDT:["TRC20","ERC20"],BTC:["BITCOIN"],ETH:["ETHEREUM"]} as Record<string,string[]>;
 export default {async fetch(req:Request,env:Env):Promise<Response>{
@@ -78,6 +99,11 @@ export default {async fetch(req:Request,env:Env):Promise<Response>{
  if(p==="/api/v1/withdrawals"&&m==="POST"){const b=await bodyJson(req);if(!b||!assets[b.asset]?.includes(b.network)||typeof b.destination_address!=="string"||!b.destination_address.trim()||typeof b.amount_atomic!=="string"||!/^\d+$/.test(b.amount_atomic)||BigInt(b.amount_atomic)<=0n)return fail("invalid_withdrawal_request");const kyc=await env.DB.prepare("SELECT status FROM kyc_submissions WHERE user_id=? ORDER BY submitted_at DESC LIMIT 1").bind(who.id).first<any>();if(kyc?.status!=="approved")return fail("kyc_approval_required",403);const wa=await env.DB.prepare("SELECT id FROM wallet_accounts WHERE user_id=? AND asset=? AND network=?").bind(who.id,b.asset,b.network).first<any>();if(!wa)return fail("wallet_not_available",404);const wid=id();await env.DB.prepare("INSERT INTO withdrawal_requests(id,user_id,wallet_account_id,destination_address,amount_atomic,fee_atomic) VALUES(?,?,?,?,?,?)").bind(wid,who.id,wa.id,b.destination_address.trim(),b.amount_atomic,typeof b.fee_atomic==="string"&&/^\d+$/.test(b.fee_atomic)?b.fee_atomic:"0").run();return json({withdrawal_id:wid,status:"pending_review"},201);}
  if(p==="/api/v1/withdrawals"&&m==="GET"){const rows=await env.DB.prepare("SELECT id,destination_address,amount_atomic,fee_atomic,status,tx_hash,created_at FROM withdrawal_requests WHERE user_id=? ORDER BY created_at DESC").bind(who.id).all();return json({withdrawals:rows.results});}
  if(who.role!=="admin")return fail("admin_required",403);
+ if(p==="/api/v1/admin/kyc/storage-test"&&m==="POST"){
+  if(!storageReady(env))return fail("private_supabase_storage_not_configured",503);
+  try{const result=await testKycStorage(env);await audit(env,who.id,"kyc_storage_self_test","storage_bucket",KYC_BUCKET,result);return json(result);}
+  catch(error){const message=String((error as Error)?.message||"storage_self_test_failed").replace(/[^A-Za-z0-9_]/g,"").slice(0,100);console.error("kyc_storage_self_test_failed",message);return fail(message||"storage_self_test_failed",502);}
+ }
  if(p==="/api/v1/admin/customers"&&m==="GET"){const q=(u.searchParams.get("q")||"").trim().toLowerCase().slice(0,100);const rows=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,u.created_at,(SELECT k.status FROM kyc_submissions k WHERE k.user_id=u.id ORDER BY k.submitted_at DESC LIMIT 1) AS kyc_status,(SELECT COUNT(*) FROM wallet_accounts w WHERE w.user_id=u.id) AS wallet_count FROM users u WHERE (?='' OR lower(u.email) LIKE ?) ORDER BY u.created_at DESC LIMIT 200").bind(q,"%"+q+"%").all();return json({customers:rows.results});}
  if(p==="/api/v1/admin/kyc"&&m==="GET"){const rows=await env.DB.prepare("SELECT k.id,k.user_id,u.email,k.status,k.document_country,k.document_type,k.rejection_reason,k.submitted_at FROM kyc_submissions k JOIN users u ON u.id=k.user_id ORDER BY k.submitted_at DESC LIMIT 200").all();return json({submissions:rows.results});}
  const doc=p.match(/^\/api\/v1\/admin\/kyc\/([^/]+)\/documents$/);if(doc&&m==="GET"){if(!storageReady(env))return fail("private_supabase_storage_not_configured",503);const rows=await env.DB.prepare("SELECT id,document_kind,object_key,content_type,byte_size FROM kyc_documents WHERE submission_id=?").bind(doc[1]).all();return json({documents:rows.results.map((x:any)=>({id:x.id,kind:x.document_kind,content_type:x.content_type,byte_size:x.byte_size,download_path:"/api/v1/admin/kyc/documents/"+x.id}))});}
