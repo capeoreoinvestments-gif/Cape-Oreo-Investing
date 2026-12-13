@@ -4,7 +4,6 @@ export interface Env {
   SUPABASE_SECRET_KEY?: string;
   ADMIN_BOOTSTRAP_SECRET?: string;
 }
-const cors=}
 const cors={"access-control-allow-origin":"https://cape-oreo-securities-crypto.onrender.com","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"authorization, content-type, x-bootstrap-secret, x-chain-monitor-secret","access-control-max-age":"86400","vary":"Origin"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; frame-ancestors 'none'",...cors}});
 const fail=(error:string,status=400)=>json({error},status);
