@@ -1,0 +1,8 @@
+name = "11investor"
+main = "src/index.ts"
+compatibility_date = "2026-12-13"
+workers_dev = true
+
+# Bind a D1 database as DB and a private R2 bucket as KYC_DOCUMENTS
+# only after provisioning them in the Cape Oreo Cloudflare account.
+# Keep resource IDs and secrets out of source control.
