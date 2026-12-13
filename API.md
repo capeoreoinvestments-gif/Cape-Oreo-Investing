@@ -52,3 +52,29 @@ KYC workflow events create in-app notifications:
 - Administrator rejection creates a notice with the administrator's reason when provided.
 
 Notifications are stored in D1 table `user_notifications`, with deduplication keys to prevent repeated events from creating duplicate notices. The customer portal displays an unread badge, inbox, individual mark-as-read actions, and mark-all-as-read. These are **in-app notifications only**; email delivery is not configured.
+
+
+## Customer balance, deposit, and transaction APIs
+
+- GET /api/v1/wallet/balances — returns the signed-in customer's assigned wallet accounts, available balance, and reserved balance. Amounts are returned in display units and exact atomic-unit strings.
+- GET /api/v1/deposits — returns deposit records attributed to the signed-in customer's wallet accounts.
+- GET /api/v1/transactions — returns up to 100 ledger transactions for the signed-in customer.
+- GET /api/v1/withdrawals — returns the customer's withdrawal requests and status.
+- POST /api/v1/withdrawals — accepts asset, network, destination_address, amount (decimal asset units; legacy amount_atomic is also accepted), and optional idempotency_key. It requires approved KYC, an assigned wallet account, a valid destination format, correct asset precision, and enough available balance. The D1 batch reserves funds and posts a double-entry ledger transaction. Client-supplied fees are ignored; the current fee is zero until a fee schedule is configured.
+
+The wallet balance is created as zero when an administrator assigns a deposit address. No customer balance can be funded by entering a transaction hash in the portal.
+
+## Admin withdrawal controls
+
+- GET /api/v1/admin/withdrawals — lists requests for administrative review.
+- POST /api/v1/admin/withdrawals/{id}/review with status=approved — approves the request for manual signing. Funds remain reserved. This does not sign or broadcast.
+- POST /api/v1/admin/withdrawals/{id}/review with status=rejected — rejects the request and atomically returns its reservation to available balance with a reversing ledger pair.
+- POST /api/v1/admin/withdrawals/{id}/broadcast with tx_hash — records a transaction hash after an operator has already broadcast it from the self-custody wallet process. It does not broadcast and does not prove chain finality.
+
+## Self-custody and chain monitoring gate
+
+The new D1 wallet_balances table stores available and reserved values as exact integer atomic-unit strings. Ledger transactions include customer, asset, network, amount, description, and transaction-hash metadata. Ledger posting and balance reservation use D1 batch transactions, which run statements in order within one SQLite transaction and roll back the batch if a statement fails. [Cloudflare D1 batch documentation](https://developers.cloudflare.com/d1/worker-api/d1-database/).
+
+Deposit credit is still disabled. There is no private chain monitor connected to Bitcoin Core, Ethereum execution/consensus nodes, or a TRON node. The chain deposit event route remains unavailable until a private monitor can verify the actual chain event and authenticate server-to-server. Do not enable customer deposits or automated withdrawals until the node monitor, finality/reorg handling, fee schedule, offline signing procedure, and reconciliations have passed staging tests.
+
+See SELF_CUSTODY_RUNBOOK.md for the operational workflow and remaining configuration requirements.
