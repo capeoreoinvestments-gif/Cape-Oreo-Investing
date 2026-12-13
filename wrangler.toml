@@ -1,8 +1,6 @@
-# Cape Oreo — Cloudflare Workers Static Assets (optional)
-# If you deploy with Pages, Pages ignores this file and uses _headers + _redirects.
-# If you deploy with Workers, `npx wrangler deploy` uses this file to serve this folder as static assets.
 name = "1investor"
 compatibility_date = "2026-12-12"
+
 [assets]
-directory = "./"
+directory = "./site"
 not_found_handling = "single-page-application"
