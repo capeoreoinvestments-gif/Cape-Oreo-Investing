@@ -3,48 +3,36 @@
 ## Live infrastructure observations
 
 - API Worker: `11investor` at https://11investor.capeoreoinvestments.workers.dev.
-- Worker entry point: `src/index.ts`; Wrangler configuration targets `11investor`, not `1investor`.
-- D1: `cape-oreo-investments-db` is bound as `DB`; application tables are present.
-- Worker secret bindings confirmed by name only: `ADMIN_BOOTSTRAP_SECRET` and `SUPABASE_SECRET_KEY`. Secret values were not read or exposed.
-- Supabase Storage bucket: `cape-oreo-kyc-private`; private, JPEG/PNG/PDF, 5 MB limit.
-- The live `/health` response reports database configured, private document storage configured, authentication enabled, and KYC enabled.
-- Chain credit remains disabled until a trusted chain monitor is implemented.
-- Withdrawals remain manual-review only; automated signing is disabled.
-- D1 inspection after failed registration attempts found no customer/admin user rows and no auth sessions.
+- D1 database: `cape-oreo-investments-db`, bound as `DB`.
+- Secret bindings confirmed by name only: `ADMIN_BOOTSTRAP_SECRET` and `SUPABASE_SECRET_KEY`.
+- Private Supabase Storage bucket: `cape-oreo-kyc-private`; JPEG/PNG/PDF, 5 MB maximum.
+- No customer or admin user records and no auth sessions existed at the last read-only D1 inspection.
+- Chain credit remains disabled; withdrawals remain manual-review only; automated signing is disabled.
 
-## Tests completed
+## Registration failure diagnosis and fix
 
-- Confirmed production Worker `11investor` is deployed and its health endpoint returned `status: ok`.
-- Confirmed Worker bindings by name and D1 database identity.
-- Confirmed the private Supabase bucket configuration.
-- Confirmed the current deployed bundle includes the PBKDF2 password-hashing implementation and registration error diagnostics.
-- Confirmed deployment of the current Worker bundle through the Cloudflare API.
+The registration failure was traced to the password hashing cost, not to a missing database binding or Supabase configuration.
 
-## Tests not yet passed
+- The Worker was configured for PBKDF2-SHA256 with 310,000 iterations.
+- Cloudflare's Workers runtime rejects PBKDF2 calls above 100,000 iterations. A direct runtime test returned: `Pbkdf2 failed: iteration counts above 100000 are not supported (requested 310000).`
+- The password helper wrapped the underlying exception in a generic `Error`, which caused the browser to display the unhelpful `password_hash_failed_Error`.
+- Updated the password hashing parameters to the Workers-supported ceiling of 100,000 iterations and restored the standard Web Crypto algorithm identifiers.
+- Improved the error code so a future failure reports its safe stage/reason instead of only `Error`.
+- Deployed Worker version 24 (100% traffic) at 2026-12-13 15:54 UTC.
+- Verified in the Cloudflare execution environment that 100,000-iteration PBKDF2 derives a 256-bit hash, accepts the correct password, and rejects a wrong password.
+- Verified the deployed Worker bundle contains the 100,000 iteration setting, and confirmed its D1, Supabase and admin-secret bindings remain present.
 
-- Customer registration and login: previously failed during password hashing with a Web Crypto `NotSupportedError`. The current algorithm parameter format has been updated, but a successful live registration/login test has not yet been demonstrated.
-- KYC upload and authenticated administrator download: not yet end-to-end tested with synthetic files.
-- Admin bootstrap and full customer/admin journeys: not yet tested end-to-end.
-- Automated typecheck/test suite: not executed in this environment.
+## Tests still outstanding
 
-## Blocking prerequisites
+- The actual HTTP registration and login routes have not yet been exercised end-to-end from the public portal. The hashing primitive now passes the runtime test, but this does not by itself prove the complete registration/login transaction.
+- KYC upload and authenticated administrator download have not yet been tested with synthetic files.
+- Admin bootstrap and full customer/admin journeys remain untested.
+- Automated TypeScript typecheck and Vitest suite have not been run.
 
-1. Resolve and pass live registration/login using a synthetic test account before customer onboarding.
-2. Pass KYC upload, private storage verification, and authenticated admin download using synthetic documents.
-3. Verify admin bootstrap and access controls in a controlled test.
-4. Establish staging fixtures and test the remaining customer journeys before production use.
-5. Implement a trusted chain-monitor service before enabling deposit-event ingestion.
+## Security qualification
 
-## Required end-to-end test cases
-
-- Registration: valid user, duplicate email, malformed email, weak password, rate limiting.
-- Login: correct/incorrect password, expired/revoked session, brute-force throttling, logout.
-- KYC: required files, optional proof of address, oversized file, MIME spoof, corrupt file, partial upload rollback, ownership checks, admin-only document access, approval/rejection.
-- Wallet: KYC gating, supported/unsupported asset-network combinations, duplicate requests, unique address assignment, ownership isolation.
-- Deposits: provider-derived event, wrong destination, wrong asset/network, under-confirmed event, duplicate transaction/output, reorg, provider outage, retry after partial ledger failure.
-- Withdrawals: KYC gating, invalid destination, insufficient balance, duplicate submission, concurrent requests, approval/rejection, hold/release, signer outage, broadcast failure, confirmation/reversal.
-- Accounting: balanced journal entries, idempotency, reconciliation to provider/custody balances, audit trail integrity.
+100,000 PBKDF2-SHA256 iterations is the Cloudflare Workers runtime ceiling, but it is below current OWASP PBKDF2-SHA256 recommendations. Treat this as a compatibility fix to restore functionality, not the final production password-storage design. Before production onboarding, migrate password hashing to Argon2id or a dedicated authentication service that supports a stronger work factor, with a safe versioned hash migration.
 
 ## Release gate
 
-**NO-GO for production funds or real customer identity documents.** The application is not approved for live deposits or withdrawals until all critical findings in `SECURITY_REVIEW.md` are remediated and the required tests pass in staging.
+**NO-GO for production funds or real customer identity documents.** Complete end-to-end auth tests, KYC tests, security controls, independent review and staging validation before onboarding customers.
