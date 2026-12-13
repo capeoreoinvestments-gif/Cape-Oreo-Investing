@@ -3,40 +3,43 @@
 ## Current infrastructure
 
 - Production API Worker: `11investor`.
-- Customer/admin frontend: Render.
+- Customer/admin frontend: Render static site.
 - Database: Cloudflare D1 (`cape-oreo-investments-db`).
 - KYC object storage: private Supabase bucket `cape-oreo-kyc-private`, 5 MB limit, JPEG/PNG/PDF.
 - Supabase project region: `eu-central-1`.
 
 ## KYC upload root-cause findings
 
-The REST upload attempts were rejected by Supabase before objects were created:
-- The new `sb_secret_...` API key was logged as `bad_checksum`.
-- The legacy JWT used as the Bearer credential failed JWT signature verification.
+The earlier REST upload attempts were rejected by Supabase before objects were created:
+- The new `sb_secret_...` API key was reported as `bad_checksum`.
+- The legacy JWT Bearer credential failed JWT signature verification.
 - Earlier requests were also rejected when the required Authorization header was absent.
 
-These are credential-validation failures, not bucket MIME or file-size failures. D1 and Supabase showed zero persisted KYC records/objects after the failed attempts.
+These were authentication failures, not bucket MIME or file-size failures. No KYC rows or objects were persisted from those attempts.
 
 ## Current remediation deployed
 
-The production Worker `11investor` now uses Supabase's S3-compatible interface with AWS Signature Version 4 for KYC object operations:
-- `PUT` for upload.
-- `GET` for administrator document retrieval.
-- `DELETE` for cleanup after a partial failed submission.
-- The project region is configured as `eu-central-1`, with direct storage hostname `gigpuswnmzycqbsuxjxk.storage.supabase.co`.
-- The Worker requires `SUPABASE_S3_ACCESS_KEY_ID` and `SUPABASE_S3_SECRET_ACCESS_KEY`.
-- The deployed bundle was checked for the S3 signer and no longer references the old Supabase JWT/API key bindings for KYC storage.
+The production Worker `11investor` uses Supabase's S3-compatible interface with AWS Signature Version 4:
+- `PUT` for object upload.
+- `GET` for administrator retrieval.
+- `DELETE` for cleanup and test-object deletion.
+- Project region: `eu-central-1`.
+- Direct storage hostname: `gigpuswnmzycqbsuxjxk.storage.supabase.co`.
+- Required Worker secrets: `SUPABASE_S3_ACCESS_KEY_ID` and `SUPABASE_S3_SECRET_ACCESS_KEY`.
 
-The code deployment is complete, but S3 credentials have not yet been added and the upload test has not passed. Supabase S3 access keys are high-privilege credentials that bypass RLS across all buckets; keep them only in Cloudflare Worker secrets.
+Both S3 secret **binding names** are now present on the production Worker. Secret values are not read by the management connection, so their validity is not independently confirmed yet. The obsolete API key/JWT storage implementation is absent from the deployed KYC module, although the old secret bindings remain in Worker settings and are not used by this KYC code.
+
+An administrator-only storage self-test has been deployed at `POST /api/v1/admin/kyc/storage-test`. The Admin Console now has a **Test storage** button under Identity reviews. It creates a small synthetic object in a `system-checks/` prefix, reads it back, verifies the content hash, and deletes it. It does not create a customer KYC submission or use actual identity information.
+
+The Worker code deployment and Render static-site deployment are live. The storage self-test has not yet been run, and Supabase currently reports zero stored objects.
 
 ## Required next steps
 
-1. In Supabase Storage → Configuration → S3, enable the S3 protocol and generate an Access Key ID / Secret Access Key pair. Save the secret access key when it is shown.
-2. Add `SUPABASE_S3_ACCESS_KEY_ID` and `SUPABASE_S3_SECRET_ACCESS_KEY` as secrets on the production Cloudflare Worker `11investor`. Do not send either value in chat.
-3. Confirm `/health` reports `privateDocumentStorageProvider: "supabase_storage_s3"` and `privateDocumentStorageConfigured: true`.
-4. Upload synthetic test documents. Verify D1 metadata and Supabase object count.
-5. Test administrator retrieval and verify that non-admin users cannot access KYC document routes.
-6. After successful validation, remove the obsolete `SUPABASE_SECRET_KEY` and `SUPABASE_SERVICE_ROLE_JWT` bindings.
+1. Sign in to the Admin Console at https://cape-oreo-securities-crypto.onrender.com/admin.html.
+2. Under Identity reviews, click **Test storage**. A successful result must show upload, download, content verification, and cleanup as passed.
+3. If the test fails, capture the displayed S3 error code. The Worker records safe status/code diagnostics without logging credential values.
+4. After the storage test passes, submit the three synthetic KYC test files and verify D1 metadata, Supabase object count, administrator downloads, and denial for non-admin access.
+5. Remove the obsolete `SUPABASE_SECRET_KEY` and `SUPABASE_SERVICE_ROLE_JWT` bindings after confirming no other Worker routes use them.
 
 ## Other release blockers
 
