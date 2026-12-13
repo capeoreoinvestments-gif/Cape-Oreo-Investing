@@ -10,7 +10,7 @@
 2. **No actual blockchain monitor is deployed.** There is no service polling Bitcoin, Ethereum, or Tron, no provider configuration, no cursor/reorg handling, and no independent confirmation policy.
 3. **Withdrawal approval is not a funds-safe workflow.** The API accepts requests without checking available balance, reserving funds, or enforcing per-chain address validation. Admin approval only changes a status; there is no custody signer, transaction construction, broadcast, or confirmation tracking. No real withdrawal can be executed safely.
 4. **Ledger accounting is incomplete.** Deposit credit writes a single credit entry; there is no complete balanced double-entry accounting model or authoritative available-balance calculation/hold model. This cannot be used as a customer balance ledger.
-5. **KYC storage integration is implemented but not yet activated.** The handler now validates all required files before creating the submission, checks JPEG/PNG/PDF file signatures, applies a 5 MB limit, and attempts cleanup of uploaded objects and database rows if an upload fails. Documents are routed to the private Supabase Storage bucket `cape-oreo-kyc-private`. The Cloudflare Worker still needs the `SUPABASE_SECRET_KEY` secret configured before uploads/downloads can work. Malware scanning, formal retention/deletion controls, and a documented data-residency/privacy assessment are still outstanding.
+5. **KYC storage is configured but not yet end-to-end verified.** The handler validates required files before creating the submission, checks JPEG/PNG/PDF file signatures, applies a 5 MB limit, and attempts cleanup of uploaded objects and database rows if an upload fails. Documents are routed to the private Supabase Storage bucket `cape-oreo-kyc-private`. The production Worker `11investor` now has the `SUPABASE_SECRET_KEY` binding and its health endpoint reports private storage configured. A synthetic upload and authenticated admin download have not yet been successfully exercised. Malware scanning, formal retention/deletion controls, and a documented data-residency/privacy assessment remain outstanding.
 
 ## High findings
 
@@ -24,7 +24,7 @@
 
 ## Storage configuration
 
-A private Supabase Storage bucket named `cape-oreo-kyc-private` has been created in the `Cape Oreo Investing` project. It is non-public, accepts JPEG, PNG and PDF files, and enforces a 5 MB per-file limit. The Worker source now uses the Supabase Storage API with a server-side `SUPABASE_SECRET_KEY`; the secret must be added in Cloudflare Worker settings before KYC upload/download becomes available. No browser client key is used for KYC document access. Storage RLS is not opened to anonymous or authenticated browser clients; the Worker secret is privileged and must remain server-side.
+A private Supabase Storage bucket named `cape-oreo-kyc-private` has been created in the `Cape Oreo Investing` project. It is non-public, accepts JPEG, PNG and PDF files, and enforces a 5 MB per-file limit. The Worker source uses the Supabase Storage API with a server-side `SUPABASE_SECRET_KEY`; the production `11investor` Worker has this secret binding configured. No browser client key is used for KYC document access. Storage RLS is not opened to anonymous or authenticated browser clients; the Worker secret is privileged and must remain server-side.
 
 The integration is a storage transport, not a complete KYC compliance program. Malware scanning, data-residency/privacy assessment, retention and deletion schedules, access logging, and incident response still require implementation and review.
 
@@ -41,4 +41,4 @@ The integration is a storage transport, not a complete KYC compliance program. M
 
 ## Scope of this review
 
-Reviewed repository source `src/index.ts`, D1 migrations `0001_initial.sql` and `0002_auth_and_wallet_requests.sql`, and API documentation. This is a code/configuration review, not a penetration test, legal opinion, compliance certification, or proof of runtime correctness.
+Reviewed repository source `src/index.ts`, D1 migrations `0001_initial.sql` and `0002_auth_and_wallet_requests.sql`, and API documentation. The Wrangler configuration targets Worker `11investor` and its existing D1 database. This is a code/configuration review, not a penetration test, legal opinion, compliance certification, or proof of runtime correctness.
