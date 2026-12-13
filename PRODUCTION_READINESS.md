@@ -1,38 +1,40 @@
-# Production-readiness test status — 2026-12-13
+# Production readiness — 2026-12-13
 
-## Live infrastructure observations
+## Current infrastructure
 
-- API Worker: `11investor` at https://11investor.capeoreoinvestments.workers.dev.
-- D1 database: `cape-oreo-investments-db`, bound as `DB`.
-- Secret bindings confirmed by name only: `ADMIN_BOOTSTRAP_SECRET` and `SUPABASE_SECRET_KEY`.
-- Private Supabase Storage bucket: `cape-oreo-kyc-private`; JPEG/PNG/PDF, 5 MB maximum.
-- No customer or admin user records and no auth sessions existed at the last read-only D1 inspection.
-- Chain credit remains disabled; withdrawals remain manual-review only; automated signing is disabled.
+- Production API Worker: `11investor`.
+- Frontend: Render static site.
+- Database: Cloudflare D1.
+- KYC object storage: private Supabase bucket `cape-oreo-kyc-private` (5 MB, JPEG/PNG/PDF).
+- Existing Worker binding names include `SUPABASE_SECRET_KEY`, `ADMIN_BOOTSTRAP_SECRET`, and `DB`.
 
-## Registration failure diagnosis and fix
+## KYC upload failure diagnosis
 
-The registration failure was traced to the password hashing cost, not to a missing database binding or Supabase configuration.
+A synthetic KYC upload reached Supabase Storage but was rejected before object creation. Supabase logs showed:
+- Storage upload returned HTTP 400 / AccessDenied.
+- The new `sb_secret_...` API key was reported with `bad_checksum`.
+- The same non-JWT secret key was also being sent in the `Authorization: Bearer` header, where Supabase reports `Invalid Compact JWS`.
 
-- The Worker was configured for PBKDF2-SHA256 with 310,000 iterations.
-- Cloudflare's Workers runtime rejects PBKDF2 calls above 100,000 iterations. A direct runtime test returned: `Pbkdf2 failed: iteration counts above 100000 are not supported (requested 310000).`
-- The password helper wrapped the underlying exception in a generic `Error`, which caused the browser to display the unhelpful `password_hash_failed_Error`.
-- Updated the password hashing parameters to the Workers-supported ceiling of 100,000 iterations and restored the standard Web Crypto algorithm identifiers.
-- Improved the error code so a future failure reports its safe stage/reason instead of only `Error`.
-- Deployed Worker version 24 (100% traffic) at 2026-12-13 15:54 UTC.
-- Verified in the Cloudflare execution environment that 100,000-iteration PBKDF2 derives a 256-bit hash, accepts the correct password, and rejects a wrong password.
-- Verified the deployed Worker bundle contains the 100,000 iteration setting, and confirmed its D1, Supabase and admin-secret bindings remain present.
+The Worker was updated to separate the credentials:
+- `SUPABASE_SECRET_KEY` is sent in the `apikey` header.
+- `SUPABASE_SERVICE_ROLE_JWT` is sent in the `Authorization: Bearer` header.
+- KYC is reported as configured only when both bindings exist.
 
-## Tests still outstanding
+The updated Worker is deployed, but the upload test is **not yet passed**. The currently configured secret key must be replaced with a complete valid key, and the legacy service-role JWT must be added as a separate Cloudflare secret.
 
-- The actual HTTP registration and login routes have not yet been exercised end-to-end from the public portal. The hashing primitive now passes the runtime test, but this does not by itself prove the complete registration/login transaction.
-- KYC upload and authenticated administrator download have not yet been tested with synthetic files.
-- Admin bootstrap and full customer/admin journeys remain untested.
-- Automated TypeScript typecheck and Vitest suite have not been run.
+## Required next steps
 
-## Security qualification
+1. In Supabase Project Settings → API Keys, create/copy a complete new `sb_secret_...` key and set it as Cloudflare Worker secret `SUPABASE_SECRET_KEY`.
+2. In the Legacy anon, service_role API keys tab, copy the JWT-based `service_role` key and set it as Cloudflare Worker secret `SUPABASE_SERVICE_ROLE_JWT`.
+3. Save/deploy Worker `11investor`. Do not send either key in chat.
+4. Confirm `/health` reports `privateDocumentStorageConfigured:true`.
+5. Retry the three synthetic test documents. Verify D1 metadata and Supabase object count; then test authenticated admin download and ensure non-admin access is denied.
 
-100,000 PBKDF2-SHA256 iterations is the Cloudflare Workers runtime ceiling, but it is below current OWASP PBKDF2-SHA256 recommendations. Treat this as a compatibility fix to restore functionality, not the final production password-storage design. Before production onboarding, migrate password hashing to Argon2id or a dedicated authentication service that supports a stronger work factor, with a safe versioned hash migration.
+## Other release blockers
 
-## Release gate
-
-**NO-GO for production funds or real customer identity documents.** Complete end-to-end auth tests, KYC tests, security controls, independent review and staging validation before onboarding customers.
+- Full customer and administrator journeys need staging tests.
+- KYC malware scanning, retention/deletion policy, privacy and data-residency review remain outstanding.
+- Email verification, MFA, rate limiting, security monitoring and operational runbooks remain outstanding.
+- Trusted chain-monitor service is not implemented; deposit credit remains disabled.
+- Withdrawals remain manual review only; no automated signing or custody key management.
+- **NO-GO for production funds or real customer identity documents** until the security review and end-to-end staging tests pass.
