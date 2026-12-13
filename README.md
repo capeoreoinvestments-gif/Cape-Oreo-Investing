@@ -6,6 +6,7 @@ This repository contains the new implementation for Cape Oreo Securities and Cry
 
 - Customer portal: https://cape-oreo-securities-crypto.onrender.com
 - Administrator console: https://cape-oreo-securities-crypto.onrender.com/admin.html
+- One-time administrator setup: https://cape-oreo-securities-crypto.onrender.com/admin-setup.html
 - Static frontend deployment: Render, automatic deploy from `main`
 
 - Cloudflare Worker: `11investor`
@@ -28,7 +29,7 @@ This platform is limited to crypto transaction processing, wallet and deposit-ad
 - KYC submission/status and admin review endpoints; private document storage requires the R2 binding.
 - KYC approval gate for wallet address requests and withdrawal requests.
 - Admin-controlled assignment of deposit addresses.
-- Server-to-server deposit event ingestion protected by a monitor secret, idempotent on transaction/output reference, and confirmation-threshold gated by the trusted monitor.
+- Deposit-credit endpoint is intentionally disabled until an independent blockchain monitor is implemented and verified.
 - Withdrawal request queue and manual admin review.
 - Double-entry style ledger records and admin audit log.
 
@@ -39,9 +40,17 @@ See [API.md](./API.md) for endpoint details and configuration.
 1. **R2 is not enabled on the Cloudflare account yet.** Enable R2 in the Cloudflare Dashboard, create a private bucket named `cape-oreo-kyc-private` in the EU region, and bind it as `KYC_DOCUMENTS` on Worker `11investor`. Until then, KYC document upload/download is unavailable.
 2. Set Worker secrets `ADMIN_BOOTSTRAP_SECRET` and `CHAIN_MONITOR_SECRET` in Workers & Pages → 11investor → Settings → Variables and Secrets.
 3. Call the one-time admin bootstrap endpoint using the secret, then sign in as the administrator.
-4. Operate a trusted blockchain monitor that independently verifies on-chain transactions before calling the deposit event endpoint.
+4. Deploy and independently test a trusted blockchain monitor before enabling deposit credits. The `CHAIN_MONITOR_SECRET` binding has been removed until then.
 5. Assign deposit addresses only from a reviewed custody setup. This application does not generate private keys.
 6. Withdrawals are review-only. No private key storage, transaction signing, or blockchain broadcasting is implemented.
+
+## Current activation status
+
+- Customer portal and administrator console are deployed.
+- Cloudflare D1 is connected; no customer or administrator accounts have been created yet.
+- The one-time administrator setup page requires the owner to rotate `ADMIN_BOOTSTRAP_SECRET` in Cloudflare Dashboard and enter it directly in the setup page. Never send the secret or account password through chat.
+- Cloudflare R2 is not enabled on the account. KYC document storage and uploads remain disabled until R2 is enabled and the private bucket is bound to the Worker.
+- Deposit crediting is disabled until a trusted blockchain monitor exists. Withdrawal requests remain manual review only; no signing or broadcasting exists.
 
 ## Security and production readiness
 
