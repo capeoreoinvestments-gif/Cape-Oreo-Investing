@@ -1,59 +1,45 @@
 export interface Env {
-  DB?: D1Database;
+  DB: D1Database;
   KYC_DOCUMENTS?: R2Bucket;
+  ADMIN_BOOTSTRAP_SECRET?: string;
+  CHAIN_MONITOR_SECRET?: string;
 }
-
-const json = (body: unknown, status = 200): Response =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff",
-      "referrer-policy": "no-referrer",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
-    },
-  });
-
-const notReady = (feature: string): Response =>
-  json({
-    error: "service_not_configured",
-    feature,
-    message: "This capability is not enabled. Required infrastructure and security controls must be configured first.",
-  }, 503);
-
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
-
-    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
-      return json({
-        service: "cape-oreo-investments-api",
-        status: "ok",
-        version: "0.1.0",
-        capabilities: {
-          databaseConfigured: Boolean(env.DB),
-          privateDocumentStorageConfigured: Boolean(env.KYC_DOCUMENTS),
-          kyc: "disabled_until_auth_and_storage_are_configured",
-          deposits: "disabled",
-          withdrawals: "disabled",
-        },
-      });
-    }
-
-    if (url.pathname.startsWith("/api/v1/kyc")) {
-      if (!env.DB || !env.KYC_DOCUMENTS) return notReady("kyc");
-      return notReady("kyc_authentication_and_admin_workflow");
-    }
-
-    if (
-      url.pathname.startsWith("/api/v1/deposits") ||
-      url.pathname.startsWith("/api/v1/withdrawals") ||
-      url.pathname.startsWith("/api/v1/wallet")
-    ) {
-      return notReady("wallet_operations");
-    }
-
-    return json({ error: "not_found" }, 404);
-  },
-};
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; frame-ancestors 'none'"}});
+const fail=(error:string,status=400)=>json({error},status);
+const id=()=>crypto.randomUUID();
+const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");
+const hash=async(s:string)=>hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));
+const randomToken=()=>{const b=new Uint8Array(32);crypto.getRandomValues(b);return Array.from(b).map(x=>x.toString(16).padStart(2,"0")).join("");};
+async function passwordHash(password:string){const salt=randomToken();const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:310000,hash:"SHA-256"},key,256);return salt+"$"+hex(bits);}
+async function verifyPassword(password:string,stored:string){const [salt,want]=stored.split("$");const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:310000,hash:"SHA-256"},key,256);return hex(bits)===want;}
+async function bodyJson(req:Request){try{return await req.json() as Record<string,any>}catch{return null}}
+async function session(req:Request,env:Env){const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"");if(!token)return null;return await env.DB.prepare("SELECT u.id,u.email,u.role FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),new Date().toISOString()).first<{id:string,email:string,role:string}>();}
+async function audit(env:Env,actor:string,action:string,type:string,target:string,meta={}){await env.DB.prepare("INSERT INTO admin_audit_log(id,actor_id,action,target_type,target_id,metadata_json) VALUES(?,?,?,?,?,?)").bind(id(),actor,action,type,target,JSON.stringify(meta)).run();}
+const assets={USDT:["TRC20","ERC20"],BTC:["BITCOIN"],ETH:["ETHEREUM"]} as Record<string,string[]>;
+export default {async fetch(req:Request,env:Env):Promise<Response>{
+ const u=new URL(req.url),p=u.pathname,m=req.method;
+ if(p==="/"||p==="/health")return json({service:"cape-oreo-investments-api",status:"ok",version:"0.2.0",capabilities:{databaseConfigured:Boolean(env.DB),privateDocumentStorageConfigured:Boolean(env.KYC_DOCUMENTS),authentication:"enabled",kyc:env.KYC_DOCUMENTS?"enabled":"awaiting_private_r2_bucket",depositAddressIssuance:"admin_controlled",chainCredit:"signed_monitor_events_only",withdrawals:"manual_review_only",automatedSigning:false}});
+ if(!env.DB)return fail("database_unavailable",503);
+ if(p==="/api/v1/auth/register"&&m==="POST"){const b=await bodyJson(req);if(!b||typeof b.email!=="string"||typeof b.password!=="string"||b.password.length<12||b.password.length>200)return fail("valid_email_and_password_min_12_chars_required");const email=b.email.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail("invalid_email");const uid=id();try{await env.DB.prepare("INSERT INTO users(id,email,password_hash) VALUES(?,?,?)").bind(uid,email,await passwordHash(b.password)).run();}catch{return fail("account_already_exists",409)}const token=randomToken();await env.DB.prepare("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),uid,await hash(token),new Date(Date.now()+7*86400000).toISOString()).run();return json({user:{id:uid,email,role:"customer"},token},201);}
+ if(p==="/api/v1/auth/login"&&m==="POST"){const b=await bodyJson(req);if(!b||typeof b.email!=="string"||typeof b.password!=="string")return fail("email_and_password_required");const user=await env.DB.prepare("SELECT id,email,password_hash,role FROM users WHERE email=?").bind(b.email.trim().toLowerCase()).first<any>();if(!user?.password_hash||!await verifyPassword(b.password,user.password_hash))return fail("invalid_credentials",401);const token=randomToken();await env.DB.prepare("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),user.id,await hash(token),new Date(Date.now()+7*86400000).toISOString()).run();return json({user:{id:user.id,email:user.email,role:user.role},token});}
+ if(p==="/api/v1/admin/bootstrap"&&m==="POST"){if(!env.ADMIN_BOOTSTRAP_SECRET)return fail("admin_bootstrap_not_configured",503);if(req.headers.get("x-bootstrap-secret")!==env.ADMIN_BOOTSTRAP_SECRET)return fail("unauthorized",401);const b=await bodyJson(req);if(!b||typeof b.email!=="string"||typeof b.password!=="string"||b.password.length<16)return fail("email_and_password_min_16_chars_required");const email=b.email.trim().toLowerCase();const uid=id();try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,role) VALUES(?,?,?,'admin')").bind(uid,email,await passwordHash(b.password)).run();}catch{return fail("account_already_exists",409)}await audit(env,uid,"admin_bootstrap","user",uid);return json({created:true,user:{id:uid,email,role:"admin"}},201);}
+ const who=await session(req,env);if(!who)return fail("authentication_required",401);
+ if(p==="/api/v1/auth/me"&&m==="GET")return json({user:who});
+ if(p==="/api/v1/auth/logout"&&m==="POST"){const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"")||"";await env.DB.prepare("DELETE FROM auth_sessions WHERE token_hash=?").bind(await hash(token)).run();return json({loggedOut:true});}
+ if(p==="/api/v1/kyc"&&m==="POST"){if(!env.KYC_DOCUMENTS)return fail("private_document_storage_not_configured",503);const form=await req.formData();const country=String(form.get("document_country")||"");const type=String(form.get("document_type")||"");const sub=id();await env.DB.prepare("INSERT INTO kyc_submissions(id,user_id,document_country,document_type) VALUES(?,?,?,?)").bind(sub,who.id,country,type).run();for(const kind of ["id_front","id_back","selfie_with_id","proof_of_address"]){const file=form.get(kind);if(!(file instanceof File)){if(kind==="proof_of_address")continue;return fail("missing_"+kind);}if(file.size<1||file.size>5242880||!["image/jpeg","image/png","application/pdf"].includes(file.type))return fail("invalid_file_"+kind);const key="kyc/"+who.id+"/"+sub+"/"+kind+"/"+id();await env.KYC_DOCUMENTS.put(key,file.stream(),{httpMetadata:{contentType:file.type}});await env.DB.prepare("INSERT INTO kyc_documents(id,submission_id,document_kind,object_key,content_type,byte_size) VALUES(?,?,?,?,?,?)").bind(id(),sub,kind,key,file.type,file.size).run();}return json({submission_id:sub,status:"pending"},201);}
+ if(p==="/api/v1/kyc/status"&&m==="GET"){const rows=await env.DB.prepare("SELECT id,status,document_country,document_type,rejection_reason,submitted_at,reviewed_at FROM kyc_submissions WHERE user_id=? ORDER BY submitted_at DESC").bind(who.id).all();return json({submissions:rows.results});}
+ if(p==="/api/v1/wallet/addresses"&&m==="GET"){const rows=await env.DB.prepare("SELECT wa.asset,wa.network,da.address,da.status FROM wallet_accounts wa LEFT JOIN deposit_addresses da ON da.wallet_account_id=wa.id AND da.status='active' WHERE wa.user_id=? ORDER BY wa.asset,wa.network").bind(who.id).all();return json({addresses:rows.results,notice:"Only use the exact asset/network shown. Deposits credit after independent blockchain verification and required confirmations."});}
+ if(p==="/api/v1/wallet/address-requests"&&m==="POST"){const b=await bodyJson(req);if(!b||!assets[b.asset]?.includes(b.network))return fail("unsupported_asset_network");const kyc=await env.DB.prepare("SELECT status FROM kyc_submissions WHERE user_id=? ORDER BY submitted_at DESC LIMIT 1").bind(who.id).first<any>();if(kyc?.status!=="approved")return fail("kyc_approval_required",403);const rid=id();await env.DB.prepare("INSERT INTO wallet_address_requests(id,user_id,asset,network) VALUES(?,?,?,?)").bind(rid,who.id,b.asset,b.network).run();return json({request_id:rid,status:"pending"},201);}
+ if(p==="/api/v1/withdrawals"&&m==="POST"){const b=await bodyJson(req);if(!b||!assets[b.asset]?.includes(b.network)||typeof b.destination_address!=="string"||!b.destination_address.trim()||typeof b.amount_atomic!=="string"||!/^\d+$/.test(b.amount_atomic)||BigInt(b.amount_atomic)<=0n)return fail("invalid_withdrawal_request");const kyc=await env.DB.prepare("SELECT status FROM kyc_submissions WHERE user_id=? ORDER BY submitted_at DESC LIMIT 1").bind(who.id).first<any>();if(kyc?.status!=="approved")return fail("kyc_approval_required",403);const wa=await env.DB.prepare("SELECT id FROM wallet_accounts WHERE user_id=? AND asset=? AND network=?").bind(who.id,b.asset,b.network).first<any>();if(!wa)return fail("wallet_not_available",404);const wid=id();await env.DB.prepare("INSERT INTO withdrawal_requests(id,user_id,wallet_account_id,destination_address,amount_atomic,fee_atomic) VALUES(?,?,?,?,?,?)").bind(wid,who.id,wa.id,b.destination_address.trim(),b.amount_atomic,typeof b.fee_atomic==="string"&&/^\d+$/.test(b.fee_atomic)?b.fee_atomic:"0").run();return json({withdrawal_id:wid,status:"pending_review"},201);}
+ if(p==="/api/v1/withdrawals"&&m==="GET"){const rows=await env.DB.prepare("SELECT id,destination_address,amount_atomic,fee_atomic,status,tx_hash,created_at FROM withdrawal_requests WHERE user_id=? ORDER BY created_at DESC").bind(who.id).all();return json({withdrawals:rows.results});}
+ if(who.role!=="admin")return fail("admin_required",403);
+ if(p==="/api/v1/admin/kyc"&&m==="GET"){const rows=await env.DB.prepare("SELECT k.id,k.user_id,u.email,k.status,k.document_country,k.document_type,k.rejection_reason,k.submitted_at FROM kyc_submissions k JOIN users u ON u.id=k.user_id ORDER BY k.submitted_at DESC LIMIT 200").all();return json({submissions:rows.results});}
+ const doc=p.match(/^\/api\/v1\/admin\/kyc\/([^/]+)\/documents$/);if(doc&&m==="GET"){if(!env.KYC_DOCUMENTS)return fail("private_document_storage_not_configured",503);const rows=await env.DB.prepare("SELECT id,document_kind,object_key,content_type,byte_size FROM kyc_documents WHERE submission_id=?").bind(doc[1]).all();return json({documents:rows.results.map((x:any)=>({id:x.id,kind:x.document_kind,content_type:x.content_type,byte_size:x.byte_size,download_path:"/api/v1/admin/kyc/documents/"+x.id}))});}
+ const download=p.match(/^\/api\/v1\/admin\/kyc\/documents\/([^/]+)$/);if(download&&m==="GET"){if(!env.KYC_DOCUMENTS)return fail("private_document_storage_not_configured",503);const row=await env.DB.prepare("SELECT d.object_key,d.content_type FROM kyc_documents d JOIN kyc_submissions s ON s.id=d.submission_id WHERE d.id=?").bind(download[1]).first<any>();if(!row)return fail("document_not_found",404);const obj=await env.KYC_DOCUMENTS.get(row.object_key);if(!obj)return fail("document_not_found",404);return new Response(obj.body,{headers:{"content-type":row.content_type,"cache-control":"private, no-store","x-content-type-options":"nosniff","content-disposition":"attachment"}});}
+ const review=p.match(/^\/api\/v1\/admin\/kyc\/([^/]+)\/review$/);if(review&&m==="POST"){const b=await bodyJson(req);if(!b||!["approved","rejected"].includes(b.status)||(b.status==="rejected"&&typeof b.reason!=="string"))return fail("valid_review_status_and_rejection_reason_required");const res=await env.DB.prepare("UPDATE kyc_submissions SET status=?,rejection_reason=?,reviewer_id=?,reviewed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(b.status,b.status==="rejected"?b.reason:null,who.id,review[1]).run();if(!res.meta.changes)return fail("submission_not_found",404);await audit(env,who.id,"kyc_"+b.status,"kyc_submission",review[1]);return json({submission_id:review[1],status:b.status});}
+ if(p==="/api/v1/admin/wallet/assign-address"&&m==="POST"){const b=await bodyJson(req);if(!b||typeof b.user_id!=="string"||!assets[b.asset]?.includes(b.network)||typeof b.address!=="string"||b.address.length<10)return fail("invalid_address_assignment");const reqRow=await env.DB.prepare("SELECT id FROM wallet_address_requests WHERE user_id=? AND asset=? AND network=? AND status='pending' ORDER BY created_at LIMIT 1").bind(b.user_id,b.asset,b.network).first<any>();if(!reqRow)return fail("pending_address_request_not_found",404);const wa=id();await env.DB.prepare("INSERT INTO wallet_accounts(id,user_id,asset,network) VALUES(?,?,?,?)").bind(wa,b.user_id,b.asset,b.network).run();await env.DB.prepare("INSERT INTO deposit_addresses(id,wallet_account_id,network,address) VALUES(?,?,?,?)").bind(id(),wa,b.network,b.address.trim()).run();await env.DB.prepare("UPDATE wallet_address_requests SET status='assigned' WHERE id=?").bind(reqRow.id).run();await audit(env,who.id,"deposit_address_assigned","wallet_account",wa,{asset:b.asset,network:b.network});return json({wallet_account_id:wa,asset:b.asset,network:b.network,address:b.address.trim()},201);}
+ if(p==="/api/v1/admin/withdrawals"&&m==="GET"){const rows=await env.DB.prepare("SELECT w.id,w.user_id,u.email,wa.asset,wa.network,w.destination_address,w.amount_atomic,w.fee_atomic,w.status,w.created_at FROM withdrawal_requests w JOIN users u ON u.id=w.user_id JOIN wallet_accounts wa ON wa.id=w.wallet_account_id ORDER BY w.created_at DESC LIMIT 200").all();return json({withdrawals:rows.results});}
+ const wr=p.match(/^\/api\/v1\/admin\/withdrawals\/([^/]+)\/review$/);if(wr&&m==="POST"){const b=await bodyJson(req);if(!b||!["approved","rejected"].includes(b.status))return fail("review_status_required");const res=await env.DB.prepare("UPDATE withdrawal_requests SET status=?,reviewer_id=?,reviewed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending_review'").bind(b.status,who.id,wr[1]).run();if(!res.meta.changes)return fail("pending_withdrawal_not_found",404);await audit(env,who.id,"withdrawal_"+b.status,"withdrawal",wr[1]);return json({withdrawal_id:wr[1],status:b.status,notice:"Approval is a review decision only. It does not sign or broadcast a transaction."});}
+ if(p==="/api/v1/chain/deposit-event"&&m==="POST"){if(!env.CHAIN_MONITOR_SECRET)return fail("chain_monitor_not_configured",503);if(req.headers.get("x-chain-monitor-secret")!==env.CHAIN_MONITOR_SECRET)return fail("unauthorized",401);const b=await bodyJson(req);if(!b||typeof b.tx_hash!=="string"||typeof b.address!=="string"||typeof b.amount_atomic!=="string"||!/^\d+$/.test(b.amount_atomic)||!Number.isInteger(b.confirmations)||b.confirmations<0||!Number.isInteger(b.required_confirmations)||b.confirmations<b.required_confirmations)return fail("unverified_or_unconfirmed_chain_event");const da=await env.DB.prepare("SELECT wallet_account_id FROM deposit_addresses WHERE address=? AND network=? AND status='active'").bind(b.address,b.network).first<any>();if(!da)return fail("deposit_address_not_found",404);const did=id();const tx=await env.DB.prepare("INSERT OR IGNORE INTO chain_deposits(id,wallet_account_id,tx_hash,output_reference,amount_atomic,confirmations,status,block_height,confirmed_at) VALUES(?,?,?,?,?,?,'confirmed',?,CURRENT_TIMESTAMP)").bind(did,da.wallet_account_id,b.tx_hash,b.output_reference||"",b.amount_atomic,b.confirmations,b.block_height||null).run();if(!tx.meta.changes)return json({duplicate:true,credited:false});const ledger=id();await env.DB.batch([env.DB.prepare("INSERT INTO ledger_transactions(id,reference_type,reference_id,status) VALUES(?,'chain_deposit',?,'posted')").bind(ledger,b.tx_hash+":"+(b.output_reference||"")),env.DB.prepare("INSERT INTO ledger_entries(id,transaction_id,account_code,asset,direction,amount_atomic) SELECT ?,?,?,?,'credit',? FROM wallet_accounts WHERE id=?").bind(id(),ledger,"customer:"+da.wallet_account_id,b.asset,b.amount_atomic,da.wallet_account_id),env.DB.prepare("UPDATE chain_deposits SET status='credited',credited_at=CURRENT_TIMESTAMP WHERE id=?").bind(did)]);return json({credited:true,deposit_id:did});}
+ return fail("not_found",404);
+}};
