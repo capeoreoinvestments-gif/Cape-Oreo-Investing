@@ -1,8 +1,8 @@
 export interface Env {
   DB: D1Database;
-  SUPABASE_SECRET_KEY?: string;
-  SUPABASE_SERVICE_ROLE_JWT?: string;
-    ADMIN_BOOTSTRAP_SECRET?: string;
+  SUPABASE_S3_ACCESS_KEY_ID?: string;
+  SUPABASE_S3_SECRET_ACCESS_KEY?: string;
+  ADMIN_BOOTSTRAP_SECRET?: string;
 }
 const cors={"access-control-allow-origin":"https://cape-oreo-securities-crypto.onrender.com","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"authorization, content-type, x-bootstrap-secret, x-chain-monitor-secret","access-control-max-age":"86400","vary":"Origin"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; frame-ancestors 'none'",...cors}});
@@ -19,18 +19,50 @@ async function bodyJson(req:Request){try{return await req.json() as Record<strin
 async function session(req:Request,env:Env){const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"");if(!token)return null;return await env.DB.prepare("SELECT u.id,u.email,u.role FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),new Date().toISOString()).first<{id:string,email:string,role:string}>();}
 async function audit(env:Env,actor:string,action:string,type:string,target:string,meta={}){await env.DB.prepare("INSERT INTO admin_audit_log(id,actor_id,action,target_type,target_id,metadata_json) VALUES(?,?,?,?,?,?)").bind(id(),actor,action,type,target,JSON.stringify(meta)).run();}
 const KYC_BUCKET="cape-oreo-kyc-private";
-const storageReady=(env:Env)=>Boolean(env.SUPABASE_SECRET_KEY&&env.SUPABASE_SERVICE_ROLE_JWT);
-const storageUrl=(env:Env,path:string)=>"https://gigpuswnmzycqbsuxjxk.supabase.co/storage/v1"+path;
-const storageHeaders=(env:Env,extra:Record<string,string>={})=>({"apikey":env.SUPABASE_SECRET_KEY!,"authorization":"Bearer "+env.SUPABASE_SERVICE_ROLE_JWT!,...extra});
-async function storeKycFile(env:Env,key:string,file:File){const path="/object/"+KYC_BUCKET+"/"+key.split("/").map(encodeURIComponent).join("/");const r=await fetch(storageUrl(env,path),{method:"POST",headers:storageHeaders(env,{"content-type":file.type,"cache-control":"no-store","x-upsert":"false"}),body:await file.arrayBuffer()});if(!r.ok){const detail=(await r.text()).slice(0,500).replace(/[\r\n]+/g," ");console.error("supabase_storage_upload_failed",r.status,detail);throw new Error("supabase_storage_upload_http_"+r.status);}}
-async function removeKycFile(env:Env,key:string){const r=await fetch(storageUrl(env,"/object/"+KYC_BUCKET),{method:"DELETE",headers:storageHeaders(env,{"content-type":"application/json"}),body:JSON.stringify({prefixes:[key]})});if(!r.ok)throw new Error("supabase_storage_delete_failed");}
-async function readKycFile(env:Env,key:string){const path="/object/"+KYC_BUCKET+"/"+key.split("/").map(encodeURIComponent).join("/");return await fetch(storageUrl(env,path),{headers:storageHeaders(env)});}
+const S3_HOST="gigpuswnmzycqbsuxjxk.storage.supabase.co";
+const S3_REGION="eu-central-1";
+const S3_BASE_PATH="/storage/v1/s3";
+const storageReady=(env:Env)=>Boolean(env.SUPABASE_S3_ACCESS_KEY_ID&&env.SUPABASE_S3_SECRET_ACCESS_KEY);
+const awsEncode=(value:string)=>encodeURIComponent(value).replace(/[!'()*]/g,c=>"%"+c.charCodeAt(0).toString(16).toUpperCase());
+const bytesHex=(value:ArrayBuffer|Uint8Array)=>Array.from(value instanceof Uint8Array?value:new Uint8Array(value)).map(x=>x.toString(16).padStart(2,"0")).join("");
+async function sha256Hex(value:string|ArrayBuffer|Uint8Array){const input=typeof value==="string"?new TextEncoder().encode(value):value;return bytesHex(await crypto.subtle.digest("SHA-256",input));}
+async function hmacSha256(key:Uint8Array,value:string){const cryptoKey=await crypto.subtle.importKey("raw",key,{name:"HMAC",hash:"SHA-256"},false,["sign"]);return new Uint8Array(await crypto.subtle.sign("HMAC",cryptoKey,new TextEncoder().encode(value)));}
+async function s3Request(env:Env,method:"PUT"|"GET"|"DELETE",key:string,body?:ArrayBuffer,contentType?:string){
+ const accessKey=env.SUPABASE_S3_ACCESS_KEY_ID,secretKey=env.SUPABASE_S3_SECRET_ACCESS_KEY;
+ if(!accessKey||!secretKey)throw new Error("supabase_s3_credentials_missing");
+ const amzDate=new Date().toISOString().replace(/[:-]|\.\d{3}/g,"");
+ const dateStamp=amzDate.slice(0,8);
+ const canonicalUri=S3_BASE_PATH+"/"+awsEncode(KYC_BUCKET)+"/"+key.split("/").map(awsEncode).join("/");
+ const payload=body??new ArrayBuffer(0);
+ const payloadHash=await sha256Hex(payload);
+ const headerPairs:[string,string][]=[["host",S3_HOST],["x-amz-content-sha256",payloadHash],["x-amz-date",amzDate]];
+ if(contentType)headerPairs.push(["content-type",contentType]);
+ headerPairs.sort((a,b)=>a[0].localeCompare(b[0]));
+ const canonicalHeaders=headerPairs.map(([name,value])=>name+":"+value.trim()+"\n").join("");
+ const signedHeaders=headerPairs.map(([name])=>name).join(";");
+ const canonicalRequest=[method,canonicalUri,"",canonicalHeaders,signedHeaders,payloadHash].join("\n");
+ const scope=dateStamp+"/"+S3_REGION+"/s3/aws4_request";
+ const stringToSign="AWS4-HMAC-SHA256\n"+amzDate+"\n"+scope+"\n"+await sha256Hex(canonicalRequest);
+ const kDate=await hmacSha256(new TextEncoder().encode("AWS4"+secretKey),dateStamp);
+ const kRegion=await hmacSha256(kDate,S3_REGION);
+ const kService=await hmacSha256(kRegion,"s3");
+ const kSigning=await hmacSha256(kService,"aws4_request");
+ const signature=bytesHex(await hmacSha256(kSigning,stringToSign));
+ const headers:Record<string,string>={"x-amz-content-sha256":payloadHash,"x-amz-date":amzDate,"authorization":"AWS4-HMAC-SHA256 Credential="+accessKey+"/"+scope+", SignedHeaders="+signedHeaders+", Signature="+signature};
+ if(contentType)headers["content-type"]=contentType;
+ const url="https://"+S3_HOST+canonicalUri;
+ return await fetch(url,{method,headers,body:method==="PUT"?payload:undefined});
+}
+async function s3Failure(response:Response,operation:string){const detail=await response.text();const code=detail.match(/<Code>([^<]{1,80})<\/Code>/)?.[1]||detail.match(/"code"\s*:\s*"([^"]{1,80})"/)?.[1]||"unknown";console.error("supabase_s3_"+operation+"_failed",response.status,code);return new Error("supabase_s3_"+operation+"_http_"+response.status+"_"+code.replace(/[^A-Za-z0-9_]/g,""));}
+async function storeKycFile(env:Env,key:string,file:File){const r=await s3Request(env,"PUT",key,await file.arrayBuffer(),file.type);if(!r.ok)throw await s3Failure(r,"upload");}
+async function removeKycFile(env:Env,key:string){const r=await s3Request(env,"DELETE",key);if(!r.ok&&r.status!==404)throw await s3Failure(r,"delete");}
+async function readKycFile(env:Env,key:string){return await s3Request(env,"GET",key);}
 async function validKycFile(file:File){const b=new Uint8Array(await file.slice(0,8).arrayBuffer());if(file.type==="image/jpeg")return b.length>=3&&b[0]===255&&b[1]===216&&b[2]===255;if(file.type==="image/png")return b.length===8&&b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10;if(file.type==="application/pdf")return b.length>=5&&b[0]===37&&b[1]===80&&b[2]===68&&b[3]===70&&b[4]===45;return false;}
 const assets={USDT:["TRC20","ERC20"],BTC:["BITCOIN"],ETH:["ETHEREUM"]} as Record<string,string[]>;
 export default {async fetch(req:Request,env:Env):Promise<Response>{
  const u=new URL(req.url),p=u.pathname,m=req.method;
  if(m==="OPTIONS")return new Response(null,{status:204,headers:cors});
- if(p==="/"||p==="/health")return json({service:"cape-oreo-securities-and-crypto-api",status:"ok",version:"0.3.0",capabilities:{databaseConfigured:Boolean(env.DB),privateDocumentStorageConfigured:storageReady(env),privateDocumentStorageProvider:"supabase_storage",authentication:"enabled",kyc:storageReady(env)?"enabled":"awaiting_supabase_storage_credentials",depositAddressIssuance:"admin_controlled",chainCredit:"disabled_until_trusted_monitor",withdrawals:"manual_review_only",automatedSigning:false}});
+ if(p==="/"||p==="/health")return json({service:"cape-oreo-securities-and-crypto-api",status:"ok",version:"0.3.0",capabilities:{databaseConfigured:Boolean(env.DB),privateDocumentStorageConfigured:storageReady(env),privateDocumentStorageProvider:"supabase_storage_s3",authentication:"enabled",kyc:storageReady(env)?"enabled":"awaiting_supabase_storage_credentials",depositAddressIssuance:"admin_controlled",chainCredit:"disabled_until_trusted_monitor",withdrawals:"manual_review_only",automatedSigning:false}});
  if(!env.DB)return fail("database_unavailable",503);
  if(p==="/api/v1/auth/register"&&m==="POST"){const b=await bodyJson(req);if(!b||typeof b.email!=="string"||typeof b.password!=="string"||b.password.length<12||b.password.length>200)return fail("valid_email_and_password_min_12_chars_required");const email=b.email.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail("invalid_email");const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first<{id:string}>();if(existing)return fail("account_already_exists",409);const uid=id();let pwdHash:string;try{pwdHash=await passwordHash(b.password);}catch(error){const diagnostic=String((error as Error)?.message||"unknown").replace(/[^A-Za-z0-9_]/g,"").slice(0,80);console.error("customer_password_hash_failed",diagnostic);return fail("password_hash_failed_"+diagnostic,500)}try{await env.DB.prepare("INSERT INTO users(id,email,password_hash) VALUES(?,?,?)").bind(uid,email,pwdHash).run();}catch(error){const message=String((error as Error)?.message||error);console.error("customer_user_insert_failed",message);if(/unique constraint failed:\s*users\.email/i.test(message))return fail("account_already_exists",409);return fail("user_record_insert_failed",500)}const token=randomToken();await env.DB.prepare("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),uid,await hash(token),new Date(Date.now()+7*86400000).toISOString()).run();return json({user:{id:uid,email,role:"customer"},token},201);}
  if(p==="/api/v1/auth/login"&&m==="POST"){const b=await bodyJson(req);if(!b||typeof b.email!=="string"||typeof b.password!=="string")return fail("email_and_password_required");const user=await env.DB.prepare("SELECT id,email,password_hash,role FROM users WHERE email=?").bind(b.email.trim().toLowerCase()).first<any>();if(!user?.password_hash||!await verifyPassword(b.password,user.password_hash))return fail("invalid_credentials",401);const token=randomToken();await env.DB.prepare("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),user.id,await hash(token),new Date(Date.now()+7*86400000).toISOString()).run();return json({user:{id:user.id,email:user.email,role:user.role},token});}
