@@ -90,7 +90,7 @@ async function validKycFile(file:File){const b=new Uint8Array(await file.slice(0
 const assets={USDT:["TRC20","ERC20"],BTC:["BITCOIN"],ETH:["ETHEREUM"]} as Record<string,string[]>;
 const assetDecimals:Record<string,number>={USDT:6,BTC:8,ETH:18};
 function toAtomicAmount(value:string,decimals:number):string|null{
- const v=value.trim();if(!/^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$/.test(v))return null;
+ const v=value.trim();if(!/^(?:0|[1-9][0-9]*)(?:[.][0-9]+)?$/.test(v))return null;
  const [whole,fraction=""]=v.split(".");if(fraction.length>decimals)return null;
  return (BigInt(whole)*10n**BigInt(decimals)+BigInt((fraction+"0".repeat(decimals)).slice(0,decimals)||"0")).toString();
 }
@@ -150,7 +150,7 @@ export default {async fetch(req:Request,env:Env):Promise<Response>{
  if(p==="/api/v1/withdrawals"&&m==="POST"){
   const b=await bodyJson(req);
   if(!b||!assets[b.asset]?.includes(b.network)||typeof b.destination_address!=="string"||!validDestination(b.network,b.destination_address.trim()))return fail("valid_asset_network_and_destination_address_required");
-  const amountAtomic=typeof b.amount==="string"?toAtomicAmount(b.amount,assetDecimals[b.asset]):typeof b.amount_atomic==="string"&&/^\\d{1,78}$/.test(b.amount_atomic)?BigInt(b.amount_atomic).toString():null;
+  const amountAtomic=typeof b.amount==="string"?toAtomicAmount(b.amount,assetDecimals[b.asset]):typeof b.amount_atomic==="string"&&/^[0-9]{1,78}$/.test(b.amount_atomic)?BigInt(b.amount_atomic).toString():null;
   if(!amountAtomic||BigInt(amountAtomic)<=0n)return fail("invalid_withdrawal_amount_or_precision");
   const kyc=await env.DB.prepare("SELECT status FROM kyc_submissions WHERE user_id=? ORDER BY submitted_at DESC LIMIT 1").bind(who.id).first<any>();
   if(kyc?.status!=="approved")return fail("kyc_approval_required",403);
