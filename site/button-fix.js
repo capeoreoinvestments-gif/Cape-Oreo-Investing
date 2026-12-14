@@ -169,7 +169,7 @@ Rules:
     overlay.style.cssText="position:fixed;inset:0;z-index:99995;background:rgba(2,6,23,.84);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;";
     var panel=document.createElement("div");
     panel.style.cssText="width:100%;max-width:560px;max-height:90dvh;overflow:auto;box-sizing:border-box;background:#0B1220;color:#fff;border:1px solid rgba(0,229,255,.35);border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.45);";
-    var title=document.createElement("h2");title.id="co-tier-details-title";
+    var title=document.createElement("h2");title.id="co-tier-details-title";title.setAttribute("tabindex","-1");
     title.style.cssText="font-size:24px;font-weight:800;margin:0 0 8px;";
     var intro=document.createElement("p");
     intro.style.cssText="font-size:17px;font-weight:700;color:#F5C518;margin:0 0 8px;";
@@ -225,7 +225,7 @@ Rules:
     });
     close.addEventListener("click",function(){closeCustomModal(overlay);});
     document.body.style.overflow="hidden";
-    close.focus();
+    title.focus();
   }
   function scrollToHeading(headingText){
     var target=Array.prototype.slice.call(document.querySelectorAll("h1,h2,h3")).find(function(el){
