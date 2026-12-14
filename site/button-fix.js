@@ -122,15 +122,16 @@ Rules:
 
   // ---- Fallbacks: only if React did nothing within 250ms ----
   function fallbackAfter(button, checkChanged, doFallback){
-    var dialogCount=function(){return document.querySelectorAll('[role="dialog"], #co-search, #co-terms-gate, #co-error').length;};
-    var before = { y: window.scrollY, html: (document.getElementById("root")||document.body).innerHTML.length, expanded: button.getAttribute("aria-expanded"), dialogs: dialogCount() };
+    var dialogCount=function(){return document.querySelectorAll('[role="dialog"], #co-search, #co-terms-gate, #co-error, #co-tier-details, #co-mobile-menu, #co-site-search').length;};
+    var before = { y: window.scrollY, expanded: button.getAttribute("aria-expanded"), dialogs: dialogCount() };
     setTimeout(function(){
       try{
-        var after = { y: window.scrollY, html: (document.getElementById("root")||document.body).innerHTML.length, expanded: button.getAttribute("aria-expanded"), dialogs: dialogCount() };
-        var changed = (after.y !== before.y) || (Math.abs(after.html - before.html) > 20) || (after.expanded !== before.expanded) || (after.dialogs > before.dialogs);
+        var after = { y: window.scrollY, expanded: button.getAttribute("aria-expanded"), dialogs: dialogCount() };
+        var handled = typeof checkChanged==="function" ? !!checkChanged(before,after) : false;
+        var changed = handled || (Math.abs(after.y-before.y)>8) || (after.expanded !== before.expanded) || (after.dialogs > before.dialogs);
         if(!changed) doFallback();
       }catch(e){}
-    }, 250);
+    }, 350);
   }
   function scrollToId(id){
     var el = document.getElementById(id) || document.querySelector("footer");
@@ -372,7 +373,7 @@ Rules:
       fallbackAfter(btn, null, function(){ scrollToId("footer"); });
       return;
     }
-  }, false);
+  }, true);
 
   // If React opens a dialog, lock background scroll; unlock when it closes
   var lastDialogCount = 0;
