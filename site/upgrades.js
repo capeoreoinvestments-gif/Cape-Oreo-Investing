@@ -106,7 +106,7 @@
     document.body.appendChild(overlay);
     if(!document.getElementById("co-hub-style")){
       var st=document.createElement("style"); st.id="co-hub-style";
-      st.textContent="#co-hub-tabs{overflow-x:auto;flex-wrap:nowrap!important}#co-hub-tabs button{white-space:nowrap;padding:10px 15px!important}#co-hub-body{line-height:1.7}#co-hub-body>div{margin:16px 0!important;padding:18px!important}#co-hub-body input,#co-hub-body textarea{min-height:44px}#co-hub-body h2,#co-hub-body h3{margin:0 0 14px!important}@media(max-width:600px){#co-hub-overlay{padding:8px!important}#co-hub-panel{margin:8px auto!important;border-radius:16px!important}#co-hub-body{padding:16px!important}}";
+      st.textContent="#co-hub-tabs{display:flex;gap:6px;flex-wrap:wrap!important;overflow:visible!important;align-items:center}#co-hub-tabs button{white-space:nowrap;padding:9px 12px!important;flex:0 1 auto}#co-hub-body{line-height:1.7}#co-hub-body>div{margin:16px 0!important;padding:18px!important}#co-hub-body input,#co-hub-body textarea{min-height:44px}#co-hub-body h2,#co-hub-body h3{margin:0 0 14px!important}@media(max-width:600px){#co-hub-overlay{padding:8px!important}#co-hub-panel{margin:8px auto!important;border-radius:16px!important}#co-hub-tabs{padding:12px!important}#co-hub-tabs button{padding:9px 10px!important;font-size:12px!important}#co-hub-body{padding:16px!important}}";
       document.head.appendChild(st);
     }
     document.getElementById("co-hub-close").onclick = closeHub;
@@ -133,8 +133,14 @@
   var TABS = [["support","Support"],["status","Status & FAQ"],["kyc","Identity"],["referral","Referral"],["plans","Plans & Payouts"]];
   function renderTabs(){
     var el = document.getElementById("co-hub-tabs"); el.innerHTML="";
+    el.setAttribute("role","tablist");
+    el.setAttribute("aria-label","Help and account sections");
     TABS.forEach(function(t){
-      var b=document.createElement("button"); b.textContent=t[1]; b.style.cssText = "padding:8px 12px;border-radius:999px;border:1px solid "+(currentTab===t[0]?"#F5C518":"rgba(255,255,255,.2)")+";background:"+(currentTab===t[0]?"#F5C518":"transparent")+";color:"+(currentTab===t[0]?"#111827":"#fff")+";font-weight:700;cursor:pointer;font-size:13px;";
+      var selected=currentTab===t[0];
+      var b=document.createElement("button");
+      b.type="button";b.textContent=t[1];b.setAttribute("role","tab");
+      b.setAttribute("aria-selected",selected?"true":"false");
+      b.style.cssText = "padding:8px 12px;border-radius:999px;border:1px solid "+(selected?"#F5C518":"rgba(255,255,255,.2)")+";background:"+(selected?"#F5C518":"transparent")+";color:"+(selected?"#111827":"#fff")+";font-weight:700;cursor:pointer;font-size:13px;";
       b.onclick = function(){ currentTab=t[0]; renderTabs(); renderTab(t[0]); };
       el.appendChild(b);
     });
@@ -194,8 +200,15 @@
   /* Status + FAQ (Upgrades 8, 18) */
   async function renderStatus(){
     setBody('<p>Loading status…</p>');
-    var st = await api("/api/status"); var up = await api("/api/uptime"); var faq = await api("/api/faq");
-    var html = '<h2 style="margin:0 0 6px;">Status</h2>' + card('<b>Service:</b> ' + esc(st.status||"—") + ' • <b>Support:</b> ' + esc(st.sla||"") + '<br><b>Uptime latency:</b> ' + (up.latency_ms==null ? "—" : esc(up.latency_ms)) + ' ms • Checks recorded: ' + (up.checks?up.checks.length:0) + '<br><span style="color:#FBBF24;">Deposits, withdrawals and identity verification are currently disabled.</span>');
+    var st={}, up={}, faq={};
+    try{
+      var results=await Promise.all([api("/api/status"),api("/api/uptime"),api("/api/faq")]);
+      st=results[0]||{};up=results[1]||{};faq=results[2]||{};
+    }catch(error){
+      setBody('<h2 style="margin:0 0 8px;">Status</h2>'+card('Live status is temporarily unavailable. Please try again later. Deposits, withdrawals, trading and identity verification remain disabled.') );
+      return;
+    }
+    var html = '<h2 style="margin:0 0 6px;">Status</h2>' + card('<b>Service:</b> ' + esc(st.status||"—") + ' • <b>Support:</b> ' + esc(st.sla||"") + '<br><b>Health-check latency:</b> ' + (up.latency_ms==null ? "—" : esc(up.latency_ms)) + ' ms • Health checks recorded: ' + (Array.isArray(up.checks)?up.checks.length:0) + '<br><span style="color:#FBBF24;">Deposits, withdrawals, trading and identity verification are currently disabled.</span>');
     html += '<h3>FAQ — search</h3><input id="co-faq-q" style="'+inputStyle()+'" placeholder="Search FAQ — e.g. deposit, withdraw, KYC"><button id="co-faq-btn" style="'+btnStyle(true)+'">Search</button><div id="co-faq-out"></div>';
     setBody(html);
     function showFaq(list){ document.getElementById("co-faq-out").innerHTML = (list||[]).map(function(f){ return card('<b>'+esc(f.q)+'</b><br>'+esc(f.a)); }).join("") || "<p>No FAQ matched.</p>"; }
