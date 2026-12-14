@@ -127,8 +127,9 @@ Rules:
     setTimeout(function(){
       try{
         var after = { y: window.scrollY, expanded: button.getAttribute("aria-expanded"), dialogs: dialogCount() };
-        var handled = typeof checkChanged==="function" ? !!checkChanged(before,after) : false;
-        var changed = handled || (Math.abs(after.y-before.y)>8) || (after.expanded !== before.expanded) || (after.dialogs > before.dialogs);
+        var changed = typeof checkChanged==="function"
+          ? !!checkChanged(before,after)
+          : ((Math.abs(after.y-before.y)>8) || (after.expanded !== before.expanded) || (after.dialogs > before.dialogs));
         if(!changed) doFallback();
       }catch(e){}
     }, 350);
@@ -299,6 +300,15 @@ Rules:
     input.addEventListener("input",render);render();input.focus();
   }
 
+  function nativeMobileMenuVisible(){
+    var header=document.querySelector("header");
+    var panel=header&&header.nextElementSibling;
+    if(!panel || String(panel.className).indexOf("lg:hidden")<0)return false;
+    var rect=panel.getBoundingClientRect();
+    var style=getComputedStyle(panel);
+    return style.display!=="none" && style.visibility!=="hidden" && rect.width>0 && rect.height>0 &&
+      panel.querySelectorAll("button").length>=5;
+  }
   function bindHeaderControlFallbacks(){
     var menu=document.querySelector('header button[aria-label="Menu"]');
     if(menu && !menu.__coFallbackBound){
@@ -310,7 +320,7 @@ Rules:
           var rect=panel&&panel.getBoundingClientRect();
           var nativeVisible=!!(panel && String(panel.className).indexOf("lg:hidden")>=0 &&
             getComputedStyle(panel).display!=="none" && rect && rect.height>0);
-          if(!nativeVisible && !document.getElementById("co-mobile-menu"))openMobileMenu(menu);
+          if(!nativeMobileMenuVisible() && !document.getElementById("co-mobile-menu"))openMobileMenu(menu);
         },450);
       },false);
     }
@@ -336,8 +346,8 @@ Rules:
 
     // Skip buttons already handled by custom modals / Search / Menu / Terms (they have their own handlers)
     if(btn.closest && btn.closest("#co-search, #co-terms-gate, #co-error, #co-tier-details, #co-mobile-menu, #co-site-search")) return;
-    if(label==="search") { fallbackAfter(btn,null,function(){openSiteSearch(btn);}); return; }
-    if(label==="menu") { fallbackAfter(btn,null,function(){openMobileMenu(btn);}); return; }
+    if(label==="search") { fallbackAfter(btn,function(before,after){return after.dialogs>before.dialogs;},function(){openSiteSearch(btn);}); return; }
+    if(label==="menu") { fallbackAfter(btn,function(){return nativeMobileMenuVisible();},function(){openMobileMenu(btn);}); return; }
 
     // FAQ accordion — fallback: toggle the answer right after the button
     if(/how fast|lock-in|withdrawals work|real human|how do|can i|is there/.test(txt) && btn.tagName==="BUTTON"){
