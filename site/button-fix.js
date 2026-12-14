@@ -167,9 +167,9 @@ Rules:
     overlay.setAttribute("aria-labelledby","co-tier-details-title");
     overlay.setAttribute("tabindex","-1");
     overlay.__coInitialFocusSet=true;
-    overlay.style.cssText="position:fixed;inset:0;z-index:99995;background:rgba(2,6,23,.84);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;";
+    overlay.style.cssText="position:fixed;inset:0;z-index:99995;background:rgba(2,6,23,.84);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;";
     var panel=document.createElement("div");
-    panel.style.cssText="width:100%;max-width:560px;max-height:90dvh;overflow:auto;box-sizing:border-box;background:#0B1220;color:#fff;border:1px solid rgba(0,229,255,.35);border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.45);";
+    panel.style.cssText="width:100%;max-width:560px;margin:0 auto;overflow:visible;box-sizing:border-box;background:#0B1220;color:#fff;border:1px solid rgba(0,229,255,.35);border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.45);";
     var title=document.createElement("h2");title.id="co-tier-details-title";title.setAttribute("tabindex","-1");
     title.style.cssText="font-size:24px;font-weight:800;margin:0 0 8px;";
     var intro=document.createElement("p");
@@ -226,9 +226,9 @@ Rules:
     });
     close.addEventListener("click",function(){closeCustomModal(overlay);});
     document.body.style.overflow="hidden";
-    panel.scrollTop=0;overlay.scrollTop=0;
+    overlay.scrollTop=0;
     overlay.focus({preventScroll:true});
-    setTimeout(function(){panel.scrollTop=0;overlay.scrollTop=0;},50);
+    setTimeout(function(){overlay.scrollTop=0;},50);
   }
   function scrollToHeading(headingText){
     var target=Array.prototype.slice.call(document.querySelectorAll("h1,h2,h3")).find(function(el){
