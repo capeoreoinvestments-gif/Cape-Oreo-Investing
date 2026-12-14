@@ -255,7 +255,7 @@ Rules:
       return;
     }
     // Dashboard CTA — open the existing Login entry point when the app has not handled it.
-    if(txt.indexOf("view the dashboard")===0){
+    if(txt.indexOf("view dashboard")===0 || txt.indexOf("view the dashboard")===0){
       fallbackAfter(btn,null,function(){if(!clickHeaderLogin())scrollToId("section-top");});
       return;
     }
