@@ -12,10 +12,17 @@ Rules:
 
   function norm(t){ return String(t||"").replace(/\s+/g," ").trim().toLowerCase(); }
   function isCustomModal(el){ return el && (el.id==="co-search" || el.id==="co-terms-gate" || el.id==="co-error"); }
+  var lastDialogTrigger = null;
+  document.addEventListener("click", function(e){
+    var target = e.target && e.target.closest ? e.target.closest("button,a,[role=button]") : null;
+    if(target && !target.closest("#co-search, #co-terms-gate, #co-error")) lastDialogTrigger = target;
+  }, true);
   function closeCustomModal(m){
     if(!m) return;
+    var restore = m.__coReturnFocus || lastDialogTrigger;
     try{ document.body.style.overflow=""; }catch(e){}
     try{ m.remove(); }catch(e){ try{ m.style.display="none"; }catch(e2){} }
+    if(restore && document.contains(restore)) setTimeout(function(){ try{restore.focus();}catch(e){} },0);
   }
   function topCustomModal(){
     var mods = Array.prototype.slice.call(document.querySelectorAll("#co-search, #co-terms-gate, #co-error.visible"));
@@ -23,11 +30,19 @@ Rules:
   }
   // Escape closes the topmost custom modal + restores scroll
   document.addEventListener("keydown", function(e){
-    if(e.key !== "Escape") return;
     var m = topCustomModal();
-    if(m) { e.preventDefault(); closeCustomModal(m); return; }
-    // For React dialogs, also restore scroll if no dialog remains
-    setTimeout(function(){ if(!document.querySelector('[role="dialog"]')){ try{ document.body.style.overflow=""; }catch(err){} } }, 50);
+    if(e.key === "Escape"){
+      if(m) { e.preventDefault(); closeCustomModal(m); return; }
+      setTimeout(function(){ if(!document.querySelector('[role="dialog"]')){ try{ document.body.style.overflow=""; }catch(err){} } }, 50);
+      return;
+    }
+    if(e.key !== "Tab" || !m || !isCustomModal(m)) return;
+    var items = Array.prototype.slice.call(m.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+      .filter(function(el){ return el.offsetWidth || el.offsetHeight || el.getClientRects().length; });
+    if(!items.length){ e.preventDefault(); m.focus(); return; }
+    var first = items[0], last = items[items.length-1];
+    if(e.shiftKey && (document.activeElement === first || document.activeElement === m)){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
   });
   // Backdrop click + Close/Cancel/X inside custom modals
   document.addEventListener("click", function(e){
@@ -55,6 +70,17 @@ Rules:
       el.style.maxHeight = "90dvh";
       el.style.overflowY = "auto";
       el.style.boxSizing = "border-box";
+      // Custom dialogs have an explicit accessible name, modal semantics and focus return.
+      if(isCustomModal(el)){
+        el.setAttribute("role","dialog");
+        el.setAttribute("aria-modal","true");
+        if(!el.hasAttribute("tabindex")) el.setAttribute("tabindex","-1");
+        if(!el.hasAttribute("aria-label") && !el.hasAttribute("aria-labelledby")){
+          var heading = el.querySelector("h1,h2,h3,[data-dialog-title]");
+          el.setAttribute("aria-label", heading ? norm(heading.textContent) : "Dialog");
+        }
+        if(!el.__coReturnFocus) el.__coReturnFocus = lastDialogTrigger;
+      }
       // If dialog is missing a close control, add one (custom modals only — never touch React dialogs' internals)
       if(isCustomModal(el) || el.id==="co-search" || el.id==="co-terms-gate"){
         if(!el.querySelector("[data-co-close]")){
