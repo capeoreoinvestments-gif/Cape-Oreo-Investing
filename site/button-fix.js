@@ -166,6 +166,7 @@ Rules:
     overlay.setAttribute("aria-modal","true");
     overlay.setAttribute("aria-labelledby","co-tier-details-title");
     overlay.setAttribute("tabindex","-1");
+    overlay.__coInitialFocusSet=true;
     overlay.style.cssText="position:fixed;inset:0;z-index:99995;background:rgba(2,6,23,.84);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;";
     var panel=document.createElement("div");
     panel.style.cssText="width:100%;max-width:560px;max-height:90dvh;overflow:auto;box-sizing:border-box;background:#0B1220;color:#fff;border:1px solid rgba(0,229,255,.35);border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.45);";
