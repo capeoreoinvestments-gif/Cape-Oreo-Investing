@@ -16,8 +16,8 @@
       return {feature:"deposit",message:"Deposits are disabled. Do not send funds or transfer cryptocurrency to any address."};
     if(/^(withdraw|open withdraw page|submit withdrawal|submit withdrawal request|confirm withdrawal|request withdrawal)$/.test(label) || /^(withdraw|submit withdrawal|confirm withdrawal)/.test(label))
       return {feature:"withdrawal",message:"Withdrawals are disabled. Contact Support about an existing account record."};
-    if(/^(buy \/ sell|buy|sell|add asset|place order|execute trade|trade now|confirm trade)$/.test(label))
-      return {feature:"trading",message:"Trading is not connected. This website does not place or execute trades."};
+    if(/^(buy \/ sell|buy|sell|add asset|place order|execute trade|trade|trade now|open trade|confirm trade|rebalance|allocate|invest|invest now|start investing|confirm order)$/.test(label))
+      return {feature:"trading",message:"Trading and portfolio allocation are not connected. This website does not place trades, rebalance assets or manage investments."};
     if(/^(send \/ transfer|send|transfer|send assets|send funds|confirm transfer)$/.test(label))
       return {feature:"transfer",message:"Asset transfers are unavailable. No funds or assets can be moved through this website."};
     return null;
