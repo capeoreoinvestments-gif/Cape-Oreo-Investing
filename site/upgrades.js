@@ -80,9 +80,18 @@
   function buildHub(){
     if(document.getElementById("co-hub-fab")) return;
     var fab = document.createElement("button");
-    fab.id = "co-hub-fab"; fab.setAttribute("aria-label","Open Cape Oreo Help and Account Hub");
-    fab.textContent = "Help & Account";
-    fab.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99990;background:#F5C518;color:#111827;border:0;border-radius:999px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;";
+    fab.id = "co-hub-fab";
+    fab.setAttribute("aria-label","Open Cape Oreo Help and Account Hub");
+    fab.setAttribute("aria-haspopup","dialog");
+    fab.setAttribute("aria-controls","co-hub-overlay");
+    fab.setAttribute("aria-expanded","false");
+    function syncHubFabLabel(){
+      var compact = window.matchMedia && window.matchMedia("(max-width: 600px)").matches;
+      fab.textContent = compact ? "Help" : "Help & Account";
+    }
+    syncHubFabLabel();
+    window.addEventListener("resize", syncHubFabLabel, {passive:true});
+    fab.style.cssText = "position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));z-index:99990;background:#F5C518;color:#111827;border:0;border-radius:999px;padding:12px 16px;min-height:44px;max-width:calc(100vw - 24px);font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;";
     fab.onclick = function(){ openHub(); };
     document.body.appendChild(fab);
     var overlay = document.createElement("div");
@@ -104,8 +113,23 @@
     overlay.addEventListener("click", function(e){ if(e.target===overlay) closeHub(); });
     document.addEventListener("keydown", function(e){ if(e.key==="Escape" && hubOpen) closeHub(); });
   }
-  function openHub(){ hubOpen=true; var o=document.getElementById("co-hub-overlay"); o.style.display="block"; document.getElementById("co-hub-api").textContent = apiBase(); renderTabs(); renderTab(currentTab); }
-  function closeHub(){ hubOpen=false; document.getElementById("co-hub-overlay").style.display="none"; }
+  function openHub(){
+    hubOpen=true;
+    var o=document.getElementById("co-hub-overlay");
+    o.style.display="block";
+    var fab=document.getElementById("co-hub-fab");
+    if(fab)fab.setAttribute("aria-expanded","true");
+    document.getElementById("co-hub-api").textContent = apiBase();
+    renderTabs(); renderTab(currentTab);
+    var close=document.getElementById("co-hub-close");
+    if(close)close.focus();
+  }
+  function closeHub(){
+    hubOpen=false;
+    document.getElementById("co-hub-overlay").style.display="none";
+    var fab=document.getElementById("co-hub-fab");
+    if(fab){fab.setAttribute("aria-expanded","false");fab.focus();}
+  }
   var TABS = [["support","Support"],["status","Status & FAQ"],["kyc","Identity"],["referral","Referral"],["plans","Plans & Payouts"]];
   function renderTabs(){
     var el = document.getElementById("co-hub-tabs"); el.innerHTML="";
