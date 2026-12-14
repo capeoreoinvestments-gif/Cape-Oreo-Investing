@@ -65,9 +65,9 @@ label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:upperca
 
   <!-- LIVE -->
   <div id="tab-live">
-    <div class="card"><h3>Why were live figures flat?</h3><p class="muted">Live figures are retrieved through the Render API and supported upstream market-data services. Use the tests below to check the API and quote endpoints. Unavailable quotes remain blank rather than being replaced with invented prices.</p>
+    <div class="card"><h3>Live market-data diagnostics</h3><p class="muted">These checks validate both HTTP responses and usable market fields. Global market and coin rankings use CoinGecko; Binance BTC uses its public market-data host; Fear &amp; Greed uses Alternative.me. Missing or stale quotes are reported honestly and are never replaced with invented prices. If CoinGecko returns HTTP 401, 403 or 429, add a Demo API key as <b>COINGECKO_DEMO_API_KEY</b> in Render Environment Variables.</p>
     <button class="btn-gold" onclick="testLive()">Test Live Figures Now</button>
-    <button class="btn-dark" onclick="wakeBackend()">Wake + Retest</button>
+    <button class="btn-dark" onclick="wakeAndRetest()">Wake + Retest</button>
     <div id="liveTests" style="margin-top:12px"></div>
     <div class="kv"><span>Last live update</span><b id="lastLive">—</b></div>
     <div class="kv"><span>Live source</span><b id="liveSource">—</b></div>
@@ -163,34 +163,88 @@ async function publishAll(){if(!unlocked){alert("Unlock with passcode first.");r
 async function loadClients(){var el=document.getElementById("clientsList");el.innerHTML="Loading…";var j=await api("/api/admin/users");if(!j||j.ok!==true){el.innerHTML="<p class=\"muted\">Could not load users. Unlock the editor and check the backend connection.</p>";return;}var recs=(j.users||[]).map(function(u){return {value:u};});window._clients=recs;renderClients();}
 function renderClients(){var el=document.getElementById("clientsList");var recs=window._clients||[];var q=(document.getElementById("clientSearch").value||"").toLowerCase();var filt=recs.filter(r=>{var v=r.value||r;return JSON.stringify(v).toLowerCase().includes(q)});el.innerHTML="<p class='muted'>"+filt.length+" clients (showing filtered)</p>"+filt.slice(0,50).map(r=>{var v=r.value||r;return '<div class="item"><b>'+esc(v.name||v.fullName||"—")+'</b><br><small>'+esc(v.email||"")+'</small><br><small>Status: '+(v.status||"Pending")+' · Balance: $'+esc((v.dashboardLive&&v.dashboardLive.balance)??v.balance??v.totalBalance??"0.00")+'</small><div style="display:flex;gap:6px;margin-top:8px"><button class="btn-green" onclick="setStatus(\''+esc(v.email||"")+'\',\'Success\')">Approve</button><button class="btn-dark" onclick="setStatus(\''+esc(v.email||"")+'\',\'Pending\')">Pending</button></div></div>'}).join("")}
 async function setStatus(email,status){if(!unlocked){alert("Unlock first");return}var j=await api("/api/registration/status",{method:"POST",body:JSON.stringify({email,status,ownerHash})});alert(j.message||j.error||"Done");loadClients();}
+async function wakeAndRetest(){
+  var ready=await wakeBackend();
+  if(ready) await testLive();
+}
+function marketError(j){
+  if(!j||typeof j!=="object") return "";
+  var pieces=[];
+  if(j.upstream_status) pieces.push("upstream HTTP "+j.upstream_status);
+  if(j.upstream_detail) pieces.push(String(j.upstream_detail).slice(0,180));
+  if(j.error) pieces.push(String(j.error).slice(0,180));
+  return pieces.join(" · ");
+}
+function unwrapMarketPayload(j){
+  var d=j;
+  for(var i=0;i<4;i++){
+    if(d&&typeof d==="object"&&!Array.isArray(d)&&d.data!==undefined&&d.data!==null){
+      if(d.data.total_market_cap || Array.isArray(d.data)) return d.data;
+      d=d.data;
+    }else break;
+  }
+  return d;
+}
 async function testLive(){
   var tests=[
     {name:"Backend Health",path:"/api/health",check:j=>j&&j.ok===true?{ok:true,val:"API healthy · "+(j.database||"backend")+" connected"}:{ok:false,val:j.error||j.message||"Health response not valid"}},
-    {name:"Global Market",path:"/api/market/coingecko/global",check:j=>{var d=j&&j.data&& !Array.isArray(j.data)?j.data:j;var cap=d&&d.total_market_cap&&d.total_market_cap.usd;return Number.isFinite(Number(cap))?{ok:true,val:"Market cap $"+(Number(cap)/1e12).toFixed(2)+"T"}:{ok:false,val:"HTTP response received, but no usable global market-cap data"+(j&&j.error?": "+j.error:"")}}},
-    {name:"Top Coins",path:"/api/market/coingecko/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=3&page=1",check:j=>{var a=Array.isArray(j)?j:(j&&Array.isArray(j.data)?j.data:(j&&j.data&&Array.isArray(j.data.data)?j.data.data:[]));var first=a[0];return first&&Number.isFinite(Number(first.current_price))?{ok:true,val:first.name+" · $"+Number(first.current_price).toLocaleString()+" · "+a.length+" coins"}:{ok:false,val:"No usable coin prices returned"+(j&&j.error?": "+j.error:"")}}},
-    {name:"Fear & Greed",path:"/api/market/fng/",check:j=>{var v=j&&j.data&&j.data[0];return v&&v.value!=null?{ok:true,val:v.value+" — "+v.value_classification}:{ok:false,val:"No Fear & Greed reading"}}},
-    {name:"Binance BTC",path:"/api/market/binance/ticker/24hr?symbol=BTCUSDT",check:j=>{var p=j&&(j.lastPrice||j.last_price||j.price);return Number.isFinite(Number(p))&&Number(p)>0?{ok:true,val:"BTC $"+Number(p).toLocaleString()}:{ok:false,val:"No Binance BTC ticker price"+(j&&j.error?": "+j.error:"")}}},
-    {name:"Plans (editor)",path:"/api/plans",check:j=>j&&Array.isArray(j.plans)&&j.plans.length?{ok:true,val:j.plans.length+" active plans"}:{ok:false,val:"No plans returned"}}
+    {name:"Global Market",path:"/api/market/coingecko/global",check:j=>{
+      var d=unwrapMarketPayload(j);
+      var cap=d&&d.total_market_cap?d.total_market_cap.usd:null;
+      var value=cap===null||cap===undefined||cap===""?NaN:Number(cap);
+      return Number.isFinite(value)&&value>0
+        ?{ok:true,val:"Market cap $"+(value/1e12).toFixed(2)+"T"+(d.market_cap_change_percentage_24h_usd!=null?" · 24h "+Number(d.market_cap_change_percentage_24h_usd).toFixed(2)+"%":"")}
+        :{ok:false,val:"No usable global market-cap value"+(marketError(j)?" · "+marketError(j):"")};
+    }},
+    {name:"Top Coins",path:"/api/market/coingecko/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=3&page=1",check:j=>{
+      var d=unwrapMarketPayload(j);
+      var a=Array.isArray(d)?d:[];
+      var usable=a.filter(x=>x&&x.current_price!==null&&x.current_price!==undefined&&Number(x.current_price)>0);
+      var first=usable[0];
+      if(first) return {ok:true,val:first.name+" · $"+Number(first.current_price).toLocaleString()+" · "+usable.length+" priced coins"};
+      var err=marketError(j);
+      if(j&&(j.upstream_status===401||j.upstream_status===403||j.upstream_status===429))
+        err=(err?err+" · ":"")+"Configure COINGECKO_DEMO_API_KEY in Render";
+      return {ok:false,val:"No usable coin prices returned"+(err?" · "+err:"")};
+    }},
+    {name:"Fear & Greed",path:"/api/market/fng/",check:j=>{
+      var d=unwrapMarketPayload(j);var v=d&&Array.isArray(d.data)?d.data[0]:(d&&d[0]?d[0]:null);
+      return v&&v.value!==null&&v.value!==undefined
+        ?{ok:true,val:v.value+" — "+(v.value_classification||"classification unavailable")}
+        :{ok:false,val:"No Fear & Greed reading"+(marketError(j)?" · "+marketError(j):"")};
+    }},
+    {name:"Binance BTC",path:"/api/market/binance/ticker/24hr?symbol=BTCUSDT",check:j=>{
+      var p=j&&(j.lastPrice!==undefined?j.lastPrice:(j.last_price!==undefined?j.last_price:j.price));
+      var value=p===null||p===undefined||p===""?NaN:Number(p);
+      return Number.isFinite(value)&&value>0
+        ?{ok:true,val:"BTC $"+value.toLocaleString()+(j.priceChangePercent!==undefined?" · 24h "+Number(j.priceChangePercent).toFixed(2)+"%":"")}
+        :{ok:false,val:"No Binance BTC ticker price"+(marketError(j)?" · "+marketError(j):"")};
+    }},
+    {name:"Plans (editor)",path:"/api/plans",check:j=>j&&Array.isArray(j.plans)&&j.plans.length?{ok:true,val:j.plans.length+" active plans"}:{ok:false,val:"No plans returned"+(j&&j.error?" · "+j.error:"")}}
   ];
-  var box=document.getElementById("liveTests");box.innerHTML="Testing each endpoint and validating its data…";
+  var box=document.getElementById("liveTests");
+  box.innerHTML="Testing endpoint availability and validating actual market values…";
   var results=[];
   for(var t of tests){
+    var ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),25000);
     try{
-      var ctl=new AbortController();var timer=setTimeout(()=>ctl.abort(),30000);
-      var response=await fetch(backend()+t.path,{signal:ctl.signal,cache:"no-store"});
-      clearTimeout(timer);
-      var raw=await response.text();var j;try{j=JSON.parse(raw)}catch(e){j={error:"Non-JSON response: "+raw.slice(0,120)}}
+      var response=await fetch(backend()+t.path,{signal:ctl.signal,cache:"no-store",headers:{"Accept":"application/json"}});
+      var raw=await response.text(),j;
+      try{j=JSON.parse(raw)}catch(e){j={error:"Non-JSON response: "+raw.slice(0,120)}}
       var checked=t.check(j);
-      var ok=response.ok&&checked.ok;
-      results.push({name:t.name,ok:ok,val:"HTTP "+response.status+" · "+checked.val});
-    }catch(e){results.push({name:t.name,ok:false,val:e.name==="AbortError"?"Timed out after 30 seconds":(e.message||"Network request failed")});}
+      results.push({name:t.name,ok:response.ok&&checked.ok,val:"HTTP "+response.status+" · "+checked.val});
+    }catch(e){
+      results.push({name:t.name,ok:false,val:e.name==="AbortError"?"Timed out after 25 seconds":(e.message||"Network request failed")});
+    }finally{
+      clearTimeout(timer);
+    }
   }
   box.innerHTML=results.map(r=>'<div class="test"><div><b>'+r.name+'</b><small>'+esc(r.val)+'</small></div><span class="pill '+(r.ok?"ok":"bad")+'">'+(r.ok?"OK":"FAIL")+'</span></div>').join("");
   var okCount=results.filter(r=>r.ok).length;
   document.getElementById("livePill").textContent="Live figures: "+okCount+"/"+results.length+" OK";
   document.getElementById("livePill").className="pill "+(okCount===results.length?"ok":okCount>=4?"warn":"bad");
   document.getElementById("lastLive").textContent=new Date().toLocaleTimeString();
-  document.getElementById("liveSource").textContent="Render market-data proxy · response + payload validated";
+  document.getElementById("liveSource").textContent="Render proxy · payload validated · Binance market-data host";
 }
 function openSite(){window.open(frontend(),"_blank")}
 function reloadPreview(){document.getElementById("previewFrame").src=frontend()+"?t="+Date.now()}
