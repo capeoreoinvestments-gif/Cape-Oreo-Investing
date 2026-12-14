@@ -80,6 +80,14 @@ Rules:
           el.setAttribute("aria-label", heading ? norm(heading.textContent) : "Dialog");
         }
         if(!el.__coReturnFocus) el.__coReturnFocus = lastDialogTrigger;
+        if(!el.__coInitialFocusSet){
+          el.__coInitialFocusSet = true;
+          setTimeout(function(){
+            if(!document.contains(el)) return;
+            var first = el.querySelector('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled])');
+            try{ (first || el).focus(); }catch(e){}
+          },0);
+        }
       }
       // If dialog is missing a close control, add one (custom modals only — never touch React dialogs' internals)
       if(isCustomModal(el) || el.id==="co-search" || el.id==="co-terms-gate"){
