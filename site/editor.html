@@ -229,7 +229,7 @@ async function publishAll(){
     };
     for(var i=0;i<(S.editorPayouts||[]).length;i++){
       var p=S.editorPayouts[i]||{};
-      var rawUrl=String(p.url||p.receipt_url||p.explorer_url||"").trim();
+      var rawUrl=String(p.url||p.receipt_url||p.explorer_url||(/^https:\/\//i.test(String(p.hash||""))?p.hash:"")).trim();
       var hash=extractHash(p);
       var amount=Number(String(p.amount??"").replace(/[$,\s]/g,""));
       if(!hash||hash.length<20||!Number.isFinite(amount)||amount<=0||!/^https:\/\//i.test(rawUrl)){
