@@ -122,11 +122,12 @@ Rules:
 
   // ---- Fallbacks: only if React did nothing within 250ms ----
   function fallbackAfter(button, checkChanged, doFallback){
-    var before = { y: window.scrollY, html: (document.getElementById("root")||document.body).innerHTML.length, expanded: button.getAttribute("aria-expanded") };
+    var dialogCount=function(){return document.querySelectorAll('[role="dialog"], #co-search, #co-terms-gate, #co-error').length;};
+    var before = { y: window.scrollY, html: (document.getElementById("root")||document.body).innerHTML.length, expanded: button.getAttribute("aria-expanded"), dialogs: dialogCount() };
     setTimeout(function(){
       try{
-        var after = { y: window.scrollY, html: (document.getElementById("root")||document.body).innerHTML.length, expanded: button.getAttribute("aria-expanded") };
-        var changed = (after.y !== before.y) || (Math.abs(after.html - before.html) > 20) || (after.expanded !== before.expanded) || !!document.querySelector("#co-search, #co-terms-gate, [role=\"dialog\"]");
+        var after = { y: window.scrollY, html: (document.getElementById("root")||document.body).innerHTML.length, expanded: button.getAttribute("aria-expanded"), dialogs: dialogCount() };
+        var changed = (after.y !== before.y) || (Math.abs(after.html - before.html) > 20) || (after.expanded !== before.expanded) || (after.dialogs > before.dialogs);
         if(!changed) doFallback();
       }catch(e){}
     }, 250);
