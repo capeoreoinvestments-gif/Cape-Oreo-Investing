@@ -11,11 +11,11 @@ Rules:
   "use strict";
 
   function norm(t){ return String(t||"").replace(/\s+/g," ").trim().toLowerCase(); }
-  function isCustomModal(el){ return el && (el.id==="co-search" || el.id==="co-terms-gate" || el.id==="co-error" || el.id==="co-tier-details"); }
+  function isCustomModal(el){ return el && ["co-search","co-terms-gate","co-error","co-tier-details","co-mobile-menu","co-site-search"].indexOf(el.id)>=0; }
   var lastDialogTrigger = null;
   document.addEventListener("click", function(e){
     var target = e.target && e.target.closest ? e.target.closest("button,a,[role=button]") : null;
-    if(target && !target.closest("#co-search, #co-terms-gate, #co-error, #co-tier-details")) lastDialogTrigger = target;
+    if(target && !target.closest("#co-search, #co-terms-gate, #co-error, #co-tier-details, #co-mobile-menu, #co-site-search")) lastDialogTrigger = target;
   }, true);
   function closeCustomModal(m){
     if(!m) return;
@@ -25,7 +25,7 @@ Rules:
     if(restore && document.contains(restore)) setTimeout(function(){ try{restore.focus();}catch(e){} },0);
   }
   function topCustomModal(){
-    var mods = Array.prototype.slice.call(document.querySelectorAll("#co-search, #co-terms-gate, #co-error.visible, #co-tier-details"));
+    var mods = Array.prototype.slice.call(document.querySelectorAll("#co-search, #co-terms-gate, #co-error.visible, #co-tier-details, #co-mobile-menu, #co-site-search"));
     return mods[mods.length-1] || null;
   }
   // Escape closes the topmost custom modal + restores scroll
@@ -48,7 +48,7 @@ Rules:
   document.addEventListener("click", function(e){
     var t = e.target;
     if(!t || !t.closest) return;
-    var modal = t.closest("#co-search, #co-terms-gate, #co-error, #co-tier-details");
+    var modal = t.closest("#co-search, #co-terms-gate, #co-error, #co-tier-details, #co-mobile-menu, #co-site-search");
     if(modal){
       if(t === modal) { closeCustomModal(modal); return; }
       var btn = t.closest("button");
@@ -192,6 +192,13 @@ Rules:
       Object.keys(data).forEach(function(key){
         var li=document.createElement("li");li.textContent=data[key].name+" — "+data[key].range;list.appendChild(li);
       });
+    }else if(tier==="security"){
+      title.textContent="How the service safeguards work";
+      intro.textContent="What is currently in place";
+      note.textContent="The current build provides account access, market information and support tools. It is not a broker, exchange, payment processor or custodian.";
+      ["Email verification is used for account activation.","Operator approval may be required before account access.","Registration and login endpoints apply rate limits; repeated failed logins can trigger a temporary lockout.","Account balances are derived from ledger entries rather than editable balance fields.","Owner-only settings and administration endpoints require owner authorization."].forEach(function(item){
+        var li=document.createElement("li");li.textContent=item;list.appendChild(li);
+      });
     }else{
       var selected=data[tier];if(!selected)return;
       title.textContent=selected.name+" account tier";
@@ -218,6 +225,78 @@ Rules:
     document.body.style.overflow="hidden";
     close.focus();
   }
+  function scrollToHeading(headingText){
+    var target=Array.prototype.slice.call(document.querySelectorAll("h1,h2,h3")).find(function(el){
+      return norm(el.textContent)===norm(headingText);
+    });
+    if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+    else scrollToId("section-faq");
+  }
+  function createOverlay(id,label,trigger){
+    var old=document.getElementById(id);if(old)old.remove();
+    var overlay=document.createElement("div");
+    overlay.id=id;overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+    overlay.setAttribute("aria-label",label);overlay.setAttribute("tabindex","-1");
+    overlay.style.cssText="position:fixed;inset:0;z-index:99996;background:rgba(2,6,23,.86);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;";
+    overlay.__coReturnFocus=trigger||lastDialogTrigger;
+    var panel=document.createElement("div");
+    panel.style.cssText="width:100%;max-width:560px;margin:20px auto;max-height:90dvh;overflow:auto;box-sizing:border-box;background:#0B1220;color:#fff;border:1px solid rgba(0,229,255,.35);border-radius:18px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.45);";
+    var header=document.createElement("div");header.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;";
+    var heading=document.createElement("h2");heading.textContent=label;heading.style.cssText="font-size:22px;font-weight:800;margin:0;";
+    var close=document.createElement("button");close.type="button";close.textContent="Close";close.setAttribute("data-co-close","1");
+    close.style.cssText="background:#334155;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 13px;font-weight:700;min-height:44px;cursor:pointer;flex-shrink:0;";
+    header.appendChild(heading);header.appendChild(close);panel.appendChild(header);overlay.appendChild(panel);document.body.appendChild(overlay);
+    close.addEventListener("click",function(){closeCustomModal(overlay);});
+    overlay.addEventListener("click",function(event){if(event.target===overlay)closeCustomModal(overlay);});
+    document.body.style.overflow="hidden";close.focus();
+    return {overlay:overlay,panel:panel,close:close};
+  }
+  function addNavButton(parent,label,action){
+    var button=document.createElement("button");button.type="button";button.textContent=label;
+    button.style.cssText="display:block;width:100%;text-align:left;background:#172235;color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:13px 14px;margin:8px 0;font-weight:700;min-height:48px;cursor:pointer;";
+    button.addEventListener("click",function(){var modal=button.closest('[role="dialog"]');if(modal)closeCustomModal(modal);action();});
+    parent.appendChild(button);
+  }
+  function openMobileMenu(trigger){
+    var ui=createOverlay("co-mobile-menu","Navigation",trigger);
+    var items=[
+      ["Home",function(){scrollToId("section-top");}],
+      ["Markets",function(){scrollToHeading("Global Markets");}],
+      ["Account tiers",function(){scrollToId("section-plans");}],
+      ["Historical payout receipts",function(){scrollToId("section-payouts");}],
+      ["FAQs and risk information",function(){scrollToId("section-faq");}],
+      ["Help and support",function(){var hub=document.getElementById("co-hub-fab");if(hub)hub.click();else scrollToId("footer");}],
+      ["Sign in",function(){if(!clickHeaderLogin())scrollToId("section-top");}],
+      ["Create account",function(){if(!clickHeaderRegister())scrollToId("section-top");}]
+    ];
+    items.forEach(function(item){addNavButton(ui.panel,item[0],item[1]);});
+  }
+  function openSiteSearch(trigger){
+    var ui=createOverlay("co-site-search","Search this site",trigger);
+    var input=document.createElement("input");input.type="search";input.placeholder="Search markets, plans, payouts, FAQs…";
+    input.setAttribute("aria-label","Search this site");
+    input.style.cssText="width:100%;box-sizing:border-box;background:#172235;color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:13px 14px;min-height:48px;margin-bottom:12px;";
+    ui.panel.appendChild(input);
+    var results=document.createElement("div");ui.panel.appendChild(results);
+    var options=[
+      ["Markets","global markets crypto stocks forex prices",function(){scrollToHeading("Global Markets");}],
+      ["Account tiers","starter growth premium elite plans",function(){scrollToId("section-plans");}],
+      ["Historical payout receipts","payout receipt tronscan old investors",function(){scrollToId("section-payouts");}],
+      ["FAQs and risk information","faq risk disclosure",function(){scrollToId("section-faq");}],
+      ["Help and support","contact support ticket",function(){var hub=document.getElementById("co-hub-fab");if(hub)hub.click();else scrollToId("footer");}],
+      ["Sign in","login account",function(){if(!clickHeaderLogin())scrollToId("section-top");}],
+      ["Create account","register new account",function(){if(!clickHeaderRegister())scrollToId("section-top");}]
+    ];
+    function render(){
+      results.replaceChildren();
+      var query=norm(input.value).toLowerCase();
+      var matches=options.filter(function(option){return !query||(option[0]+" "+option[1]).toLowerCase().indexOf(query)>=0;});
+      if(!matches.length){var empty=document.createElement("p");empty.textContent="No matching page or section.";empty.style.cssText="color:#CBD5E1;padding:12px 2px;";results.appendChild(empty);}
+      matches.forEach(function(option){addNavButton(results,option[0],function(){var modal=document.getElementById("co-site-search");if(modal)closeCustomModal(modal);option[2]();});});
+    }
+    input.addEventListener("input",render);render();input.focus();
+  }
+
   document.addEventListener("click", function(e){
     var btn = e.target && e.target.closest ? e.target.closest("button, a") : null;
     if(!btn) return;
@@ -225,8 +304,9 @@ Rules:
     var label = (btn.getAttribute("aria-label")||"").toLowerCase();
 
     // Skip buttons already handled by custom modals / Search / Menu / Terms (they have their own handlers)
-    if(btn.closest && btn.closest("#co-search, #co-terms-gate, #co-error")) return;
-    if(label==="search" || label==="menu") return;
+    if(btn.closest && btn.closest("#co-search, #co-terms-gate, #co-error, #co-tier-details, #co-mobile-menu, #co-site-search")) return;
+    if(label==="search") { fallbackAfter(btn,null,function(){openSiteSearch(btn);}); return; }
+    if(label==="menu") { fallbackAfter(btn,null,function(){openMobileMenu(btn);}); return; }
 
     // FAQ accordion — fallback: toggle the answer right after the button
     if(/how fast|lock-in|withdrawals work|real human|how do|can i|is there/.test(txt) && btn.tagName==="BUTTON"){
@@ -242,6 +322,23 @@ Rules:
         document.querySelectorAll("[hidden]").forEach(function(el){ if(el.textContent && el.textContent.indexOf("PAYOUT")>-1) el.removeAttribute("hidden"); });
         scrollToId("section-payouts");
       });
+      return;
+    }
+    // Primary static-fallback calls to action.
+    if(txt.indexOf("create account")===0){
+      fallbackAfter(btn,null,function(){if(!clickHeaderRegister())scrollToId("section-top");});
+      return;
+    }
+    if(txt.indexOf("explore markets")===0){
+      fallbackAfter(btn,null,function(){scrollToHeading("Global Markets");});
+      return;
+    }
+    if(txt.indexOf("how security works")===0){
+      fallbackAfter(btn,null,function(){openTierDetails("security",btn);});
+      return;
+    }
+    if((btn.closest("header")&&norm(btn.textContent).indexOf("cape oreo investing")===0)){
+      fallbackAfter(btn,null,function(){scrollToId("section-top");});
       return;
     }
     // Plan details / comparison — provide useful content when the static fallback is active.
@@ -281,7 +378,7 @@ Rules:
   var lastDialogCount = 0;
   setInterval(function(){
     try{
-      var n = document.querySelectorAll('[role="dialog"], #co-search, #co-terms-gate').length;
+      var n = document.querySelectorAll('[role="dialog"], #co-search, #co-terms-gate, #co-site-search, #co-mobile-menu').length;
       if(n>0 && lastDialogCount===0){ document.body.style.overflow="hidden"; }
       if(n===0 && lastDialogCount>0){ document.body.style.overflow=""; }
       lastDialogCount = n;
