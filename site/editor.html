@@ -164,12 +164,33 @@ async function loadClients(){var el=document.getElementById("clientsList");el.in
 function renderClients(){var el=document.getElementById("clientsList");var recs=window._clients||[];var q=(document.getElementById("clientSearch").value||"").toLowerCase();var filt=recs.filter(r=>{var v=r.value||r;return JSON.stringify(v).toLowerCase().includes(q)});el.innerHTML="<p class='muted'>"+filt.length+" clients (showing filtered)</p>"+filt.slice(0,50).map(r=>{var v=r.value||r;return '<div class="item"><b>'+esc(v.name||v.fullName||"—")+'</b><br><small>'+esc(v.email||"")+'</small><br><small>Status: '+(v.status||"Pending")+' · Balance: $'+esc((v.dashboardLive&&v.dashboardLive.balance)??v.balance??v.totalBalance??"0.00")+'</small><div style="display:flex;gap:6px;margin-top:8px"><button class="btn-green" onclick="setStatus(\''+esc(v.email||"")+'\',\'Success\')">Approve</button><button class="btn-dark" onclick="setStatus(\''+esc(v.email||"")+'\',\'Pending\')">Pending</button></div></div>'}).join("")}
 async function setStatus(email,status){if(!unlocked){alert("Unlock first");return}var j=await api("/api/registration/status",{method:"POST",body:JSON.stringify({email,status,ownerHash})});alert(j.message||j.error||"Done");loadClients();}
 async function testLive(){
-  var tests=[{name:"Backend Health",path:"/api/health",fmt:j=>"OK · uptime "+(j.uptime_seconds||0)+"s"},{name:"Global Market",path:"/api/market/coingecko/global",fmt:j=>{var d=j.data||j;var cap=d.total_market_cap&&d.total_market_cap.usd;return cap?"Market Cap $"+(cap/1e12).toFixed(2)+"T":"No data"}},{name:"Top Coins",path:"/api/market/coingecko/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=3&page=1",fmt:j=>{var a=Array.isArray(j)?j:j.data||[];return a.length?a[0].name+" $"+a[0].current_price+" · "+a.length+" coins":"No data"}},{name:"Fear & Greed",path:"/api/market/fng/",fmt:j=>{var v=j.data&&j.data[0];return v?v.value+" — "+v.value_classification:"No data"}},{name:"Binance BTC",path:"/api/market/binance/ticker/24hr?symbol=BTCUSDT",fmt:j=>j.lastPrice?"BTC $"+Number(j.lastPrice).toLocaleString():"No data"},{name:"Plans (editor)",path:"/api/plans",fmt:j=>j.plans?j.plans.length+" plans":"No data"}];
-  var box=document.getElementById("liveTests");box.innerHTML="Testing… (if backend is asleep this takes 40-60s)";
+  var tests=[
+    {name:"Backend Health",path:"/api/health",check:j=>j&&j.ok===true?{ok:true,val:"API healthy · "+(j.database||"backend")+" connected"}:{ok:false,val:j.error||j.message||"Health response not valid"}},
+    {name:"Global Market",path:"/api/market/coingecko/global",check:j=>{var d=j&&j.data&& !Array.isArray(j.data)?j.data:j;var cap=d&&d.total_market_cap&&d.total_market_cap.usd;return Number.isFinite(Number(cap))?{ok:true,val:"Market cap $"+(Number(cap)/1e12).toFixed(2)+"T"}:{ok:false,val:"HTTP response received, but no usable global market-cap data"+(j&&j.error?": "+j.error:"")}}},
+    {name:"Top Coins",path:"/api/market/coingecko/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=3&page=1",check:j=>{var a=Array.isArray(j)?j:(j&&Array.isArray(j.data)?j.data:(j&&j.data&&Array.isArray(j.data.data)?j.data.data:[]));var first=a[0];return first&&Number.isFinite(Number(first.current_price))?{ok:true,val:first.name+" · $"+Number(first.current_price).toLocaleString()+" · "+a.length+" coins"}:{ok:false,val:"No usable coin prices returned"+(j&&j.error?": "+j.error:"")}}},
+    {name:"Fear & Greed",path:"/api/market/fng/",check:j=>{var v=j&&j.data&&j.data[0];return v&&v.value!=null?{ok:true,val:v.value+" — "+v.value_classification}:{ok:false,val:"No Fear & Greed reading"}}},
+    {name:"Binance BTC",path:"/api/market/binance/ticker/24hr?symbol=BTCUSDT",check:j=>{var p=j&&(j.lastPrice||j.last_price||j.price);return Number.isFinite(Number(p))&&Number(p)>0?{ok:true,val:"BTC $"+Number(p).toLocaleString()}:{ok:false,val:"No Binance BTC ticker price"+(j&&j.error?": "+j.error:"")}}},
+    {name:"Plans (editor)",path:"/api/plans",check:j=>j&&Array.isArray(j.plans)&&j.plans.length?{ok:true,val:j.plans.length+" active plans"}:{ok:false,val:"No plans returned"}}
+  ];
+  var box=document.getElementById("liveTests");box.innerHTML="Testing each endpoint and validating its data…";
   var results=[];
-  for(let t of tests){try{let c=new AbortController();let tm=setTimeout(()=>c.abort(),30000);let r=await fetch(backend()+t.path,{signal:c.signal,cache:"no-store"});clearTimeout(tm);let j=await r.json();let val="";try{val=t.fmt(j)}catch(e){val="Returned but unreadable"}results.push({name:t.name,ok:r.ok,val:val})}catch(e){results.push({name:t.name,ok:false,val:"Failed / timed out — backend asleep or upstream blocked. Direct fallback will handle it on the live site."})}}
+  for(var t of tests){
+    try{
+      var ctl=new AbortController();var timer=setTimeout(()=>ctl.abort(),30000);
+      var response=await fetch(backend()+t.path,{signal:ctl.signal,cache:"no-store"});
+      clearTimeout(timer);
+      var raw=await response.text();var j;try{j=JSON.parse(raw)}catch(e){j={error:"Non-JSON response: "+raw.slice(0,120)}}
+      var checked=t.check(j);
+      var ok=response.ok&&checked.ok;
+      results.push({name:t.name,ok:ok,val:"HTTP "+response.status+" · "+checked.val});
+    }catch(e){results.push({name:t.name,ok:false,val:e.name==="AbortError"?"Timed out after 30 seconds":(e.message||"Network request failed")});}
+  }
   box.innerHTML=results.map(r=>'<div class="test"><div><b>'+r.name+'</b><small>'+esc(r.val)+'</small></div><span class="pill '+(r.ok?"ok":"bad")+'">'+(r.ok?"OK":"FAIL")+'</span></div>').join("");
-  var okCount=results.filter(r=>r.ok).length;document.getElementById("livePill").textContent="Live figures: "+okCount+"/"+results.length+" OK";document.getElementById("livePill").className="pill "+(okCount>=4?"ok":okCount>=2?"warn":"bad");document.getElementById("lastLive").textContent=new Date().toLocaleTimeString();document.getElementById("liveSource").textContent=okCount>=4?"Backend proxy":"Backend + Direct fallback";
+  var okCount=results.filter(r=>r.ok).length;
+  document.getElementById("livePill").textContent="Live figures: "+okCount+"/"+results.length+" OK";
+  document.getElementById("livePill").className="pill "+(okCount===results.length?"ok":okCount>=4?"warn":"bad");
+  document.getElementById("lastLive").textContent=new Date().toLocaleTimeString();
+  document.getElementById("liveSource").textContent="Render market-data proxy · response + payload validated";
 }
 function openSite(){window.open(frontend(),"_blank")}
 function reloadPreview(){document.getElementById("previewFrame").src=frontend()+"?t="+Date.now()}
