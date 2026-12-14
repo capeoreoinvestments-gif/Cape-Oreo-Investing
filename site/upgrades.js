@@ -17,7 +17,7 @@
     }catch(e){}
     return DEFAULT_API;
   }
-  function token(){ try{ return sessionStorage.getItem("co-hub-token") || localStorage.getItem("cape-oreo-token") || ""; }catch(e){ return ""; } }
+  function token(){ try{ return sessionStorage.getItem("cape-oreo-auth-token") || sessionStorage.getItem("co-hub-token") || localStorage.getItem("cape-oreo-token") || ""; }catch(e){ return ""; } }
   function ownerHash(){ try{ return sessionStorage.getItem("co-hub-owner-hash") || ""; }catch(e){ return ""; } }
   async function sha256Hex(s){
     try{
