@@ -216,49 +216,13 @@
         }).join("") || "<p>No payout records yet.</p>";
         body.innerHTML = "<h3 style='margin-top:0;'>Payouts & historical receipts</h3>"
           + "<div style='padding:16px 18px;margin:0 0 18px;border:1px solid #475569;background:#111827;border-radius:14px;line-height:1.6;'>"
-          + "<b>Import the 9 receipts visible in the saved legacy payout page</b><p style='font-size:13px;margin:6px 0 12px;color:#CBD5E1;'>The saved source lists 68 payouts and $11,774,662 USDT in its summary, but only nine individual transaction receipts are present. This import adds only those nine entries (receipt numbers 1–9). It will not import the other 59 or the unsupported summary total. All are historical receipts, not owner-verified payouts.</p>"
-          + "<button id='co-import-legacy-receipts' style='margin:4px 0 14px;padding:10px 16px;border:0;border-radius:999px;background:#67E8F9;color:#020617;font-weight:800;cursor:pointer;'>Import 9 historical receipts</button><p id='co-import-legacy-out' role='status' style='font-size:13px;margin:0 0 10px;color:#CBD5E1;'></p>"
+          + "<b>Historical payout receipts already published</b><p style='font-size:13px;margin:6px 0 12px;color:#CBD5E1;'>The nine individually listed receipts from the saved legacy source are already in this payout history. They remain classified as historical receipts, not owner-verified payouts, and do not increase the verified payout total.</p>"
           + "<b>Add a historical payout receipt</b><p style='font-size:13px;margin:6px 0 12px;color:#CBD5E1;'>This creates a public historical receipt reference, not an owner-verified payout. Only publish records with a source receipt and matching transaction reference.</p>"
           + "<label style='display:block;font-size:12px;margin:8px 0 4px;'>Amount (USDT)</label><input id='co-hist-receipt-amount' type='number' min='0.01' step='0.01' placeholder='Amount in USDT' style='width:100%;padding:10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;'>"
           + "<label style='display:block;font-size:12px;margin:10px 0 4px;'>Transaction hash</label><input id='co-hist-receipt-hash' type='text' autocomplete='off' placeholder='Full transaction hash' style='width:100%;padding:10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;'>"
           + "<label style='display:block;font-size:12px;margin:10px 0 4px;'>HTTPS receipt / explorer URL</label><input id='co-hist-receipt-url' type='url' placeholder='https://…' style='width:100%;padding:10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;'>"
           + "<button id='co-hist-receipt-add' style='margin-top:12px;padding:10px 16px;border:0;border-radius:999px;background:#FFD700;color:#020617;font-weight:800;cursor:pointer;'>Publish historical receipt</button><p id='co-hist-receipt-out' role='status' style='font-size:13px;margin:8px 0 0;color:#CBD5E1;'></p></div>"
           + "<p style='font-size:13px;opacity:.8;'>Owner-verified payouts: " + usdt(p.verified_total||p.total||0) + " • " + (p.verified_count!=null?p.verified_count:(p.count||0)) + " records. Historical receipt value: " + usdt(p.historical_receipt_total||0) + " • " + (p.historical_receipt_count||0) + " receipts (not owner verified).</p>" + rows;
-        var legacyHistoricalReceipts = [
-          {receipt_number:1,amount:15000,tx_hash:"ea072665b0f3d8744132957b942ec1ba64cc40c47d27843ec67bf090647769e2"},
-          {receipt_number:2,amount:15000,tx_hash:"ceb21f95aef2865d14dbc40e5097178f50a4fdf6149bf7981dd4aff64027b25d"},
-          {receipt_number:3,amount:15600,tx_hash:"ea08b073e7451106ff197ec9d6c89a5bb5afedc077069bfe42cc1ccc5b779d9b"},
-          {receipt_number:4,amount:30000,tx_hash:"11293a588a126d863bfe9f3afa18732b2ba6eecda0bcd5477cc68be1a2b36f12"},
-          {receipt_number:5,amount:33580,tx_hash:"4888b037e7484820e53df31f2548f633e5d0b37a7a4787b5cdc418fbf81b6134"},
-          {receipt_number:6,amount:45100,tx_hash:"3669494a53c5b0be033193f6a253264a163db3ce16fb4bff5255318b5e4a1976"},
-          {receipt_number:7,amount:49000,tx_hash:"9041f7c8f294bd4e0873325f03c3d9f6d382db3ed776493005d6292046c96abf"},
-          {receipt_number:8,amount:63499,tx_hash:"19c1a91a3a42d2f63f3ab601aed431eab8e5f31b62b55b3fa7771a37250d0275"},
-          {receipt_number:9,amount:75000,tx_hash:"0adda6dfbd92825af6f779b811fb2a0c3e57202816ad13a5bda1c9755ad82501"}
-        ].map(function(x){ x.url = "https://tronscan.org/transaction/" + x.tx_hash + "/overview"; return x; });
-        document.getElementById("co-import-legacy-receipts").onclick = async function(){
-          var btn=this, out=document.getElementById("co-import-legacy-out");
-          if(!window.confirm("Import only the 9 individually listed legacy receipts? The other 59 and the $11,774,662 summary will not be imported.")) return;
-          btn.disabled=true; btn.textContent="Importing…";
-          var created=0, skipped=0, errors=[];
-          var known=new Set(items.map(function(x){return String(x.tx_hash||x.hash||"").toLowerCase();}));
-          for(var i=0;i<legacyHistoricalReceipts.length;i++){
-            var rec=legacyHistoricalReceipts[i];
-            if(known.has(rec.tx_hash.toLowerCase())){skipped++;continue;}
-            try{
-              await api("/api/payouts",{method:"POST",body:ownerBody({record_type:"historical_receipt",amount:rec.amount,currency:"USDT",tx_hash:rec.tx_hash,url:rec.url,receipt_number:rec.receipt_number,published:true})});
-              known.add(rec.tx_hash.toLowerCase());created++;
-            }catch(e){
-              if(String(e&&e.message||e).toLowerCase().indexOf("already recorded")>=0){skipped++;known.add(rec.tx_hash.toLowerCase());}
-              else errors.push("#"+rec.receipt_number+": "+String(e&&e.message||e));
-            }
-            out.textContent="Imported "+created+" / 9 • Already recorded "+skipped+" • Errors "+errors.length;
-          }
-          var summary="Import complete. Added "+created+" historical receipts; skipped "+skipped+" duplicates."+(errors.length?" Issues: "+errors.join(" | "):"");
-          btn.disabled=false;btn.textContent="Import 9 historical receipts";
-          await renderTab();
-          var refreshedOut=document.getElementById("co-import-legacy-out");
-          if(refreshedOut) refreshedOut.textContent=summary;
-        };
         document.getElementById("co-hist-receipt-add").onclick = async function(){
           var amount = Number(document.getElementById("co-hist-receipt-amount").value);
           var hash = document.getElementById("co-hist-receipt-hash").value.trim();
