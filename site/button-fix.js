@@ -142,6 +142,12 @@ Rules:
     if(reg){ reg.click(); return true; }
     return false;
   }
+  function clickHeaderLogin(){
+    var btns = Array.prototype.slice.call(document.querySelectorAll("header button"));
+    var login = btns.find(function(b){ var t=norm(b.textContent);return t==="login"||t==="sign in"; });
+    if(login){login.click();return true;}
+    return false;
+  }
 
   function openTierDetails(tier, trigger){
     var data={
@@ -212,17 +218,6 @@ Rules:
     document.body.style.overflow="hidden";
     close.focus();
   }
-  function openReferralTab(){
-    var hub=document.getElementById("co-hub-fab");
-    if(!hub){scrollToId("section-referral");return;}
-    hub.click();
-    setTimeout(function(){
-      var tabs=Array.prototype.slice.call(document.querySelectorAll("#co-hub-tabs button"));
-      var referral=tabs.find(function(tab){return norm(tab.textContent)==="referral";});
-      if(referral)referral.click();
-    },350);
-  }
-
   document.addEventListener("click", function(e){
     var btn = e.target && e.target.closest ? e.target.closest("button, a") : null;
     if(!btn) return;
@@ -259,8 +254,9 @@ Rules:
       fallbackAfter(btn,null,function(){openTierDetails("all",btn);});
       return;
     }
-    if(txt.indexOf("open referral")===0){
-      fallbackAfter(btn,null,function(){openReferralTab();});
+    // Dashboard CTA — open the existing Login entry point when the app has not handled it.
+    if(txt.indexOf("view the dashboard")===0){
+      fallbackAfter(btn,null,function(){if(!clickHeaderLogin())scrollToId("section-top");});
       return;
     }
     // Claim buttons — fallback: click header Register (React opens Register page)
