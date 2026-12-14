@@ -226,8 +226,8 @@ Rules:
     close.addEventListener("click",function(){closeCustomModal(overlay);});
     document.body.style.overflow="hidden";
     panel.scrollTop=0;overlay.scrollTop=0;
-    title.focus({preventScroll:true});
-    setTimeout(function(){panel.scrollTop=0;overlay.scrollTop=0;},0);
+    overlay.focus({preventScroll:true});
+    setTimeout(function(){panel.scrollTop=0;overlay.scrollTop=0;},50);
   }
   function scrollToHeading(headingText){
     var target=Array.prototype.slice.call(document.querySelectorAll("h1,h2,h3")).find(function(el){
