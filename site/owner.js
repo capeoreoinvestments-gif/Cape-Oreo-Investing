@@ -210,7 +210,9 @@
         var usdt = function(n){ return Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) + " USDT"; };
         var rows = items.map(function(x){
           var recordLabel = x.record_type === "historical_receipt" ? "Historical receipt — NOT owner verified" : (x.verified_by_owner ? "Owner-verified payout" : "Not verified");
-          return card("<b>" + usdt(x.amount||0) + "</b> — " + esc(x.email||"") + "<br><span style='font-size:12px;opacity:.85;'>" + recordLabel + "</span><br><span style='font-size:12px;opacity:.75;'>Tx: " + esc(x.tx_hash||x.hash||"—") + " • " + esc(x.created_at||"") + "</span>" + (x.url ? "<br><a href='" + esc(x.url) + "' target='_blank' rel='noopener noreferrer' style='color:#67E8F9;'>Open receipt / explorer link</a>" : ""));
+          var href = String(x.url||"");
+          var receiptLink = href.indexOf("https://") === 0 ? "<br><a href='" + esc(href) + "' target='_blank' rel='noopener noreferrer' style='color:#67E8F9;'>Open receipt / explorer link</a>" : "";
+          return card("<b>" + usdt(x.amount||0) + "</b> — " + esc(x.email||"") + "<br><span style='font-size:12px;opacity:.85;'>" + recordLabel + "</span><br><span style='font-size:12px;opacity:.75;'>Tx: " + esc(x.tx_hash||x.hash||"—") + " • " + esc(x.created_at||"") + "</span>" + receiptLink);
         }).join("") || "<p>No payout records yet.</p>";
         body.innerHTML = "<h3 style='margin-top:0;'>Payouts & historical receipts</h3>"
           + "<div style='padding:16px 18px;margin:0 0 18px;border:1px solid #475569;background:#111827;border-radius:14px;line-height:1.6;'>"
