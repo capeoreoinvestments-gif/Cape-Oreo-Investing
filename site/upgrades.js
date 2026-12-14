@@ -203,13 +203,14 @@
   async function renderPlans(){
     setBody('<p>Loading plans…</p>');
     var pl = await api("/api/plans"); var pay = await api("/api/payouts"); var cfg = await api("/api/config");
+    var fmtUSDT = function(v){ var n=Number(v||0); return (Number.isFinite(n)?n:0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+" USDT"; };
     var html = '<h2 style="margin:0 0 6px;">Account tiers — reference only</h2>';
     html += '<p style="font-size:13px;opacity:.8;margin:0 0 14px;">These are account categories, not investment products or deposit instructions. Deposits, withdrawals and trading are currently disabled. No returns are offered or promised.</p>';
     html += (pl.plans||[]).map(function(p){ return card('<b>'+esc(p.name)+'</b> • Account category only'); }).join("") || "<p>No account tiers are currently configured.</p>";
-    html += '<h3>Owner-verified payouts</h3>' + card('<b>Total:</b> '+fmtMoney(pay.total||0)+' • <b>Count:</b> '+esc(pay.count||0));
+    html += '<h3>Owner-verified payouts</h3>' + card('<b>Total:</b> '+fmtUSDT(pay.total||0)+' • <b>Count:</b> '+esc(pay.count||0));
     var receipts = Array.isArray(pay.historical_receipts) ? pay.historical_receipts : [];
     html += '<h3 style="margin-top:18px;">Historical payout receipts</h3><p style="font-size:12px;opacity:.75;">These are historical reference records only and are not owner-verified payouts.</p>';
-    html += receipts.map(function(r){ var href=String(r.url||""); var link=href.indexOf("https://")===0 ? '<br><a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Open receipt reference →</a>' : ""; return card('<b>'+fmtMoney(r.amount||0)+' USDT</b> • '+esc(r.status||"Historical receipt — not owner verified")+link); }).join("") || "<p>No historical receipts have been published.</p>";
+    html += receipts.map(function(r){ var href=String(r.url||""); var link=href.indexOf("https://")===0 ? '<br><a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Open receipt reference →</a>' : ""; return card('<b>'+fmtUSDT(r.amount||0)+'</b> • '+esc(r.status||"Historical receipt — not owner verified")+link); }).join("") || "<p>No historical receipts have been published.</p>";
     html += '<p style="font-size:12px;opacity:.7;">Market data refresh interval: '+esc(cfg.market_cache_seconds||60)+'s • Support: '+esc(cfg.support_sla||"")+'</p>';
     setBody(html);
   }
