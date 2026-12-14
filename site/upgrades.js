@@ -171,7 +171,7 @@
   async function renderStatus(){
     setBody('<p>Loading status…</p>');
     var st = await api("/api/status"); var up = await api("/api/uptime"); var faq = await api("/api/faq");
-    var html = '<h2 style="margin:0 0 6px;">Status</h2>' + card('<b>Backend:</b> ' + esc(st.status||"—") + ' • Users: ' + esc(st.users||0) + ' • SLA: ' + esc(st.sla||"") + '<br><b>Uptime latency:</b> ' + esc(up.latency_ms||"—") + ' ms • Checks: ' + (up.checks?up.checks.length:0));
+    var html = '<h2 style="margin:0 0 6px;">Status</h2>' + card('<b>Service:</b> ' + esc(st.status||"—") + ' • <b>Support:</b> ' + esc(st.sla||"") + '<br><b>Uptime latency:</b> ' + (up.latency_ms==null ? "—" : esc(up.latency_ms)) + ' ms • Checks recorded: ' + (up.checks?up.checks.length:0) + '<br><span style="color:#FBBF24;">Deposits, withdrawals and identity verification are currently disabled.</span>');
     html += '<h3>FAQ — search</h3><input id="co-faq-q" style="'+inputStyle()+'" placeholder="Search FAQ — e.g. deposit, withdraw, KYC"><button id="co-faq-btn" style="'+btnStyle(true)+'">Search</button><div id="co-faq-out"></div>';
     setBody(html);
     function showFaq(list){ document.getElementById("co-faq-out").innerHTML = (list||[]).map(function(f){ return card('<b>'+esc(f.q)+'</b><br>'+esc(f.a)); }).join("") || "<p>No FAQ matched.</p>"; }
@@ -196,7 +196,7 @@
     var cp=document.getElementById("co-ref-copy"); if(cp) cp.onclick=function(){ try{ navigator.clipboard.writeText(my.referral_link); cp.textContent="Copied!"; }catch(e){} };
     document.getElementById("co-ref-check").onclick = async function(){
       var r=await api("/api/referral/validate",{method:"POST", body:{referral_code:document.getElementById("co-ref-code").value.trim(), email:document.getElementById("co-ref-email").value.trim().toLowerCase()}});
-      document.getElementById("co-ref-out").textContent = r.valid ? "Valid code — referrer: "+(r.referrer||"") : ("Invalid: "+(r.message||""));
+      document.getElementById("co-ref-out").textContent = r.valid ? "Valid code. Referrer details are private; referral rewards are currently inactive." : ("Invalid: "+(r.message||""));
     };
   }
   /* Plans + Payouts (Upgrade 7) */
