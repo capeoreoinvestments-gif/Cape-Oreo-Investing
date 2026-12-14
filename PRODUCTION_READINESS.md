@@ -43,7 +43,18 @@ The administrator workflow now:
 
 The customer portal displays the requested amount in asset units. No private key, seed phrase, or signing share is stored in Cloudflare, Render, the browser, or D1.
 
-## Deposit monitoring remains disabled
+### Bitcoin Testnet4 staging monitor (not a production deposit service)
+
+- Alchemy Testnet4 RPC connectivity was confirmed with the administrator-only `getblockcount` test.
+- Worker `11investor` now includes a bounded block scanner using `getblockhash` and `getblock` verbosity 2. A one-minute Cron Trigger is configured, with at most two blocks scanned per invocation.
+- BTC address assignment on this environment now requires a Bitcoin Testnet4 address and registers it with a scan activation height.
+- Matched outputs are recorded in a dedicated Testnet4 monitor table and confirmations are tracked at six blocks. A short reorg window is retained; a deeper reorg causes the monitor to stop for manual review.
+- The monitor does not post ledger entries or credit customer balances. It is hosted-provider based, not a private Bitcoin Core node. No Bitcoin wallet accounts, watchlist addresses, or matched outputs existed at the deployment check.
+- The administrator dashboard now exposes monitor status and a manual **Run scan now** control. The first successful scheduled/manual scan still needs runtime observation.
+
+## Production deposit crediting remains disabled
+
+There is a Bitcoin Testnet4 staging monitor, but no production chain monitor connected to the operator's Bitcoin Core, Ethereum execution/consensus nodes, or a TRON node. No customer balances are credited. The chain deposit event endpoint remains disabled. Testnet activity is not customer funds and must not be represented as withdrawable value.
 
 There is no production chain monitor connected to Bitcoin Core, Ethereum execution/consensus nodes, or a TRON node. The chain deposit event endpoint remains disabled. No customer balances are credited from manually entered transaction hashes or administrator assertions.
 
