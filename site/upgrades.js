@@ -200,20 +200,28 @@
   /* Status + FAQ (Upgrades 8, 18) */
   async function renderStatus(){
     setBody('<p>Loading status…</p>');
-    var st={}, up={}, faq={};
-    try{
-      var results=await Promise.all([api("/api/status"),api("/api/uptime"),api("/api/faq")]);
-      st=results[0]||{};up=results[1]||{};faq=results[2]||{};
-    }catch(error){
-      setBody('<h2 style="margin:0 0 8px;">Status</h2>'+card('Live status is temporarily unavailable. Please try again later. Deposits, withdrawals, trading and identity verification remain disabled.') );
-      return;
-    }
-    var html = '<h2 style="margin:0 0 6px;">Status</h2>' + card('<b>Service:</b> ' + esc(st.status||"—") + ' • <b>Support:</b> ' + esc(st.sla||"") + '<br><b>Health-check latency:</b> ' + (up.latency_ms==null ? "—" : esc(up.latency_ms)) + ' ms • Health checks recorded: ' + (Array.isArray(up.checks)?up.checks.length:0) + '<br><span style="color:#FBBF24;">Deposits, withdrawals, trading and identity verification are currently disabled.</span>');
+    var requests=await Promise.all([
+      api("/api/status").catch(function(){return null;}),
+      api("/api/uptime").catch(function(){return null;}),
+      api("/api/faq").catch(function(){return null;})
+    ]);
+    var st=requests[0]||{}, up=requests[1]||{}, faq=requests[2]||{};
+    var serviceLabel=st.status?esc(st.status):"Temporarily unavailable";
+    var supportLabel=st.sla?esc(st.sla):"Support response information temporarily unavailable.";
+    var latencyLabel=up.latency_ms==null?"—":esc(up.latency_ms);
+    var checksCount=Array.isArray(up.checks)?up.checks.length:0;
+    var html = '<h2 style="margin:0 0 6px;">Status</h2>' + card('<b>Service:</b> ' + serviceLabel + ' • <b>Support:</b> ' + supportLabel + '<br><b>Health-check latency:</b> ' + latencyLabel + ' ms • Health checks recorded: ' + checksCount + '<br><span style="color:#FBBF24;">Deposits, withdrawals, trading and identity verification are currently disabled.</span>');
     html += '<h3>FAQ — search</h3><input id="co-faq-q" style="'+inputStyle()+'" placeholder="Search FAQ — e.g. deposit, withdraw, KYC"><button id="co-faq-btn" style="'+btnStyle(true)+'">Search</button><div id="co-faq-out"></div>';
     setBody(html);
     function showFaq(list){ document.getElementById("co-faq-out").innerHTML = (list||[]).map(function(f){ return card('<b>'+esc(f.q)+'</b><br>'+esc(f.a)); }).join("") || "<p>No FAQ matched.</p>"; }
-    showFaq(faq.faqs||[]);
-    document.getElementById("co-faq-btn").onclick = async function(){ var q=document.getElementById("co-faq-q").value.trim(); var r=await api("/api/faq?q="+encodeURIComponent(q)); showFaq(r.faqs||[]); };
+    var initialFaqs=Array.isArray(faq.faqs)?faq.faqs:[];
+    if(initialFaqs.length)showFaq(initialFaqs);
+    else document.getElementById("co-faq-out").innerHTML=card("FAQ is temporarily unavailable. Please try again later.");
+    document.getElementById("co-faq-btn").onclick = async function(){
+      var q=document.getElementById("co-faq-q").value.trim();
+      try{var r=await api("/api/faq?q="+encodeURIComponent(q));showFaq(Array.isArray(r.faqs)?r.faqs:[]);}
+      catch(error){document.getElementById("co-faq-out").innerHTML=card("FAQ search is temporarily unavailable. Please try again later.");}
+    };
   }
   /* KYC intentionally unavailable until a qualified verification provider and privacy controls are integrated. */
   async function renderKYC(){
