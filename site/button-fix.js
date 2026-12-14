@@ -11,11 +11,11 @@ Rules:
   "use strict";
 
   function norm(t){ return String(t||"").replace(/\s+/g," ").trim().toLowerCase(); }
-  function isCustomModal(el){ return el && (el.id==="co-search" || el.id==="co-terms-gate" || el.id==="co-error"); }
+  function isCustomModal(el){ return el && (el.id==="co-search" || el.id==="co-terms-gate" || el.id==="co-error" || el.id==="co-tier-details"); }
   var lastDialogTrigger = null;
   document.addEventListener("click", function(e){
     var target = e.target && e.target.closest ? e.target.closest("button,a,[role=button]") : null;
-    if(target && !target.closest("#co-search, #co-terms-gate, #co-error")) lastDialogTrigger = target;
+    if(target && !target.closest("#co-search, #co-terms-gate, #co-error, #co-tier-details")) lastDialogTrigger = target;
   }, true);
   function closeCustomModal(m){
     if(!m) return;
@@ -25,7 +25,7 @@ Rules:
     if(restore && document.contains(restore)) setTimeout(function(){ try{restore.focus();}catch(e){} },0);
   }
   function topCustomModal(){
-    var mods = Array.prototype.slice.call(document.querySelectorAll("#co-search, #co-terms-gate, #co-error.visible"));
+    var mods = Array.prototype.slice.call(document.querySelectorAll("#co-search, #co-terms-gate, #co-error.visible, #co-tier-details"));
     return mods[mods.length-1] || null;
   }
   // Escape closes the topmost custom modal + restores scroll
@@ -48,7 +48,7 @@ Rules:
   document.addEventListener("click", function(e){
     var t = e.target;
     if(!t || !t.closest) return;
-    var modal = t.closest("#co-search, #co-terms-gate, #co-error");
+    var modal = t.closest("#co-search, #co-terms-gate, #co-error, #co-tier-details");
     if(modal){
       if(t === modal) { closeCustomModal(modal); return; }
       var btn = t.closest("button");
@@ -142,6 +142,86 @@ Rules:
     return false;
   }
 
+  function openTierDetails(tier, trigger){
+    var data={
+      starter:{name:"Starter",range:"$500 — $4,999"},
+      growth:{name:"Growth",range:"$5,000 — $19,999"},
+      premium:{name:"Premium",range:"$20,000 — $99,999"},
+      elite:{name:"Elite",range:"$100,000+"}
+    };
+    var overlay=document.getElementById("co-tier-details");
+    if(overlay)overlay.remove();
+    overlay=document.createElement("div");
+    overlay.id="co-tier-details";
+    overlay.setAttribute("role","dialog");
+    overlay.setAttribute("aria-modal","true");
+    overlay.setAttribute("aria-labelledby","co-tier-details-title");
+    overlay.setAttribute("tabindex","-1");
+    overlay.style.cssText="position:fixed;inset:0;z-index:99995;background:rgba(2,6,23,.84);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;";
+    var panel=document.createElement("div");
+    panel.style.cssText="width:100%;max-width:560px;max-height:90dvh;overflow:auto;box-sizing:border-box;background:#0B1220;color:#fff;border:1px solid rgba(0,229,255,.35);border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.45);";
+    var title=document.createElement("h2");title.id="co-tier-details-title";
+    title.style.cssText="font-size:24px;font-weight:800;margin:0 0 8px;";
+    var intro=document.createElement("p");
+    intro.style.cssText="font-size:17px;font-weight:700;color:#F5C518;margin:0 0 8px;";
+    var note=document.createElement("p");
+    note.style.cssText="font-size:14px;color:#CBD5E1;line-height:1.6;margin:0 0 16px;";
+    var list=document.createElement("ul");
+    list.style.cssText="padding-left:20px;line-height:1.9;margin:12px 0 18px;";
+    var warning=document.createElement("p");
+    warning.style.cssText="border:1px solid rgba(251,191,36,.45);background:rgba(120,53,15,.22);border-radius:12px;padding:12px;color:#FDE68A;font-size:14px;line-height:1.6;margin:14px 0;";
+    var actions=document.createElement("div");
+    actions.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;";
+    var support=document.createElement("button");
+    support.type="button";support.textContent="Open Help & Account";
+    support.style.cssText="background:#F5C518;color:#111827;border:0;border-radius:999px;padding:11px 16px;font-weight:800;min-height:44px;cursor:pointer;";
+    var close=document.createElement("button");
+    close.type="button";close.textContent="Close";close.setAttribute("data-co-close","1");
+    close.style.cssText="background:#334155;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:11px 16px;font-weight:700;min-height:44px;cursor:pointer;";
+    if(tier==="all"){
+      title.textContent="Compare account tiers";
+      intro.textContent="Reference ranges only — not deposit requirements.";
+      note.textContent="These categories describe access to market information, account-ledger views, risk disclosures and support. They are not investment products.";
+      Object.keys(data).forEach(function(key){
+        var li=document.createElement("li");li.textContent=data[key].name+" — "+data[key].range;list.appendChild(li);
+      });
+    }else{
+      var selected=data[tier];if(!selected)return;
+      title.textContent=selected.name+" account tier";
+      intro.textContent=selected.range;
+      note.textContent="Reference range only — not a deposit requirement.";
+      ["Market information","Account-ledger view","Risk disclosures","Support contact"].forEach(function(item){
+        var li=document.createElement("li");li.textContent=item;list.appendChild(li);
+      });
+    }
+    warning.textContent="Deposits, withdrawals, trading, asset transfers and identity verification are currently disabled. No investment product, portfolio-management service or return is being offered.";
+    actions.appendChild(support);actions.appendChild(close);
+    panel.appendChild(title);panel.appendChild(intro);panel.appendChild(note);
+    if(list.children.length)panel.appendChild(list);
+    panel.appendChild(warning);panel.appendChild(actions);overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+    overlay.__coReturnFocus=trigger||lastDialogTrigger;
+    overlay.addEventListener("click",function(event){if(event.target===overlay)closeCustomModal(overlay);});
+    support.addEventListener("click",function(){
+      closeCustomModal(overlay);
+      var hub=document.getElementById("co-hub-fab");
+      if(hub)hub.click();else scrollToId("footer");
+    });
+    close.addEventListener("click",function(){closeCustomModal(overlay);});
+    document.body.style.overflow="hidden";
+    close.focus();
+  }
+  function openReferralTab(){
+    var hub=document.getElementById("co-hub-fab");
+    if(!hub){scrollToId("section-referral");return;}
+    hub.click();
+    setTimeout(function(){
+      var tabs=Array.prototype.slice.call(document.querySelectorAll("#co-hub-tabs button"));
+      var referral=tabs.find(function(tab){return norm(tab.textContent)==="referral";});
+      if(referral)referral.click();
+    },350);
+  }
+
   document.addEventListener("click", function(e){
     var btn = e.target && e.target.closest ? e.target.closest("button, a") : null;
     if(!btn) return;
@@ -166,6 +246,20 @@ Rules:
         document.querySelectorAll("[hidden]").forEach(function(el){ if(el.textContent && el.textContent.indexOf("PAYOUT")>-1) el.removeAttribute("hidden"); });
         scrollToId("section-payouts");
       });
+      return;
+    }
+    // Plan details / comparison — provide useful content when the static fallback is active.
+    var tierMatch = txt.match(/^view (starter|growth|premium|elite) details/);
+    if(tierMatch){
+      fallbackAfter(btn,null,function(){openTierDetails(tierMatch[1],btn);});
+      return;
+    }
+    if(txt.indexOf("compare all tiers")===0){
+      fallbackAfter(btn,null,function(){openTierDetails("all",btn);});
+      return;
+    }
+    if(txt.indexOf("open referral")===0){
+      fallbackAfter(btn,null,function(){openReferralTab();});
       return;
     }
     // Claim buttons — fallback: click header Register (React opens Register page)
