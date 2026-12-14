@@ -207,9 +207,10 @@
       } else if(tab==="payouts"){
         var p = await api("/api/payouts/all");
         var items = p.items || p.payouts || [];
+        var usdt = function(n){ return Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) + " USDT"; };
         var rows = items.map(function(x){
           var recordLabel = x.record_type === "historical_receipt" ? "Historical receipt — NOT owner verified" : (x.verified_by_owner ? "Owner-verified payout" : "Not verified");
-          return card("<b>" + money(x.amount||0) + " " + esc(x.currency||"USDT") + "</b> — " + esc(x.email||"") + "<br><span style='font-size:12px;opacity:.85;'>" + recordLabel + "</span><br><span style='font-size:12px;opacity:.75;'>Tx: " + esc(x.tx_hash||x.hash||"—") + " • " + esc(x.created_at||"") + "</span>" + (x.url ? "<br><a href='" + esc(x.url) + "' target='_blank' rel='noopener noreferrer' style='color:#67E8F9;'>Open receipt / explorer link</a>" : ""));
+          return card("<b>" + usdt(x.amount||0) + "</b> — " + esc(x.email||"") + "<br><span style='font-size:12px;opacity:.85;'>" + recordLabel + "</span><br><span style='font-size:12px;opacity:.75;'>Tx: " + esc(x.tx_hash||x.hash||"—") + " • " + esc(x.created_at||"") + "</span>" + (x.url ? "<br><a href='" + esc(x.url) + "' target='_blank' rel='noopener noreferrer' style='color:#67E8F9;'>Open receipt / explorer link</a>" : ""));
         }).join("") || "<p>No payout records yet.</p>";
         body.innerHTML = "<h3 style='margin-top:0;'>Payouts & historical receipts</h3>"
           + "<div style='padding:16px 18px;margin:0 0 18px;border:1px solid #475569;background:#111827;border-radius:14px;line-height:1.6;'>"
@@ -218,7 +219,7 @@
           + "<label style='display:block;font-size:12px;margin:10px 0 4px;'>Transaction hash</label><input id='co-hist-receipt-hash' type='text' autocomplete='off' placeholder='Full transaction hash' style='width:100%;padding:10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;'>"
           + "<label style='display:block;font-size:12px;margin:10px 0 4px;'>HTTPS receipt / explorer URL</label><input id='co-hist-receipt-url' type='url' placeholder='https://…' style='width:100%;padding:10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;'>"
           + "<button id='co-hist-receipt-add' style='margin-top:12px;padding:10px 16px;border:0;border-radius:999px;background:#FFD700;color:#020617;font-weight:800;cursor:pointer;'>Publish historical receipt</button><p id='co-hist-receipt-out' role='status' style='font-size:13px;margin:8px 0 0;color:#CBD5E1;'></p></div>"
-          + "<p style='font-size:13px;opacity:.8;'>Owner-verified payouts: " + money(p.verified_total||p.total||0) + " • " + (p.verified_count!=null?p.verified_count:(p.count||0)) + " records. Historical receipt value: " + money(p.historical_receipt_total||0) + " • " + (p.historical_receipt_count||0) + " receipts (not owner verified).</p>" + rows;
+          + "<p style='font-size:13px;opacity:.8;'>Owner-verified payouts: " + usdt(p.verified_total||p.total||0) + " • " + (p.verified_count!=null?p.verified_count:(p.count||0)) + " records. Historical receipt value: " + usdt(p.historical_receipt_total||0) + " • " + (p.historical_receipt_count||0) + " receipts (not owner verified).</p>" + rows;
         document.getElementById("co-hist-receipt-add").onclick = async function(){
           var amount = Number(document.getElementById("co-hist-receipt-amount").value);
           var hash = document.getElementById("co-hist-receipt-hash").value.trim();
