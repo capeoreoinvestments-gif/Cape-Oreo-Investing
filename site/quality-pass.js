@@ -44,6 +44,15 @@
   }
   function applyDisabledState(root){
     var scope=root&&root.querySelectorAll?root:document;
+    if(root&&root.nodeType===1&&root.matches&&root.matches("button,a,[role=button]")){
+      var rootReason=blockedAction(root);
+      if(rootReason){
+        root.classList.add("co-feature-disabled");
+        root.setAttribute("aria-disabled","true");
+        root.setAttribute("data-co-unavailable",rootReason.feature);
+        if(!root.getAttribute("title"))root.setAttribute("title",rootReason.message);
+      }
+    }
     scope.querySelectorAll("button,a,[role=button]").forEach(function(el){
       var reason=blockedAction(el); if(!reason)return;
       el.classList.add("co-feature-disabled");
