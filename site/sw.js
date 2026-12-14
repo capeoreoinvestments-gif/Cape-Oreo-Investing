@@ -1,11 +1,11 @@
-/* Cape Oreo — Service Worker v19 (FIXED)
+/* Cape Oreo — Service Worker v20 (FIXED)
 Fixes in v12 vs v11:
 - v9 used cache.addAll(SHELL) — if ONE asset 404'd (assets/ missing from zip), the whole install FAILED and offline broke. v10 caches each file individually with try/catch.
 - v9 cached API responses / stale HTML (cache-first for everything). v10: network-first for HTML + never caches API, backend, market, owner/editor pages.
 - v9 checked supabase/coingecko but NOT Render backend, Binance, Tronscan, Alternative.me, Frankfurter, Yahoo. v10 never caches any of those.
 - v9 had no version bump path. v10 uses CACHE name v10.
 */
-const CACHE = 'cape-oreo-v19-shell';
+const CACHE = 'cape-oreo-v20-shell';
 const SHELL = ['./', './index.html', './upgrades.js', './button-fix.js', './live-fix-v2.js', './quality-pass.js'];
 const NEVER_CACHE = ['/api/', 'onrender.com', 'coingecko', 'binance', 'tronscan', 'alternative.me', 'frankfurter', 'yahoo', 'supabase.co', '/rest/', '/auth/', 'owner.html', 'owner.js', 'editor.html', 'editor.js'];
 self.addEventListener('install', (event) => {
