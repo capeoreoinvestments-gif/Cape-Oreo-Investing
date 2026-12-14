@@ -253,9 +253,11 @@
             }
             out.textContent="Imported "+created+" / 9 • Already recorded "+skipped+" • Errors "+errors.length;
           }
-          out.textContent="Import complete. Added "+created+" historical receipts; skipped "+skipped+" duplicates."+(errors.length?" Issues: "+errors.join(" | "):"");
+          var summary="Import complete. Added "+created+" historical receipts; skipped "+skipped+" duplicates."+(errors.length?" Issues: "+errors.join(" | "):"");
           btn.disabled=false;btn.textContent="Import 9 historical receipts";
-          renderTab();
+          await renderTab();
+          var refreshedOut=document.getElementById("co-import-legacy-out");
+          if(refreshedOut) refreshedOut.textContent=summary;
         };
         document.getElementById("co-hist-receipt-add").onclick = async function(){
           var amount = Number(document.getElementById("co-hist-receipt-amount").value);
