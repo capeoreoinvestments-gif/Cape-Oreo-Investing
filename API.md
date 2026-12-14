@@ -71,10 +71,23 @@ The wallet balance is created as zero when an administrator assigns a deposit ad
 - POST /api/v1/admin/withdrawals/{id}/review with status=rejected — rejects the request and atomically returns its reservation to available balance with a reversing ledger pair.
 - POST /api/v1/admin/withdrawals/{id}/broadcast with tx_hash — records a transaction hash after an operator has already broadcast it from the self-custody wallet process. It does not broadcast and does not prove chain finality.
 
+## Bitcoin Testnet4 monitor (staging only)
+
+The Worker has an Alchemy-backed Bitcoin Testnet4 monitor. It is not a private Bitcoin Core node and it is not Bitcoin mainnet.
+
+- `GET /api/v1/admin/chain/bitcoin-monitor` — administrator-only monitor status.
+- `POST /api/v1/admin/chain/bitcoin-scan` — administrator-only manual scan, bounded to at most two blocks per invocation.
+- A Cloudflare Cron Trigger is configured for every minute; each scheduled run scans at most two blocks.
+- BTC address assignment on this environment accepts Bitcoin Testnet4 address formats only and registers the address with an activation height. The testnet watchlist is separate from the main asset/network ledger mapping.
+- Matching outputs are stored in `bitcoin_testnet4_outputs`, with block height/hash, transaction ID, output index, exact satoshi amount, and confirmation count. Six confirmations are recorded as confirmed.
+- The monitor retains a short block-hash window for reorg checks. If it cannot find a common ancestor within the configured 12-block search window, it stops and reports manual review rather than proceeding.
+- This monitor detects and confirms outputs only. It does **not** credit `wallet_balances`, write customer ledger entries, or enable deposits. The chain deposit event route remains disabled.
+
+The administrator dashboard's Wallet Requests tab includes the RPC test, monitor status, and a **Run scan now** control. The RPC connectivity test has passed. The first monitor scan still needs to be observed in the admin dashboard after the Cron Trigger propagates or by using the manual scan control.
 ## Self-custody and chain monitoring gate
 
 The new D1 wallet_balances table stores available and reserved values as exact integer atomic-unit strings. Ledger transactions include customer, asset, network, amount, description, and transaction-hash metadata. Ledger posting and balance reservation use D1 batch transactions, which run statements in order within one SQLite transaction and roll back the batch if a statement fails. [Cloudflare D1 batch documentation](https://developers.cloudflare.com/d1/worker-api/d1-database/).
 
-Deposit credit is still disabled. There is no private chain monitor connected to Bitcoin Core, Ethereum execution/consensus nodes, or a TRON node. The chain deposit event route remains unavailable until a private monitor can verify the actual chain event and authenticate server-to-server. Do not enable customer deposits or automated withdrawals until the node monitor, finality/reorg handling, fee schedule, offline signing procedure, and reconciliations have passed staging tests.
+Deposit credit is still disabled. A hosted Alchemy-backed Bitcoin Testnet4 staging monitor is now deployed, but there is no production-grade private monitor connected to the operator's Bitcoin Core, Ethereum execution/consensus nodes, or a TRON node. The Testnet4 monitor detects and confirms matched outputs only; it does not credit balances. The chain deposit event route remains unavailable until a production-grade monitor can verify chain events and authenticate server-to-server. Do not enable customer deposits or automated withdrawals until the node monitor, finality/reorg handling, fee schedule, offline signing procedure, and reconciliations have passed staging tests.
 
 See SELF_CUSTODY_RUNBOOK.md for the operational workflow and remaining configuration requirements.
