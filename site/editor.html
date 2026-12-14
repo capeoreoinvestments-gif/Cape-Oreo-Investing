@@ -263,6 +263,18 @@ async function publishAll(){
     var liveTexts=check.snapshot.texts;
     var expectedTitle=S.texts.homeHeroTitle??"",expectedSubtitle=S.texts.homeHeroSubtitle??"",expectedBadge=S.texts.homeHeroBadge??"";
     if(liveTexts.homeHeroTitle!==expectedTitle||liveTexts.homeHeroSubtitle!==expectedSubtitle||liveTexts.homeHeroBadge!==expectedBadge)throw Error("Public website read-back did not match the submitted hero text. No success confirmation issued.");
+    var publicReceipts=Array.isArray(check.snapshot.editorPayouts)?check.snapshot.editorPayouts:[];
+    var publicReceiptUrls={};
+    publicReceipts.forEach(function(p){var u=String(p.url||p.receipt_url||"").trim();if(u)publicReceiptUrls[u]=true;});
+    var missingPublicReceipts=[];
+    (S.editorPayouts||[]).forEach(function(p,i){
+      var isVerified=p&&p.record_type==="verified_payout"&&p.verified_by_owner===true&&String(p.verification_note||"").trim().length>=12;
+      if(isVerified)return;
+      var u=String(p&&(p.url||p.receipt_url||p.explorer_url||(/^https:\/\//i.test(String(p.hash||""))?p.hash:""))||"").trim();
+      var h=extractHash(p||{});
+      if(h&&/^https:\/\//i.test(u)&&!publicReceiptUrls[u])missingPublicReceipts.push(i+1);
+    });
+    if(missingPublicReceipts.length)throw Error("Historical receipts are in the owner inventory but not yet visible in the public website read-back: records "+missingPublicReceipts.join(", ")+".");
 
     var planCheck=await api("/api/plans");
     if(!planCheck||planCheck.ok!==true||!Array.isArray(planCheck.plans)||planCheck.plans.length!==plans.length)throw Error("Plan save could not be verified by reading the active plans back.");
