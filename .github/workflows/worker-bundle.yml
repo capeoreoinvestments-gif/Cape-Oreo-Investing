@@ -37,15 +37,15 @@ jobs:
       - name: Run 11investor tests
         run: npm test
       - name: Build 11investor deployment bundle only
-        run: npx wrangler deploy --dry-run --outdir .worker-build --config wrangler.11investor.toml
+        run: npx wrangler deploy --dry-run --outdir worker-build --config wrangler.11investor.toml
       - name: Verify Worker output
         run: |
-          test -d .worker-build
-          find .worker-build -maxdepth 2 -type f -print
+          test -d worker-build
+          find worker-build -maxdepth 2 -type f -print
       - name: Upload Worker bundle
         uses: actions/upload-artifact@v4
         with:
           name: 11investor-worker-bundle
-          path: .worker-build/
+          path: worker-build/
           if-no-files-found: error
           retention-days: 3
