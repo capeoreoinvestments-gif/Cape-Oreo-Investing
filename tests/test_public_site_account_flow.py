@@ -150,6 +150,25 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn("Create Client", bundle)
         self.assertIn("New account access is created through public registration and email verification.", bundle)
 
+    def test_embedded_editor_status_changes_authenticate_and_use_only_the_status_endpoint(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("Ko=async(e,o)=>")
+        end = bundle.index(",P1=async", start)
+        status_request = bundle[start:end]
+        self.assertIn("ownerToken:token", status_request)
+        self.assertIn('"/api/registration/status"', status_request)
+        self.assertNotIn('"/api/register"', status_request)
+        self.assertNotIn('"/api/settings"', status_request)
+        self.assertIn("Owner session expired. Unlock the Editor again.", status_request)
+
+    def test_embedded_editor_status_fallback_queues_only_the_registration_status_request(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("if(!y.ok){DA(")
+        end = bundle.index("else DA", start)
+        fallback = bundle[start:end]
+        self.assertIn('Wl("registration-status","/api/registration/status"', fallback)
+        self.assertNotIn('"/api/settings"', fallback)
+
 
 if __name__ == "__main__":
     unittest.main()
