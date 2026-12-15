@@ -124,7 +124,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn('body:{ownerToken:n,settings:A}', bundle)
         self.assertIn('body:{ownerToken:n,wallets:u}', bundle)
-        self.assertIn('ownerToken:await gc()', bundle)
+        self.assertIn('ownerToken:token', bundle)
         self.assertIn('if(!V.ok||!J.ok||!J.ownerToken)', bundle)
 
     def test_embedded_editor_deletes_backend_account_before_local_cleanup(self):
