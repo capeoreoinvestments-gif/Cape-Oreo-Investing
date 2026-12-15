@@ -349,7 +349,7 @@ Rules:
 
     // Skip buttons already handled by custom modals / Search / Menu / Terms (they have their own handlers)
     if(btn.closest && btn.closest("#co-search, #co-terms-gate, #co-error, #co-tier-details, #co-mobile-menu, #co-site-search")) return;
-    if(label==="search") { fallbackAfter(btn,function(before,after){return after.dialogs>before.dialogs;},function(){openSiteSearch(btn);}); return; }
+    if(label==="search") { e.preventDefault(); e.stopPropagation(); openSiteSearch(btn); return; }
     if(label==="menu") { fallbackAfter(btn,function(){return nativeMobileMenuVisible();},function(){openMobileMenu(btn);}); return; }
 
     // FAQ accordion — fallback: toggle the answer right after the button
