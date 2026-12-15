@@ -33,6 +33,13 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("No broker or exchange is connected.", bundle)
         self.assertIn('dashPortfolio:"Portfolio"', bundle)
 
+    def test_registration_security_check_uses_accessible_inline_dialog(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertNotIn("window.prompt(\"Security check:", bundle)
+        self.assertIn('setAttribute("role","dialog")', bundle)
+        self.assertIn('setAttribute("aria-modal","true")', bundle)
+        self.assertIn('textContent=cj.question', bundle)
+
 
 if __name__ == "__main__":
     unittest.main()
