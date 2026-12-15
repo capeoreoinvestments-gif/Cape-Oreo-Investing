@@ -40,6 +40,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('setAttribute("aria-modal","true")', bundle)
         self.assertIn('textContent=cj.question', bundle)
 
+    def test_public_learning_content_uses_no_illustrative_portfolio_tag(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertNotIn('risk:"Illustrative example. Actual allocations may differ."', bundle)
+        self.assertIn('risk:"Allocation weights can change as markets move."', bundle)
+
 
 if __name__ == "__main__":
     unittest.main()
