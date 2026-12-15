@@ -116,7 +116,18 @@ function validDestination(network:string,address:string):boolean{
  if(network==="BITCOIN")return /^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/.test(address);
  return false;
 }
-export default {async fetch(req:Request,env:Env):Promise<Response>{
+export default {async scheduled(_controller:ScheduledController,env:Env){
+  try{await env.DB.prepare("DELETE FROM security_rate_limits WHERE window_start<?").bind(Math.floor(Date.now()/1000)-86400).run();}catch(cleanupError){console.error("security_rate_limit_cleanup_failed",String((cleanupError as Error)?.message||"unknown"));}
+  try{
+    const result=await scanBitcoinTestnet4(env,2);
+    console.log("bitcoin_testnet4_monitor_ok",JSON.stringify(result));
+  }catch(error){
+    const message=String((error as Error)?.message||"bitcoin_testnet4_monitor_failed").replace(/[^A-Za-z0-9_]/g,"").slice(0,100);
+    try{await env.DB.prepare("UPDATE bitcoin_testnet4_monitor_state SET last_error=?,updated_at=CURRENT_TIMESTAMP WHERE id='bitcoin-testnet4'").bind(message).run();}catch{}
+    console.error("bitcoin_testnet4_monitor_failed",message);
+    throw error;
+  }
+},async fetch(req:Request,env:Env):Promise<Response>{
  const u=new URL(req.url),p=u.pathname,m=req.method;
  if(m==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(p==="/"||p==="/health")return json({service:"cape-oreo-securities-and-crypto-api",status:"ok",version:"0.3.0",capabilities:{databaseConfigured:Boolean(env.DB),privateDocumentStorageConfigured:storageReady(env),privateDocumentStorageProvider:"supabase_storage_s3",authentication:"enabled",kyc:storageReady(env)?"enabled":"awaiting_supabase_s3_credentials",depositAddressIssuance:"admin_controlled",chainCredit:"disabled_until_private_node_monitor",ledger:"double_entry_reserved_balance",withdrawals:"review_and_manual_signing",automatedSigning:false}});
