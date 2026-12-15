@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - "site/**"
+      - "tests/test_owner_portal_security.py"
+      - "tests/test_public_site_account_flow.py"
       - ".github/workflows/security-syntax.yml"
   push:
     branches: ["main", "security-hardening-2026-12"]
     paths:
       - "site/**"
+      - "tests/test_owner_portal_security.py"
+      - "tests/test_public_site_account_flow.py"
       - ".github/workflows/security-syntax.yml"
 
 jobs:
@@ -59,5 +63,7 @@ jobs:
                       tmp.write_text(source, encoding="utf-8")
                       subprocess.run(["node", "--check", str(tmp)], check=True)
           PY
-      - name: Run owner portal security regression tests
-        run: python3 -m unittest discover -s tests -v
+      - name: Run 1investor owner portal security regression tests
+        run: python3 -m unittest discover -s tests -p "test_owner_portal_security.py" -v
+      - name: Run 1investor public account-flow regression tests
+        run: python3 -m unittest discover -s tests -p "test_public_site_account_flow.py" -v
