@@ -28,7 +28,7 @@ services:
     autoDeploy: false
     healthCheckPath: /health
     envVars:
-      - key: BITCOIN_RPC_URL
+      - key: BITCOIN_RPC_HOST
         fromService:
           type: pserv
           name: cape-oreo-bitcoin-mainnet-node
