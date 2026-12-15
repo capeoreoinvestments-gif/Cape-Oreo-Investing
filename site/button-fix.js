@@ -199,7 +199,7 @@ Rules:
       title.textContent="How the service safeguards work";
       intro.textContent="What is currently in place";
       note.textContent="The current build provides account access, market information and support tools. It is not a broker, exchange, payment processor or custodian.";
-      ["Email verification is used for account activation.","Operator approval may be required before account access.","Registration and login endpoints apply rate limits; repeated failed logins can trigger a temporary lockout.","Account balances are derived from ledger entries rather than editable balance fields.","Owner-only settings and administration endpoints require owner authorization."].forEach(function(item){
+      ["Email verification is used for account activation.","New accounts can sign in after email verification; owner approval is not required.","Registration and login endpoints apply rate limits; repeated failed logins can trigger a temporary lockout.","Account balances are derived from ledger entries rather than editable balance fields.","Owner-only settings and administration endpoints require owner authorization."].forEach(function(item){
         var li=document.createElement("li");li.textContent=item;list.appendChild(li);
       });
     }else{
