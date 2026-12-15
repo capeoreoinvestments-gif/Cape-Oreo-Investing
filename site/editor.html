@@ -115,14 +115,14 @@ label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:upperca
 
 <script>
 var S={site:{},texts:{},faqItems:[],editorPlans:[],editorPayouts:[],depositWallets:[]};
-var unlocked=false, ownerHash="";
+var unlocked=false, ownerToken="";
 function backend(){return document.getElementById("backendUrl").value.trim().replace(/\/$/,"");}
 function frontend(){return document.getElementById("frontendUrl").value.trim()||window.location.origin+"/";}
 async function sha(s){var b=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}
-async function api(path, opts){var r=await fetch(backend()+path,{...(opts||{}),headers:{"Content-Type":"application/json",...(ownerHash?{"X-Owner-Hash":ownerHash}:{}),...((opts&&opts.headers)||{})}});var t=await r.text();try{var j=JSON.parse(t);if(!r.ok&&j.ok!==true)j.ok=false;return j}catch(e){return {ok:false,error:t.slice(0,300)||("HTTP "+r.status)}}}
+async function api(path, opts){var r=await fetch(backend()+path,{...(opts||{}),headers:{"Content-Type":"application/json",...(ownerToken?{"X-Owner-Token":ownerToken}:{}),...((opts&&opts.headers)||{})}});var t=await r.text();if(r.status===401&&ownerToken){ownerToken="";unlocked=false;var msg=document.getElementById("unlockMsg");if(msg)msg.textContent="Owner session expired. Unlock again to continue.";}try{var j=JSON.parse(t);if(!r.ok&&j.ok!==true)j.ok=false;return j}catch(e){return {ok:false,error:t.slice(0,300)||("HTTP "+r.status)}}}
 function showTab(name){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));["live","visual","plans","payouts","wallets","clients","click"].forEach(n=>document.getElementById("tab-"+n).classList.toggle("hidden",n!==name));}
 async function wakeBackend(){document.getElementById("backendPill").textContent="Backend: waking… (up to 60s)";document.getElementById("backendPill").className="pill warn";for(let i=0;i<12;i++){try{let j=await api("/api/health");if(j.ok){document.getElementById("backendPill").textContent="Backend: ONLINE ✓";document.getElementById("backendPill").className="pill ok";return true}}catch(e){}await new Promise(r=>setTimeout(r,5000));}document.getElementById("backendPill").textContent="Backend: still sleeping / unreachable";document.getElementById("backendPill").className="pill bad";return false;}
-async function unlock(){var p=document.getElementById("passcode").value;if(!p){alert("Enter passcode");return}ownerHash=await sha(p);var j=await api("/api/owner/verify",{method:"POST",body:JSON.stringify({ownerHash})});if(j.ok){unlocked=true;document.getElementById("unlockMsg").textContent="Unlocked ✓ — you can now publish.";document.getElementById("unlockMsg").style.color="#86efac";await loadAll();}else{unlocked=false;alert("Incorrect passcode");}}
+async function unlock(){var p=document.getElementById("passcode").value;if(!p){alert("Enter passcode");return}var ownerHash=await sha(p);var j=await api("/api/owner/verify",{method:"POST",body:JSON.stringify({ownerHash})});if(j.ok&&j.ownerToken){ownerToken=j.ownerToken;unlocked=true;document.getElementById("unlockMsg").textContent="Unlocked ✓ — you can now publish.";document.getElementById("unlockMsg").style.color="#86efac";await loadAll();}else{unlocked=false;alert("Incorrect passcode");}}
 async function loadAll(){
   try{
     var j=await api("/api/editor/current");
@@ -203,17 +203,17 @@ async function publishAll(){
   collect();
   var addedReceipts=0,addedVerified=0,alreadyRecorded=0,skipped=0,issues=[];
   try{
-    var settingsResult=await api("/api/editor/publish",{method:"POST",body:JSON.stringify({ownerHash:ownerHash,settings:S})});
+    var settingsResult=await api("/api/editor/publish",{method:"POST",body:JSON.stringify({ownerToken:ownerToken,settings:S})});
     if(!settingsResult||settingsResult.ok!==true)throw Error(settingsResult&&(settingsResult.error||settingsResult.message)||"Website settings could not be saved.");
 
     var plans=(S.editorPlans||[]).map(function(p){
       return {name:String(p.name||"").trim(),min_deposit:Number(p.min??p.min_deposit??0),target_return:String(p.roi??p.target_return??"No fixed return promised"),duration:String(p.duration||"")};
     }).filter(function(p){return p.name&&Number.isFinite(p.min_deposit)&&p.min_deposit>0;});
     if(!plans.length)throw Error("No valid investment plans were found. Plans were not overwritten.");
-    var planSave=await api("/api/plans",{method:"POST",body:JSON.stringify({plans:plans,ownerHash:ownerHash})});
+    var planSave=await api("/api/plans",{method:"POST",body:JSON.stringify({plans:plans,ownerToken:ownerToken})});
     if(!planSave||planSave.ok!==true)throw Error(planSave&&(planSave.error||planSave.message)||"Investment plans could not be saved.");
 
-    var walletSave=await api("/api/wallets",{method:"POST",body:JSON.stringify({wallets:S.depositWallets||[],ownerHash:ownerHash})});
+    var walletSave=await api("/api/wallets",{method:"POST",body:JSON.stringify({wallets:S.depositWallets||[],ownerToken:ownerToken})});
     if(!walletSave||walletSave.ok!==true)throw Error(walletSave&&(walletSave.error||walletSave.message)||"Wallets could not be saved.");
 
     var extractHash=function(p){
@@ -239,7 +239,7 @@ async function publishAll(){
       }
       var isExplicitlyVerified=p.record_type==="verified_payout"&&p.verified_by_owner===true&&String(p.verification_note||"").trim().length>=12;
       var record={
-        ownerHash:ownerHash,amount:amount,currency:String(p.currency||p.asset||"USDT").toUpperCase(),
+        ownerToken:ownerToken,amount:amount,currency:String(p.currency||p.asset||"USDT").toUpperCase(),
         tx_hash:hash,url:rawUrl,published:true,
         record_type:isExplicitlyVerified?"verified_payout":"historical_receipt",
         verified_by_owner:isExplicitlyVerified
@@ -300,7 +300,7 @@ async function publishAll(){
 }
 async function loadClients(){var el=document.getElementById("clientsList");el.innerHTML="Loading…";var j=await api("/api/admin/users");if(!j||j.ok!==true){el.innerHTML="<p class=\"muted\">Could not load users. Unlock the editor and check the backend connection.</p>";return;}var recs=(j.users||[]).map(function(u){return {value:u};});window._clients=recs;renderClients();}
 function renderClients(){var el=document.getElementById("clientsList");var recs=window._clients||[];var q=(document.getElementById("clientSearch").value||"").toLowerCase();var filt=recs.filter(r=>{var v=r.value||r;return JSON.stringify(v).toLowerCase().includes(q)});el.innerHTML="<p class='muted'>"+filt.length+" clients (showing filtered)</p>"+filt.slice(0,50).map(r=>{var v=r.value||r;return '<div class="item"><b>'+esc(v.name||v.fullName||"—")+'</b><br><small>'+esc(v.email||"")+'</small><br><small>Status: '+(v.status||"Pending")+' · Balance: $'+esc((v.dashboardLive&&v.dashboardLive.balance)??v.balance??v.totalBalance??"0.00")+'</small><div style="display:flex;gap:6px;margin-top:8px"><button class="btn-green" onclick="setStatus(\''+esc(v.email||"")+'\',\'Success\')">Approve</button><button class="btn-dark" onclick="setStatus(\''+esc(v.email||"")+'\',\'Pending\')">Pending</button></div></div>'}).join("")}
-async function setStatus(email,status){if(!unlocked){alert("Unlock first");return}var j=await api("/api/registration/status",{method:"POST",body:JSON.stringify({email,status,ownerHash})});alert(j.message||j.error||"Done");loadClients();}
+async function setStatus(email,status){if(!unlocked){alert("Unlock first");return}var j=await api("/api/registration/status",{method:"POST",body:JSON.stringify({email,status,ownerToken})});alert(j.message||j.error||"Done");loadClients();}
 async function wakeAndRetest(){
   var ready=await wakeBackend();
   if(ready) await testLive();

@@ -1,7 +1,7 @@
 /* Cape Oreo Investing - Owner Portal v1
    OWNER ONLY. Not loaded by index.html. Not linked from main site.
    Access: open /owner.html directly, enter owner passcode.
-   Backend enforces ownerHash on every owner endpoint. No external embeds.
+   Backend enforces short-lived signed owner sessions on every owner endpoint. No external embeds.
    No PII is stored in browser storage; only the session hash is held in sessionStorage.
 */
 (function(){
@@ -14,17 +14,24 @@
     var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
     return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
   }
-  function getHash(){ try{ return sessionStorage.getItem("cape-oreo-owner-hash") || ""; }catch(e){ return ""; } }
-  function setHash(h){ try{ sessionStorage.setItem("cape-oreo-owner-hash", h); }catch(e){} }
-  function clearHash(){ try{ sessionStorage.removeItem("cape-oreo-owner-hash"); }catch(e){} }
+  function getOwnerToken(){ try{ return sessionStorage.getItem("cape-oreo-owner-session") || ""; }catch(e){ return ""; } }
+  function setOwnerToken(h){ try{ sessionStorage.setItem("cape-oreo-owner-session", h); }catch(e){} }
+  function clearOwnerToken(){ try{ sessionStorage.removeItem("cape-oreo-owner-session"); }catch(e){} }
   async function api(path, opts){
     opts = opts || {};
     var ctrl = null, timer = null;
     try{ ctrl = new AbortController(); timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, opts.timeoutMs || 20000); }catch(e){}
     try{
-      var res = await fetch(API + path, {method: opts.method || "GET", headers: {"Content-Type":"application/json", "X-Owner-Hash": getHash()}, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ctrl ? ctrl.signal : undefined});
+      var res = await fetch(API + path, {method: opts.method || "GET", headers: {"Content-Type":"application/json", "X-Owner-Token": getOwnerToken()}, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ctrl ? ctrl.signal : undefined});
       var j = {}; try{ j = await res.json(); }catch(e){}
-      if(!res.ok) throw new Error(j.error || ("Request failed: " + res.status));
+      if(!res.ok){
+        if(res.status === 401 && getOwnerToken()){
+          clearOwnerToken();
+          renderGate();
+          throw new Error("Owner session expired. Enter your passcode again.");
+        }
+        throw new Error(j.error || ("Request failed: " + res.status));
+      }
       return j;
     }catch(e){
       if(e && (e.name === "AbortError" || /abort/i.test(String(e.message||"")))) throw new Error("Backend is taking too long (it may be waking up). Wait a few seconds and try again.");
@@ -60,8 +67,8 @@
         await wakeBackend();
         var hash = await sha256Hex(pass);
         var j = await api("/api/owner/verify", {method:"POST", body:{ownerHash: hash}, timeoutMs: 30000});
-        if(!j.ok) throw new Error("Incorrect owner passcode");
-        setHash(hash);
+        if(!j.ok || !j.ownerToken) throw new Error("Owner authentication failed. Please try again.");
+        setOwnerToken(j.ownerToken);
         renderShell();
       }catch(e){ err.textContent = e.message; }
     };
@@ -73,7 +80,7 @@
       + '<div><button id="co-owner-lock" style="padding:8px 14px;border-radius:999px;border:1px solid #334155;background:#0B1220;color:#fff;cursor:pointer;">Lock</button> <a href="/" style="color:#00E5FF;font-size:13px;">← Main site</a></div></div>'
       + '<div id="co-owner-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;"></div>'
       + '<div id="co-owner-body" style="background:#0B1220;border:1px solid #1E293B;border-radius:16px;padding:18px;"></div></div>';
-    document.getElementById("co-owner-lock").onclick = function(){ clearHash(); renderGate(); };
+    document.getElementById("co-owner-lock").onclick = function(){ clearOwnerToken(); renderGate(); };
     var tabsEl = document.getElementById("co-owner-tabs");
     TABS.forEach(function(t){
       var b = document.createElement("button");
@@ -265,7 +272,7 @@
         document.getElementById("co-lg-go").onclick = async function(){ try{ await api("/api/legal", {method:"POST", body: ownerBody({type: document.getElementById("co-lg-type").value, version: document.getElementById("co-lg-ver").value, title: document.getElementById("co-lg-type").value, content: document.getElementById("co-lg-content").value, effective_date: document.getElementById("co-lg-date").value})}); alert("Saved"); renderTab(); }catch(e){ alert(e.message); } };
       } else if(tab==="analytics"){
         var a = await api("/api/analytics/summary");
-        body.innerHTML = card("<b>Analytics — Anonymous, cookie-free, no PII</b><br>Total events: " + (a.total_events||0) + "<br>By event: " + JSON.stringify(a.by_event||[]) + "<br>By page: " + JSON.stringify(a.by_page||[]));
+        body.innerHTML = card("<b>Analytics — Anonymous, cookie-free, no PII</b><br>Total events: " + esc(a.total_events||0) + "<br>By event: " + esc(JSON.stringify(a.by_event||[])) + "<br>By page: " + esc(JSON.stringify(a.by_page||[])));
        } else if(tab==="markets"){
         var cap = await api("/api/capabilities");
         var status = await api("/api/market/status");

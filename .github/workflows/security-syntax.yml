@@ -1,0 +1,63 @@
+name: Security syntax checks
+
+on:
+  pull_request:
+    paths:
+      - "site/**"
+      - ".github/workflows/security-syntax.yml"
+  push:
+    branches: ["main", "security-hardening-2026-12"]
+    paths:
+      - "site/**"
+      - ".github/workflows/security-syntax.yml"
+
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check standalone JavaScript
+        run: |
+          find site -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --check "$file"
+          done
+      - name: Check inline JavaScript in HTML
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.kind = ""
+                  self.parts = []
+                  self.items = []
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      self.active = True
+                      self.kind = dict(attrs).get("type", "").lower()
+                      self.parts = []
+              def handle_data(self, data):
+                  if self.active:
+                      self.parts.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.active:
+                      if self.kind in ("", "text/javascript", "application/javascript", "module"):
+                          self.items.append("".join(self.parts))
+                      self.active = False
+          for path in (Path("site/index.html"), Path("site/editor.html")):
+              parser = Scripts()
+              parser.feed(path.read_text(encoding="utf-8"))
+              for i, source in enumerate(parser.items):
+                  if source.strip():
+                      tmp = Path("/tmp") / f"{path.stem}-{i}.js"
+                      tmp.write_text(source, encoding="utf-8")
+                      subprocess.run(["node", "--check", str(tmp)], check=True)
+          PY
+      - name: Run owner portal security regression tests
+        run: python3 -m unittest discover -s tests -v
