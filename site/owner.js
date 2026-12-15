@@ -22,7 +22,7 @@
     var ctrl = null, timer = null;
     try{ ctrl = new AbortController(); timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, opts.timeoutMs || 20000); }catch(e){}
     try{
-      var res = await fetch(API + path, {method: opts.method || "GET", headers: {"Content-Type":"application/json", "X-Owner-Token": getOwnerToken()}, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ctrl ? ctrl.signal : undefined});
+      var res = await fetch(API + path, {cache:"no-store", method: opts.method || "GET", headers: {"Content-Type":"application/json", "X-Owner-Token": getOwnerToken()}, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ctrl ? ctrl.signal : undefined});
       var j = {}; try{ j = await res.json(); }catch(e){}
       if(!res.ok){
         if(res.status === 401 && getOwnerToken()){
