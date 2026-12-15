@@ -80,3 +80,23 @@ To enable deposits, the operator must provision a private monitor that verifies 
 - KYC malware scanning, retention/deletion automation, privacy and data-residency review are outstanding.
 
 **NO-GO for accepting customer deposits, crediting balances, or paying withdrawals until the private node monitor, custody controls, fee policy, reconciliations, and end-to-end staging tests are implemented and verified.**
+
+
+## Security hardening and deployment separation — December 15, 2026
+
+The KYC API hardening changes are maintained separately from the public 1investor static-site configuration:
+
+- The API's dedicated Wrangler file is `wrangler.11investor.toml`. The root `wrangler.toml` remains the 1investor static-site configuration and must not be repointed.
+- Login failures are rate-limited per account/IP (8 per account/IP combination and 30 per IP per 15 minutes); registration is limited to five attempts per IP per hour; admin bootstrap is limited to five attempts per IP per hour.
+- KYC uploads are limited to three attempts per customer per day. Each document remains capped at 5 MiB and is checked against JPEG, PNG or PDF MIME type and file signature. The total multipart request is capped at 22 MiB.
+- Password verification uses a dummy hash for unknown accounts and constant-time digest comparison. Administrator sessions are limited to 12 hours; sessions for users not marked active are rejected. JSON request bodies are capped at 64 KiB.
+- API responses include HSTS, frame denial, content-type protection, no-referrer and permissions-policy headers. The admin page uses a restrictive same-origin script CSP and a separate admin.js controller.
+- D1 migration `0002_security_rate_limits.sql` creates the rate-limit table and cleanup index. It has been applied to the production D1 database; the table was empty at verification.
+- Cloudflare Worker observability is enabled with 10% sampled logs, 5% sampled traces and query-string redaction.
+
+## Remaining release blockers
+
+- KYC malware scanning, documented retention/deletion automation, privacy-notice review and data-residency review remain outstanding.
+- Bitcoin Testnet4 monitoring is staging-only. A production Mainnet monitor and independent deposit reconciliation have not been proven.
+- Customer deposit crediting remains disabled. Automated withdrawal signing/custody is not configured; withdrawals remain manual-review/manual-signing only.
+- Do not accept customer funds or represent balances as settled until the chain-monitoring, reconciliation, custody, payout and end-to-end controls have been tested and approved.
