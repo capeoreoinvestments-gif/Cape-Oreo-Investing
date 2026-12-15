@@ -12,7 +12,7 @@ class OwnerPortalSecurityTests(unittest.TestCase):
 
     def test_owner_user_controls_support_status_changes_and_permanent_deletion(self):
         source = Path("site/owner.js").read_text(encoding="utf-8")
-        self.assertIn('value=\\\"Deactivated\\\">Deactivated', source)
+        self.assertIn('value="Deactivated">Deactivated', source)
         self.assertIn("co-u-status", source)
         self.assertIn("data-status=", source)
         self.assertIn("/api/registration/status", source)
