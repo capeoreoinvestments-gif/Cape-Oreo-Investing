@@ -323,6 +323,15 @@ function unwrapMarketPayload(j){
   }
   return d;
 }
+function marketResponseIsStale(j){
+  var d=j;
+  for(var i=0;i<5&&d&&typeof d==="object";i++){
+    if(d.stale===true)return true;
+    if(d.data&&typeof d.data==="object"){d=d.data;continue;}
+    break;
+  }
+  return false;
+}
 async function testLive(){
   var tests=[
     {name:"Backend Health",path:"/api/health",check:j=>j&&j.ok===true?{ok:true,val:"API healthy · "+(j.database||"backend")+" connected"}:{ok:false,val:j.error||j.message||"Health response not valid"}},
@@ -370,6 +379,8 @@ async function testLive(){
       var raw=await response.text(),j;
       try{j=JSON.parse(raw)}catch(e){j={error:"Non-JSON response: "+raw.slice(0,120)}}
       var checked=t.check(j);
+      var isMarketTest=/^(Global Market|Top Coins|Fear & Greed|Binance BTC)$/.test(t.name);
+      if(isMarketTest&&marketResponseIsStale(j))checked={ok:false,val:"Stale cached response — the live market source did not return fresh data"+(j&&j.note?" · "+String(j.note).slice(0,160):"")};
       results.push({name:t.name,ok:response.ok&&checked.ok,val:"HTTP "+response.status+" · "+checked.val});
     }catch(e){
       results.push({name:t.name,ok:false,val:e.name==="AbortError"?"Timed out after 25 seconds":(e.message||"Network request failed")});
