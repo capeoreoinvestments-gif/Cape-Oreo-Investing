@@ -203,17 +203,17 @@ async function publishAll(){
   collect();
   var addedReceipts=0,addedVerified=0,alreadyRecorded=0,skipped=0,issues=[];
   try{
-    var settingsResult=await api("/api/editor/publish",{method:"POST",body:JSON.stringify({ownerHash:ownerHash,settings:S})});
+    var settingsResult=await api("/api/editor/publish",{method:"POST",body:JSON.stringify({ownerToken:ownerToken,settings:S})});
     if(!settingsResult||settingsResult.ok!==true)throw Error(settingsResult&&(settingsResult.error||settingsResult.message)||"Website settings could not be saved.");
 
     var plans=(S.editorPlans||[]).map(function(p){
       return {name:String(p.name||"").trim(),min_deposit:Number(p.min??p.min_deposit??0),target_return:String(p.roi??p.target_return??"No fixed return promised"),duration:String(p.duration||"")};
     }).filter(function(p){return p.name&&Number.isFinite(p.min_deposit)&&p.min_deposit>0;});
     if(!plans.length)throw Error("No valid investment plans were found. Plans were not overwritten.");
-    var planSave=await api("/api/plans",{method:"POST",body:JSON.stringify({plans:plans,ownerHash:ownerHash})});
+    var planSave=await api("/api/plans",{method:"POST",body:JSON.stringify({plans:plans,ownerToken:ownerToken})});
     if(!planSave||planSave.ok!==true)throw Error(planSave&&(planSave.error||planSave.message)||"Investment plans could not be saved.");
 
-    var walletSave=await api("/api/wallets",{method:"POST",body:JSON.stringify({wallets:S.depositWallets||[],ownerHash:ownerHash})});
+    var walletSave=await api("/api/wallets",{method:"POST",body:JSON.stringify({wallets:S.depositWallets||[],ownerToken:ownerToken})});
     if(!walletSave||walletSave.ok!==true)throw Error(walletSave&&(walletSave.error||walletSave.message)||"Wallets could not be saved.");
 
     var extractHash=function(p){
@@ -239,7 +239,7 @@ async function publishAll(){
       }
       var isExplicitlyVerified=p.record_type==="verified_payout"&&p.verified_by_owner===true&&String(p.verification_note||"").trim().length>=12;
       var record={
-        ownerHash:ownerHash,amount:amount,currency:String(p.currency||p.asset||"USDT").toUpperCase(),
+        ownerToken:ownerToken,amount:amount,currency:String(p.currency||p.asset||"USDT").toUpperCase(),
         tx_hash:hash,url:rawUrl,published:true,
         record_type:isExplicitlyVerified?"verified_payout":"historical_receipt",
         verified_by_owner:isExplicitlyVerified
@@ -300,7 +300,7 @@ async function publishAll(){
 }
 async function loadClients(){var el=document.getElementById("clientsList");el.innerHTML="Loading…";var j=await api("/api/admin/users");if(!j||j.ok!==true){el.innerHTML="<p class=\"muted\">Could not load users. Unlock the editor and check the backend connection.</p>";return;}var recs=(j.users||[]).map(function(u){return {value:u};});window._clients=recs;renderClients();}
 function renderClients(){var el=document.getElementById("clientsList");var recs=window._clients||[];var q=(document.getElementById("clientSearch").value||"").toLowerCase();var filt=recs.filter(r=>{var v=r.value||r;return JSON.stringify(v).toLowerCase().includes(q)});el.innerHTML="<p class='muted'>"+filt.length+" clients (showing filtered)</p>"+filt.slice(0,50).map(r=>{var v=r.value||r;return '<div class="item"><b>'+esc(v.name||v.fullName||"—")+'</b><br><small>'+esc(v.email||"")+'</small><br><small>Status: '+(v.status||"Pending")+' · Balance: $'+esc((v.dashboardLive&&v.dashboardLive.balance)??v.balance??v.totalBalance??"0.00")+'</small><div style="display:flex;gap:6px;margin-top:8px"><button class="btn-green" onclick="setStatus(\''+esc(v.email||"")+'\',\'Success\')">Approve</button><button class="btn-dark" onclick="setStatus(\''+esc(v.email||"")+'\',\'Pending\')">Pending</button></div></div>'}).join("")}
-async function setStatus(email,status){if(!unlocked){alert("Unlock first");return}var j=await api("/api/registration/status",{method:"POST",body:JSON.stringify({email,status,ownerHash})});alert(j.message||j.error||"Done");loadClients();}
+async function setStatus(email,status){if(!unlocked){alert("Unlock first");return}var j=await api("/api/registration/status",{method:"POST",body:JSON.stringify({email,status,ownerToken})});alert(j.message||j.error||"Done");loadClients();}
 async function wakeAndRetest(){
   var ready=await wakeBackend();
   if(ready) await testLive();
