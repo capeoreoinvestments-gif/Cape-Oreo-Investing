@@ -1,7 +1,7 @@
 /* Cape Oreo Investing - Owner Portal v1
    OWNER ONLY. Not loaded by index.html. Not linked from main site.
    Access: open /owner.html directly, enter owner passcode.
-   Backend enforces ownerHash on every owner endpoint. No external embeds.
+   Backend enforces short-lived signed owner sessions on every owner endpoint. No external embeds.
    No PII is stored in browser storage; only the session hash is held in sessionStorage.
 */
 (function(){
@@ -24,7 +24,14 @@
     try{
       var res = await fetch(API + path, {method: opts.method || "GET", headers: {"Content-Type":"application/json", "X-Owner-Token": getOwnerToken()}, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ctrl ? ctrl.signal : undefined});
       var j = {}; try{ j = await res.json(); }catch(e){}
-      if(!res.ok) throw new Error(j.error || ("Request failed: " + res.status));
+      if(!res.ok){
+        if(res.status === 401 && getOwnerToken()){
+          clearOwnerToken();
+          renderGate();
+          throw new Error("Owner session expired. Enter your passcode again.");
+        }
+        throw new Error(j.error || ("Request failed: " + res.status));
+      }
       return j;
     }catch(e){
       if(e && (e.name === "AbortError" || /abort/i.test(String(e.message||"")))) throw new Error("Backend is taking too long (it may be waking up). Wait a few seconds and try again.");
