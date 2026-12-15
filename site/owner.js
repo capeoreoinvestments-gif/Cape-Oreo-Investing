@@ -2,7 +2,7 @@
    OWNER ONLY. Not loaded by index.html. Not linked from main site.
    Access: open /owner.html directly, enter owner passcode.
    Backend enforces short-lived signed owner sessions on every owner endpoint. No external embeds.
-   No PII is stored in browser storage; only the session hash is held in sessionStorage.
+   No PII is stored in browser storage; a short-lived signed owner session token is held in sessionStorage.
 */
 (function(){
   var API = "https://cape-oreo-backend-3.onrender.com";
@@ -93,6 +93,65 @@
   }
   function card(html){ return '<div style="border:1px solid #1E293B;border-radius:12px;padding:14px;margin-bottom:12px;background:#020617;">' + html + '</div>'; }
   function btn(id, label){ return '<button id="'+id+'" style="padding:10px 16px;border:0;border-radius:999px;background:#FFD700;color:#020617;font-weight:800;cursor:pointer;">'+label+'</button>'; }
+  function confirmPermanentUserDeletion(email){
+    return new Promise(function(resolve){
+      var previous = document.activeElement;
+      var overlay = document.createElement("div");
+      var panel = document.createElement("section");
+      var title = document.createElement("h2");
+      var description = document.createElement("p");
+      var form = document.createElement("form");
+      var label = document.createElement("label");
+      var input = document.createElement("input");
+      var status = document.createElement("p");
+      var actions = document.createElement("div");
+      var cancel = document.createElement("button");
+      var remove = document.createElement("button");
+      var finished = false;
+      overlay.style.cssText = "position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.86);backdrop-filter:blur(8px);";
+      panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","co-user-delete-title");panel.setAttribute("tabindex","-1");
+      panel.style.cssText = "width:100%;max-width:520px;max-height:90dvh;overflow:auto;box-sizing:border-box;padding:24px;border:1px solid rgba(248,113,113,.5);border-radius:18px;background:#0B1220;color:#fff;box-shadow:0 24px 70px rgba(0,0,0,.6);";
+      title.id = "co-user-delete-title";title.textContent = "Permanently delete account";title.style.cssText = "margin:0;font-size:23px;font-weight:800;";
+      description.textContent = "This permanently removes the account, ledger entries, deposit and withdrawal records, support tickets, verification records and associated account data. This action cannot be undone.";
+      description.style.cssText = "margin:12px 0 18px;color:#CBD5E1;line-height:1.65;font-size:14px;";
+      label.htmlFor = "co-user-delete-confirm";label.textContent = "Type the account email to confirm";
+      label.style.cssText = "display:block;margin-bottom:7px;font-size:14px;font-weight:700;";
+      input.id = "co-user-delete-confirm";input.type = "text";input.autocomplete = "off";input.spellcheck = false;input.required = true;input.style.cssText = "width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid #475569;border-radius:10px;background:#111C2E;color:#fff;font:inherit;";
+      status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.style.cssText = "min-height:20px;margin:9px 0 0;color:#FCA5A5;font-size:13px;";
+      actions.style.cssText = "display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:20px;";
+      cancel.type = "button";cancel.textContent = "Cancel";cancel.style.cssText = "min-height:42px;padding:10px 16px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:#263449;color:#fff;font-weight:700;cursor:pointer;";
+      remove.type = "submit";remove.textContent = "Delete account permanently";remove.disabled = true;remove.style.cssText = "min-height:42px;padding:10px 16px;border:0;border-radius:999px;background:#B91C1C;color:#fff;font-weight:800;cursor:pointer;opacity:.45;";
+      function finish(confirmed){
+        if(finished)return;finished=true;document.removeEventListener("keydown",onKey);overlay.remove();
+        if(previous&&typeof previous.focus==="function")try{previous.focus();}catch(e){}
+        resolve(confirmed);
+      }
+      function onKey(event){
+        if(event.key==="Escape"){event.preventDefault();finish(false);return;}
+        if(event.key==="Tab"){
+          var controls=[input,cancel,remove],current=controls.indexOf(document.activeElement);
+          if(event.shiftKey&&(current===0||current===-1)){event.preventDefault();remove.focus();}
+          else if(!event.shiftKey&&current===controls.length-1){event.preventDefault();input.focus();}
+        }
+      }
+      function validate(){
+        var matches=input.value.trim().toLowerCase()===String(email).trim().toLowerCase();
+        remove.disabled=!matches;remove.style.opacity=matches?"1":".45";
+        status.textContent=matches?"Email matches. Confirm only if you intend to permanently delete this account.":"Enter the exact account email shown below.";
+        status.style.color=matches?"#FDE68A":"#FCA5A5";
+      }
+      form.addEventListener("submit",function(event){event.preventDefault();if(input.value.trim().toLowerCase()!==String(email).trim().toLowerCase()){validate();input.focus();return;}finish(true);});
+      input.addEventListener("input",validate);
+      cancel.addEventListener("click",function(){finish(false);});
+      overlay.addEventListener("click",function(event){if(event.target===overlay)finish(false);});
+      actions.appendChild(cancel);actions.appendChild(remove);
+      form.appendChild(label);form.appendChild(input);form.appendChild(status);form.appendChild(actions);
+      panel.appendChild(title);panel.appendChild(description);
+      var account=document.createElement("p");account.textContent=String(email);account.style.cssText="margin:0 0 16px;padding:11px 13px;border-radius:9px;background:#020617;border:1px solid #334155;color:#FCA5A5;font-weight:700;overflow-wrap:anywhere;";
+      panel.appendChild(account);panel.appendChild(form);overlay.appendChild(panel);document.body.appendChild(overlay);
+      document.addEventListener("keydown",onKey);input.focus();
+    });
+  }
   async function renderTab(){
     var body = document.getElementById("co-owner-body");
     if(!body) return;
@@ -106,39 +165,100 @@
         document.getElementById("co-ov-health").onclick = async function(e){ e.preventDefault(); try{ var h = await api("/api/health"); document.getElementById("co-ov-out").textContent = "Health: " + JSON.stringify(h); }catch(err){ document.getElementById("co-ov-out").textContent = err.message; } };
         document.getElementById("co-ov-config").onclick = async function(e){ e.preventDefault(); try{ var c = await api("/api/config"); document.getElementById("co-ov-out").textContent = "Config: plans " + (c.plans||[]).length + ", legal " + (c.legal||[]).length; }catch(err){ document.getElementById("co-ov-out").textContent = err.message; } };
       } else if(tab==="users"){
-        body.innerHTML = '<div style="display:flex;gap:8px;margin-bottom:12px;"><input id="co-u-q" placeholder="Search email / name" style="flex:1;padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;"><select id="co-u-status" style="padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;"><option value="">All status</option><option>Success</option><option>Pending</option></select>' + btn("co-u-go","Search") + ' ' + btn("co-u-exp","Export CSV") + '</div><div id="co-u-out"></div>'
-          + card('<b>Adjust Balance</b><p style="font-size:13px;opacity:.8;">Adds a ledger entry. Credit adds to deposits. P&amp;L adds to profit. Use a negative amount for a correction. Balances are always computed from the ledger.</p>'
+        body.innerHTML = '<div style="display:grid;grid-template-columns:minmax(180px,1fr) minmax(170px,220px) auto auto;gap:9px;align-items:end;margin-bottom:12px;">'
+          + '<label style="display:block;font-size:12px;color:#CBD5E1;">Search accounts<input id="co-u-q" type="search" placeholder="Name or email" style="display:block;width:100%;margin-top:5px;padding:11px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;"></label>'
+          + '<label style="display:block;font-size:12px;color:#CBD5E1;">Account status<select id="co-u-status" style="display:block;width:100%;margin-top:5px;padding:11px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;"><option value="">All statuses</option><option value="Success">Active</option><option value="Deactivated">Deactivated</option><option value="Pending">Pending</option><option value="Rejected">Rejected</option></select></label>'
+          + btn("co-u-go","Search") + btn("co-u-exp","Export CSV") + '</div>'
+          + '<p id="co-u-feedback" role="status" aria-live="polite" style="min-height:20px;font-size:13px;color:#A5F3FC;margin:8px 0;"></p>'
+          + '<p id="co-u-summary" style="font-size:12px;color:#94A3B8;margin:0 0 8px;"></p><div id="co-u-out"></div>'
+          + card('<b>Adjust account ledger</b><p style="font-size:13px;opacity:.8;">Creates an audited ledger entry. Use a credit only for a verified settlement or correction supported by records. Profit and loss entries must be supported by the relevant account statement. Use a negative amount for a correction.</p>'
           + '<input id="co-adj-email" placeholder="User email" style="width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;margin-bottom:8px;">'
-          + '<select id="co-adj-type" style="width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;margin-bottom:8px;"><option value="admin_credit">Credit (adds to deposits)</option><option value="admin_pnl">P&amp;L (adds to profit)</option></select>'
-          + '<input id="co-adj-amt" type="number" step="0.01" placeholder="Amount (e.g. 500 or -200)" style="width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;margin-bottom:8px;">'
-          + '<input id="co-adj-note" placeholder="Note (optional)" style="width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;margin-bottom:10px;">'
-          + btn("co-adj-go","Apply Adjustment") + '<div id="co-adj-out" style="font-size:12px;opacity:.85;margin-top:8px;"></div>');
+          + '<select id="co-adj-type" style="width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;margin-bottom:8px;"><option value="admin_credit">Credit (ledger deposit entry)</option><option value="admin_pnl">P&amp;L (profit or loss entry)</option></select>'
+          + '<input id="co-adj-amt" type="number" step="0.01" placeholder="Amount" style="width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;margin-bottom:8px;">'
+          + '<input id="co-adj-note" placeholder="Reason / audit note (recommended)" style="width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;margin-bottom:10px;">'
+          + btn("co-adj-go","Apply ledger adjustment") + '<div id="co-adj-out" role="status" aria-live="polite" style="font-size:12px;opacity:.85;margin-top:8px;"></div>');
         var loadUsers = async function(){
           var q = document.getElementById("co-u-q").value || "";
           var st = document.getElementById("co-u-status").value || "";
           var j = await api("/api/admin/users?q=" + encodeURIComponent(q) + "&status=" + encodeURIComponent(st));
-          var rows = (j.users||[]).map(function(u){
+          var users = Array.isArray(j.users) ? j.users : [];
+          var summary = document.getElementById("co-u-summary");
+          summary.textContent = String(j.count != null ? j.count : users.length) + " matching account records. The list is limited to the 200 most recent matches.";
+          var rows = users.map(function(u){
+            var email = String(u.email||"");
             var bal = (u.balances && u.balances.total != null) ? money(u.balances.total) : "—";
-            var act = "";
-            if(u.status==="Pending"){ act = '<button class="co-u-appr" data-email="' + esc(u.email) + '" style="padding:6px 10px;border:0;border-radius:999px;background:#22C55E;color:#020617;font-weight:700;cursor:pointer;">Approve</button> <button class="co-u-rej" data-email="' + esc(u.email) + '" style="padding:6px 10px;border:0;border-radius:999px;background:#EF4444;color:#fff;font-weight:700;cursor:pointer;">Reject</button>'; }
-            return "<tr><td>" + esc(u.email) + "</td><td>" + esc(u.name||"") + "</td><td>" + esc(u.plan||"") + "</td><td>" + esc(u.status||"") + "</td><td>" + bal + "</td><td>" + esc(u.created_at||"") + "</td><td>" + act + "</td></tr>";
+            var active = u.status === "Success";
+            var targetStatus = active ? "Deactivated" : "Success";
+            var actionLabel = active ? "Deactivate" : "Set active";
+            var actionStyle = active ? "background:#7F1D1D;color:#FEE2E2;" : "background:#166534;color:#DCFCE7;";
+            var act = '<button class="co-u-status" data-email="' + esc(email) + '" data-status="' + targetStatus + '" style="padding:7px 10px;border:1px solid #475569;border-radius:999px;font-weight:700;cursor:pointer;' + actionStyle + '">' + actionLabel + '</button> '
+              + '<button class="co-u-delete" data-email="' + esc(email) + '" style="padding:7px 10px;border:1px solid #7F1D1D;border-radius:999px;background:#2B1115;color:#FCA5A5;font-weight:700;cursor:pointer;">Delete</button>';
+            var verified = u.email_verified ? '<span style="color:#86EFAC;font-weight:700;">Verified</span>' : '<span style="color:#FBBF24;font-weight:700;">Unverified</span>';
+            return "<tr><td>" + esc(email) + "</td><td>" + esc(u.name||"") + "</td><td>" + esc(u.plan||"") + "</td><td>" + esc(u.status||"") + "</td><td>" + verified + "</td><td>" + bal + "</td><td>" + esc(u.created_at||"") + "</td><td style='white-space:nowrap;'>" + act + "</td></tr>";
           }).join("");
-          document.getElementById("co-u-out").innerHTML = "<table style='width:100%;border-collapse:collapse;font-size:13px;'><tr><th align='left'>Email</th><th align='left'>Name</th><th align='left'>Plan</th><th align='left'>Status</th><th align='left'>Balance</th><th align='left'>Created</th><th align='left'>Action</th></tr>" + rows + "</table><p style='font-size:12px;opacity:.7;'>Password hashes are never shown. Balances are computed from ledger.</p>";
-          document.getElementById("co-u-out").querySelectorAll(".co-u-appr").forEach(function(b){ b.onclick = async function(){ try{ await api("/api/registration/status", {method:"POST", body: ownerBody({email: b.dataset.email, status: "Success"})}); alert("Approved " + b.dataset.email); renderTab(); }catch(e){ alert(e.message); } }; });
-          document.getElementById("co-u-out").querySelectorAll(".co-u-rej").forEach(function(b){ b.onclick = async function(){ try{ await api("/api/registration/status", {method:"POST", body: ownerBody({email: b.dataset.email, status: "Rejected"})}); alert("Rejected " + b.dataset.email); renderTab(); }catch(e){ alert(e.message); } }; });
+          var out = document.getElementById("co-u-out");
+          if(!users.length){out.innerHTML = '<div style="padding:20px;border:1px solid #243247;border-radius:12px;color:#CBD5E1;">No accounts match this search.</div>';return;}
+          out.innerHTML = '<div style="overflow-x:auto;border:1px solid #243247;border-radius:12px;"><table style="width:100%;min-width:980px;border-collapse:collapse;font-size:13px;"><thead><tr><th align="left">Email</th><th align="left">Name</th><th align="left">Plan</th><th align="left">Status</th><th align="left">Email verification</th><th align="left">Ledger balance</th><th align="left">Registered</th><th align="left">Account controls</th></tr></thead><tbody>' + rows + '</tbody></table></div><p style="font-size:12px;color:#94A3B8;margin-top:10px;">Password hashes are never returned. Account balances are calculated from ledger records. Status changes revoke existing user sessions; email verification is still required before sign-in.</p>';
+          out.querySelectorAll(".co-u-status").forEach(function(button){
+            button.onclick = async function(){
+              var email = button.dataset.email || "", next = button.dataset.status || "";
+              var feedback = document.getElementById("co-u-feedback");
+              button.disabled = true;button.textContent = "Saving…";
+              try{
+                await api("/api/registration/status",{method:"POST",body:ownerBody({email:email,status:next})});
+                feedback.textContent = email + " is now " + (next === "Success" ? "active" : "deactivated") + ". Existing sessions have been revoked.";
+                await loadUsers();
+              }catch(e){
+                feedback.textContent = e.message || "Account status could not be changed.";
+                button.disabled = false;button.textContent = next === "Success" ? "Set active" : "Deactivate";
+              }
+            };
+          });
+          out.querySelectorAll(".co-u-delete").forEach(function(button){
+            button.onclick = async function(){
+              var email = button.dataset.email || "";
+              if(!await confirmPermanentUserDeletion(email))return;
+              var feedback = document.getElementById("co-u-feedback");
+              button.disabled = true;button.textContent = "Deleting…";
+              try{
+                await api("/api/admin/account/delete",{method:"POST",body:ownerBody({email:email,confirmEmail:email})});
+                feedback.textContent = "The account and associated records for " + email + " were permanently deleted.";
+                await loadUsers();
+              }catch(e){
+                feedback.textContent = e.message || "The account could not be deleted.";
+                button.disabled = false;button.textContent = "Delete";
+              }
+            };
+          });
         };
-        document.getElementById("co-u-go").onclick = function(){ loadUsers().catch(function(e){ document.getElementById("co-u-out").textContent = e.message; }); };
-        document.getElementById("co-u-exp").onclick = async function(){ try{ var j = await api("/api/admin/export?kind=users"); var blob = new Blob([j.csv||""], {type:"text/csv"}); var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "users.csv"; a.click(); }catch(e){ alert(e.message); } };
+        var runUserSearch = function(){loadUsers().catch(function(e){var out=document.getElementById("co-u-out");if(out)out.textContent=e.message;});};
+        document.getElementById("co-u-go").onclick = runUserSearch;
+        document.getElementById("co-u-q").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();runUserSearch();}});
+        document.getElementById("co-u-status").onchange = runUserSearch;
+        document.getElementById("co-u-exp").onclick = async function(){
+          try{
+            var j = await api("/api/admin/export?kind=users");
+            var blob = new Blob([j.csv||""], {type:"text/csv"});
+            var a = document.createElement("a"), url = URL.createObjectURL(blob);
+            a.href = url;a.download = "users.csv";a.click();
+            setTimeout(function(){URL.revokeObjectURL(url);},1000);
+          }catch(e){document.getElementById("co-u-feedback").textContent=e.message;}
+        };
         document.getElementById("co-adj-go").onclick = async function(){
           var em = (document.getElementById("co-adj-email").value||"").trim().toLowerCase();
           var tp = document.getElementById("co-adj-type").value;
           var amt = parseFloat(document.getElementById("co-adj-amt").value);
           var nt = document.getElementById("co-adj-note").value||"Owner balance adjustment";
           var out = document.getElementById("co-adj-out");
-          if(!em || !/\S+@\S+\.\S+/.test(em)){ out.textContent = "Enter a valid user email."; return; }
-          if(!isFinite(amt) || amt===0){ out.textContent = "Enter a non-zero amount."; return; }
-          out.textContent = "Applying…";
-          try{ var j = await api("/api/admin/adjust", {method:"POST", body: ownerBody({email: em, type: tp, amount: amt, note: nt})}); var nb = j.balances||{}; out.textContent = "Applied. New total: " + money(nb.total||0) + " • Available: " + money(nb.available||0) + " • Deposits: " + money(nb.deposits||0) + " • P&L: " + money(nb.pnl||0); loadUsers().catch(function(){}); }catch(e){ out.textContent = e.message; }
+          if(!em || !/\S+@\S+\.\S+/.test(em)){out.textContent="Enter a valid user email.";return;}
+          if(!isFinite(amt)||amt===0){out.textContent="Enter a non-zero amount.";return;}
+          out.textContent="Applying ledger entry…";
+          try{
+            var j=await api("/api/admin/adjust",{method:"POST",body:ownerBody({email:em,type:tp,amount:amt,note:nt})});
+            var nb=j.balances||{};
+            out.textContent="Applied. New total: "+money(nb.total||0)+" • Available: "+money(nb.available||0)+" • Deposits: "+money(nb.deposits||0)+" • P&L: "+money(nb.pnl||0);
+            await loadUsers();
+          }catch(e){out.textContent=e.message;}
         };
         await loadUsers();
       
