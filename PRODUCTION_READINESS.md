@@ -75,7 +75,11 @@ To enable deposits, the operator must provision a private monitor that verifies 
 - No independent outgoing-transaction reconciliation or reorg reversal process.
 - No offline signing integration, multisignature policy, hot-wallet limit, sweep process, or operational fee schedule.
 - Customer and administrator UI changes still require browser-based staging tests for ownership isolation, idempotency, concurrent reservations, rejection/release, and broadcast recording.
-- The new Worker TypeScript source has not yet had a successful project typecheck or full automated test run in this session.
+- KYC Worker source parity was restored for the deployed Bitcoin Testnet4 monitor, its administrator endpoints, and BTC watchlist registration. The TypeScript project check now passes in GitHub Actions.
+- CI regression coverage now passes 10 tests across Bitcoin address/height/value validation and bounded multipart parsing, including oversized requests without a Content-Length header.
+- The KYC customer portal and administrator bootstrap page now load same-origin external scripts under a strict script CSP; inline script blocks and inline event-handler attributes were removed from those pages.
+- The KYC multipart parser now enforces the 22 MiB request limit while consuming the request stream, even when Content-Length is missing. Existing 5 MiB per-file and MIME/signature checks remain in place.
+- These source and portal changes are still under review in PR #9 and have not yet been deployed. Live Worker version 46d97a58-8d61-4a37-8395-7fa56923f843 remains at 100% until a separate deployment using wrangler.11investor.toml is approved and verified.
 - Email verification, MFA, login throttling, security monitoring, incident response, and operational runbooks need further completion.
 - KYC malware scanning, retention/deletion automation, privacy and data-residency review are outstanding.
 
