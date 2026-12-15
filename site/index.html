@@ -4532,7 +4532,7 @@ l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"Any 
     var msg = String((e.error && e.error.message) || e.message || '');
     // Never cover a working page for non-fatal / extension / chunk noise
     if(/Script error\.?|ResizeObserver|ChunkLoadError|Loading chunk|NetworkError/i.test(msg)) return;
-    console.error(e.error||e.message);
+    console.error('Cape Oreo script error '+String(e.filename||'unknown')+':'+String(e.lineno||0)+':'+String(e.colno||0)+' — '+msg);
     var root = document.getElementById('root');
     // Only show the full-page error box if React never rendered
     if(root && root.innerHTML && root.innerHTML.length > 200) return;
