@@ -50,7 +50,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn('checked:xn.remember', bundle)
         self.assertNotIn('remember:!1', bundle)
         self.assertNotIn('g.loginRemember', bundle)
-        self.assertIn("your sign-in is stored for this browser tab only", bundle.lower())
+        self.assertIn("your sign-in stays active in this tab and ends when the tab is closed", bundle.lower())
 
     def test_registration_error_messages_show_backend_reason(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
