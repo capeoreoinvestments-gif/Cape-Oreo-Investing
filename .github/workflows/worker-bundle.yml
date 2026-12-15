@@ -1,0 +1,45 @@
+name: Build 11investor Worker bundle
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "wrangler.11investor.toml"
+      - "package.json"
+      - ".github/workflows/worker-bundle.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "wrangler.11investor.toml"
+      - "package.json"
+      - ".github/workflows/worker-bundle.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Worker build tools
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Type-check Worker source
+        run: npm run typecheck
+      - name: Bundle 11investor without deploying
+        run: npx wrangler deploy --dry-run --outdir .worker-build --config wrangler.11investor.toml
+      - name: Inspect bundle
+        run: |
+          test -d .worker-build
+          find .worker-build -maxdepth 2 -type f -print
+      - name: Upload deployable Worker bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: 11investor-worker-bundle
+          path: .worker-build/
+          if-no-files-found: error
+          retention-days: 3
