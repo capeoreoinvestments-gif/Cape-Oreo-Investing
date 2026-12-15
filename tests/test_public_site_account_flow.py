@@ -91,6 +91,27 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("Virginia region", bundle)
         self.assertNotIn("Frankfurt region", bundle)
 
+    def test_privacy_security_copy_matches_postgresql_backend(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("privacyS7Body:")
+        end = bundle.index("privacyS8Title:", start)
+        security = bundle[start:end]
+        self.assertIn("PBKDF2-HMAC-SHA256", security)
+        self.assertIn("200,000 iterations", security)
+        self.assertIn("PostgreSQL", security)
+        self.assertNotIn("SQLite", security)
+        self.assertIn("does not apply field-level encryption", security)
+        self.assertIn("independent security audit", security)
+
+    def test_privacy_policy_does_not_claim_identity_verification_is_active(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("privacyS4Body:")
+        end = bundle.index("privacyS5Title:", start)
+        legal_basis = bundle[start:end]
+        self.assertNotIn("KYC/AML requirements", legal_basis)
+        self.assertIn("does not provide identity verification", legal_basis)
+        self.assertIn("Compliance with legal obligations that apply", legal_basis)
+
 
 if __name__ == "__main__":
     unittest.main()
