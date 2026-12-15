@@ -170,6 +170,25 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('Wl("registration-status","/api/registration/status"', fallback)
         self.assertNotIn('"/api/settings"', fallback)
 
+    def test_customer_settings_exposes_secure_self_service_account_closure(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('"/api/account/delete"', bundle)
+        self.assertIn("current_password:password", bundle)
+        self.assertIn("confirmEmail:email", bundle)
+        self.assertIn("Close account", bundle)
+        self.assertIn("Enter your exact account email and current password to confirm.", bundle)
+        self.assertIn("capeClearToken();In(null)", bundle)
+
+    def test_customer_account_closure_requires_signed_in_user_and_matching_email(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("closeAccountSubmit=async(e)=>")
+        end = bundle.index(";p.useEffect", start)
+        handler = bundle[start:end]
+        self.assertIn("!K||!capeGetToken()", handler)
+        self.assertIn("email!==expected", handler)
+        self.assertIn("if(!password)", handler)
+        self.assertIn('"/api/account/delete"', handler)
+
 
 if __name__ == "__main__":
     unittest.main()
