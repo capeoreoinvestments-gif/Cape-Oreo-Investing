@@ -96,8 +96,9 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         start = bundle.index("privacyS7Body:")
         end = bundle.index("privacyS8Title:", start)
         security = bundle[start:end]
-        self.assertIn("PBKDF2-HMAC-SHA256", security)
-        self.assertIn("200,000 iterations", security)
+        self.assertIn("Argon2id", security)
+        self.assertIn("Legacy PBKDF2-HMAC-SHA256", security)
+        self.assertNotIn("200,000 iterations", security)
         self.assertIn("PostgreSQL", security)
         self.assertNotIn("SQLite database is not encrypted", security)
         self.assertIn("does not apply field-level encryption", security)
