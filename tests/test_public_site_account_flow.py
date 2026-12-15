@@ -113,6 +113,63 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("does not provide identity verification", legal_basis)
         self.assertIn("Compliance with legal obligations that apply", legal_basis)
 
+    def test_embedded_editor_uses_signed_owner_sessions_not_raw_passcodes(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('sessionStorage.setItem("cape-oreo-owner-session",J.ownerToken)', bundle)
+        self.assertIn('sessionStorage.removeItem("cape-oreo-owner-session")', bundle)
+        self.assertIn('gc=async()=>{try{return sessionStorage.getItem("cape-oreo-owner-session")||""}', bundle)
+        self.assertNotIn('sessionStorage.setItem("cape-oreo-owner-passcode",Gc)', bundle)
+        self.assertNotIn('crypto.subtle.digest("SHA-256",new TextEncoder().encode(P))', bundle)
+
+    def test_embedded_editor_owner_requests_send_signed_token(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('body:{ownerToken:n,settings:A}', bundle)
+        self.assertIn('body:{ownerToken:n,wallets:u}', bundle)
+        self.assertIn('ownerToken:token', bundle)
+        self.assertIn('if(!V.ok||!J.ok||!J.ownerToken)', bundle)
+
+    def test_embedded_editor_deletes_backend_account_before_local_cleanup(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("j4=async(e)=>")
+        end = bundle.index(",D4=(e)=>", start)
+        deletion = bundle[start:end]
+        self.assertIn('"/api/admin/account/delete"', deletion)
+        self.assertIn('confirmEmail:email', deletion)
+        self.assertIn('ownerToken:ownerToken', deletion)
+        self.assertLess(deletion.index("if(!result.ok)"), deletion.index('S("records.delete"'))
+        self.assertNotIn('"/api/account/delete"', deletion)
+
+    def test_embedded_editor_requires_exact_email_before_permanent_delete(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("Type the exact account email to confirm", bundle)
+        self.assertIn('deleteConfirmEmail.trim().toLowerCase()!==String(Y.email||"").trim().toLowerCase()', bundle)
+        self.assertIn('disabled:deleteConfirmEmail.trim().toLowerCase()!==String(Y.email||"").trim().toLowerCase()', bundle)
+
+    def test_embedded_editor_does_not_create_local_only_customer_accounts(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertNotIn("Starting Demo Balance", bundle)
+        self.assertNotIn("Create Client", bundle)
+        self.assertIn("New account access is created through public registration and email verification.", bundle)
+
+    def test_embedded_editor_status_changes_authenticate_and_use_only_the_status_endpoint(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("Ko=async(e,o)=>")
+        end = bundle.index(",P1=async", start)
+        status_request = bundle[start:end]
+        self.assertIn("ownerToken:token", status_request)
+        self.assertIn('"/api/registration/status"', status_request)
+        self.assertNotIn('"/api/register"', status_request)
+        self.assertNotIn('"/api/settings"', status_request)
+        self.assertIn("Owner session expired. Unlock the Editor again.", status_request)
+
+    def test_embedded_editor_status_fallback_queues_only_the_registration_status_request(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("if(!y.ok){DA(")
+        end = bundle.index("else DA", start)
+        fallback = bundle[start:end]
+        self.assertIn('Wl("registration-status","/api/registration/status"', fallback)
+        self.assertNotIn('"/api/settings"', fallback)
+
 
 if __name__ == "__main__":
     unittest.main()
