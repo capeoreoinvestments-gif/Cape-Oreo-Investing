@@ -14,11 +14,17 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
         security_panel = Path("site/button-fix.js").read_text(encoding="utf-8")
+        # The compatibility sanitizer intentionally contains the retired wording
+        # as a match pattern; exclude that helper while checking rendered/default copy.
+        start = bundle.index("function cleanAccountAccessCopy")
+        end = bundle.index("function th(A)", start)
+        rendered_bundle = bundle[:start] + bundle[end:]
         stale = ("wait for operator approval", "wait for the operator to approve the account",
-                 "Account access may also require operator approval",
-                 "Operator approval may be required before account access")
+                 "account access may also require operator approval",
+                 "operator approval may be required before account access")
         for phrase in stale:
-            self.assertNotIn(phrase.lower(), (bundle + homepage + security_panel).lower())
+            self.assertNotIn(phrase, (rendered_bundle + homepage + security_panel).lower())
+        self.assertIn("function cleanAccountAccessCopy", bundle)
         self.assertIn("New accounts do not require owner approval", bundle)
         self.assertIn("New accounts do not require owner approval", homepage)
 
