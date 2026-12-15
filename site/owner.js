@@ -272,7 +272,7 @@
         document.getElementById("co-lg-go").onclick = async function(){ try{ await api("/api/legal", {method:"POST", body: ownerBody({type: document.getElementById("co-lg-type").value, version: document.getElementById("co-lg-ver").value, title: document.getElementById("co-lg-type").value, content: document.getElementById("co-lg-content").value, effective_date: document.getElementById("co-lg-date").value})}); alert("Saved"); renderTab(); }catch(e){ alert(e.message); } };
       } else if(tab==="analytics"){
         var a = await api("/api/analytics/summary");
-        body.innerHTML = card("<b>Analytics — Anonymous, cookie-free, no PII</b><br>Total events: " + (a.total_events||0) + "<br>By event: " + JSON.stringify(a.by_event||[]) + "<br>By page: " + JSON.stringify(a.by_page||[]));
+        body.innerHTML = card("<b>Analytics — Anonymous, cookie-free, no PII</b><br>Total events: " + esc(a.total_events||0) + "<br>By event: " + esc(JSON.stringify(a.by_event||[])) + "<br>By page: " + esc(JSON.stringify(a.by_page||[])));
        } else if(tab==="markets"){
         var cap = await api("/api/capabilities");
         var status = await api("/api/market/status");
