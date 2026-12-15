@@ -86,6 +86,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("does not set advertising or analytics cookies", bundle)
         self.assertNotIn("We use cookies and similar technologies", bundle)
 
+    def test_privacy_policy_matches_active_backend_region(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("Virginia region", bundle)
+        self.assertNotIn("Frankfurt region", bundle)
+
 
 if __name__ == "__main__":
     unittest.main()
