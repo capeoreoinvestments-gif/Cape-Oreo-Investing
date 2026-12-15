@@ -50,7 +50,41 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn('checked:xn.remember', bundle)
         self.assertNotIn('remember:!1', bundle)
         self.assertNotIn('g.loginRemember', bundle)
-        self.assertIn("your sign-in is stored for this browser tab only", bundle.lower())
+        self.assertIn("your sign-in stays active in this tab and ends when the tab is closed", bundle.lower())
+
+    def test_registration_error_messages_show_backend_reason(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("_.message||jl(_)||g.errAccountExists", bundle)
+
+    def test_login_session_copy_matches_tab_scoped_storage(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("Your sign-in stays active in this tab and ends when the tab is closed.", bundle)
+        self.assertNotIn("checked:xn.remember", bundle)
+        self.assertNotIn("remember:_.remember", bundle)
+
+    def test_password_reset_token_is_removed_before_form_submission(self):
+        page = Path("site/reset-password.html").read_text(encoding="utf-8")
+        script = Path("site/js/reset-password.js").read_text(encoding="utf-8")
+        self.assertEqual(page.count('minlength="12"'), 2)
+        self.assertIn('name="referrer" content="no-referrer"', page)
+        self.assertLess(script.index("history.replaceState"), script.index("form.addEventListener"))
+        self.assertIn("referrerPolicy:'no-referrer'", script)
+        self.assertIn("cache:'no-store'", script)
+
+    def test_email_verification_link_is_removed_and_not_referred(self):
+        page = Path("site/verify-email.html").read_text(encoding="utf-8")
+        script = Path("site/js/verify-email.js").read_text(encoding="utf-8")
+        self.assertIn('name="referrer" content="no-referrer"', page)
+        self.assertLess(script.index("history.replaceState"), script.index("const controller"))
+        self.assertIn("referrerPolicy:'no-referrer'", script)
+
+    def test_legal_contacts_and_privacy_copy_match_current_site(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertNotIn("support@capeoreo.com", bundle)
+        self.assertNotIn("Insert the legal entity name and a monitored privacy contact", bundle)
+        self.assertIn("Email: capeoreoinvestments@gmail.com", bundle)
+        self.assertIn("does not set advertising or analytics cookies", bundle)
+        self.assertNotIn("We use cookies and similar technologies", bundle)
 
 
 if __name__ == "__main__":
