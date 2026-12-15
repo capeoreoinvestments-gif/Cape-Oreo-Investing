@@ -115,14 +115,14 @@ label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:upperca
 
 <script>
 var S={site:{},texts:{},faqItems:[],editorPlans:[],editorPayouts:[],depositWallets:[]};
-var unlocked=false, ownerHash="";
+var unlocked=false, ownerToken="";
 function backend(){return document.getElementById("backendUrl").value.trim().replace(/\/$/,"");}
 function frontend(){return document.getElementById("frontendUrl").value.trim()||window.location.origin+"/";}
 async function sha(s){var b=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}
-async function api(path, opts){var r=await fetch(backend()+path,{...(opts||{}),headers:{"Content-Type":"application/json",...(ownerHash?{"X-Owner-Hash":ownerHash}:{}),...((opts&&opts.headers)||{})}});var t=await r.text();try{var j=JSON.parse(t);if(!r.ok&&j.ok!==true)j.ok=false;return j}catch(e){return {ok:false,error:t.slice(0,300)||("HTTP "+r.status)}}}
+async function api(path, opts){var r=await fetch(backend()+path,{...(opts||{}),headers:{"Content-Type":"application/json",...(ownerToken?{"X-Owner-Token":ownerToken}:{}),...((opts&&opts.headers)||{})}});var t=await r.text();try{var j=JSON.parse(t);if(!r.ok&&j.ok!==true)j.ok=false;return j}catch(e){return {ok:false,error:t.slice(0,300)||("HTTP "+r.status)}}}
 function showTab(name){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));["live","visual","plans","payouts","wallets","clients","click"].forEach(n=>document.getElementById("tab-"+n).classList.toggle("hidden",n!==name));}
 async function wakeBackend(){document.getElementById("backendPill").textContent="Backend: waking… (up to 60s)";document.getElementById("backendPill").className="pill warn";for(let i=0;i<12;i++){try{let j=await api("/api/health");if(j.ok){document.getElementById("backendPill").textContent="Backend: ONLINE ✓";document.getElementById("backendPill").className="pill ok";return true}}catch(e){}await new Promise(r=>setTimeout(r,5000));}document.getElementById("backendPill").textContent="Backend: still sleeping / unreachable";document.getElementById("backendPill").className="pill bad";return false;}
-async function unlock(){var p=document.getElementById("passcode").value;if(!p){alert("Enter passcode");return}ownerHash=await sha(p);var j=await api("/api/owner/verify",{method:"POST",body:JSON.stringify({ownerHash})});if(j.ok){unlocked=true;document.getElementById("unlockMsg").textContent="Unlocked ✓ — you can now publish.";document.getElementById("unlockMsg").style.color="#86efac";await loadAll();}else{unlocked=false;alert("Incorrect passcode");}}
+async function unlock(){var p=document.getElementById("passcode").value;if(!p){alert("Enter passcode");return}var ownerHash=await sha(p);var j=await api("/api/owner/verify",{method:"POST",body:JSON.stringify({ownerHash})});if(j.ok&&j.ownerToken){ownerToken=j.ownerToken;unlocked=true;document.getElementById("unlockMsg").textContent="Unlocked ✓ — you can now publish.";document.getElementById("unlockMsg").style.color="#86efac";await loadAll();}else{unlocked=false;alert("Incorrect passcode");}}
 async function loadAll(){
   try{
     var j=await api("/api/editor/current");
