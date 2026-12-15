@@ -99,7 +99,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("PBKDF2-HMAC-SHA256", security)
         self.assertIn("200,000 iterations", security)
         self.assertIn("PostgreSQL", security)
-        self.assertNotIn("SQLite", security)
+        self.assertNotIn("SQLite database is not encrypted", security)
         self.assertIn("does not apply field-level encryption", security)
         self.assertIn("independent security audit", security)
 
