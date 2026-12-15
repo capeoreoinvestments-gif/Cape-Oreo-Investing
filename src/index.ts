@@ -1,11 +1,14 @@
+import { bitcoinRpc, isBitcoinTestnet4Address, parseBitcoinHeight, scanBitcoinTestnet4 } from "./bitcoin-testnet4";
+import { boundedFormData } from "./bounded-form-data";
 export interface Env {
   DB: D1Database;
   SUPABASE_S3_ACCESS_KEY_ID?: string;
   SUPABASE_S3_SECRET_ACCESS_KEY?: string;
   ADMIN_BOOTSTRAP_SECRET?: string;
+  BITCOIN_ALCHEMY_API_KEY?: string;
 }
 const cors={"access-control-allow-origin":"https://cape-oreo-securities-crypto.onrender.com","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"authorization, content-type, x-bootstrap-secret, x-chain-monitor-secret","access-control-max-age":"86400","vary":"Origin","strict-transport-security":"max-age=31536000","x-frame-options":"DENY","x-content-type-options":"nosniff","referrer-policy":"no-referrer","permissions-policy":"camera=(), microphone=(), geolocation=()"};
-const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; frame-ancestors 'none'",...cors}});
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","content-security-policy":"default-src 'none'; frame-ancestors 'none'",...cors}});
 const fail=(error:string,status=400)=>json({error},status);
 const id=()=>crypto.randomUUID();
 const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");
@@ -22,7 +25,7 @@ async function rateLimitState(env:Env,scope:string,subject:string,limit:number,w
  if(!row||Number(row.window_start)+windowSeconds<=now)return 0;
  return Number(row.attempts)>=limit?Math.max(1,Number(row.window_start)+windowSeconds-now):0;
 }
-function rateLimited(retryAfter:number){return new Response(JSON.stringify({error:"too_many_attempts"}),{status:429,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","retry-after":String(Math.max(1,retryAfter)),"x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; frame-ancestors 'none'",...cors}});}
+function rateLimited(retryAfter:number){return new Response(JSON.stringify({error:"too_many_attempts"}),{status:429,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","retry-after":String(Math.max(1,retryAfter)),"content-security-policy":"default-src 'none'; frame-ancestors 'none'",...cors}});}
 
 // Cloudflare Workers rejects PBKDF2 iteration counts above 100,000; migrate to Argon2id or an external auth service for a stronger production work factor.
 async function derivePasswordBits(password:string,salt:string){const material=new TextEncoder().encode(password);let key:CryptoKey;try{key=await crypto.subtle.importKey("raw",material,"PBKDF2",false,["deriveBits"]);}catch(error){throw new Error("pbkdf2_import_"+String((error as Error)?.name||"UnknownError"));}try{return await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);}catch(error){throw new Error("pbkdf2_derive_"+String((error as Error)?.name||"UnknownError"));}}
@@ -155,7 +158,7 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
  }
  if(p==="/api/v1/auth/me"&&m==="GET")return json({user:who});
  if(p==="/api/v1/auth/logout"&&m==="POST"){const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"")||"";await env.DB.prepare("DELETE FROM auth_sessions WHERE token_hash=?").bind(await hash(token)).run();return json({loggedOut:true});}
- if(p==="/api/v1/kyc"&&m==="POST"){if(!storageReady(env))return fail("private_supabase_storage_not_configured",503);const uploadWait=await rateLimitState(env,"kyc-upload",who.id,3,86400);if(uploadWait)return rateLimited(uploadWait);await rateLimitState(env,"kyc-upload",who.id,3,86400,true);const declared=Number(req.headers.get("content-length")||0);if(declared>22*1024*1024)return fail("kyc_upload_too_large",413);const form=await req.formData();const country=String(form.get("document_country")||"").trim();const type=String(form.get("document_type")||"").trim();if(!country||!type)return fail("document_country_and_type_required");const files:{kind:string,file:File}[]=[];for(const kind of ["id_front","id_back","selfie_with_id","proof_of_address"]){const file=form.get(kind);if(!(file instanceof File)){if(kind==="proof_of_address")continue;return fail("missing_"+kind);}if(file.size<1||file.size>5242880||!["image/jpeg","image/png","application/pdf"].includes(file.type)||!await validKycFile(file))return fail("invalid_file_"+kind);files.push({kind,file});}const sub=id();const uploaded:string[]=[];try{await env.DB.prepare("INSERT INTO kyc_submissions(id,user_id,document_country,document_type) VALUES(?,?,?,?)").bind(sub,who.id,country,type).run();for(const item of files){const key="kyc/"+who.id+"/"+sub+"/"+item.kind+"/"+id();await storeKycFile(env,key,item.file);uploaded.push(key);await env.DB.prepare("INSERT INTO kyc_documents(id,submission_id,document_kind,object_key,content_type,byte_size) VALUES(?,?,?,?,?,?)").bind(id(),sub,item.kind,key,item.file.type,item.file.size).run();}try{await notifyUser(env,who.id,"kyc_submitted","Verification submitted","We received your identity documents. Your verification is awaiting review.","kyc_submission",sub);}catch(notificationError){console.error("kyc_submission_notification_failed",String((notificationError as Error)?.message||"unknown"));}return json({submission_id:sub,status:"pending"},201);}catch(error){console.error("kyc_submission_failed",String((error as Error)?.message||"unknown"));for(const key of uploaded){try{await removeKycFile(env,key)}catch(cleanupError){console.error("kyc_storage_cleanup_failed",String((cleanupError as Error)?.message||"unknown"));}}await env.DB.prepare("DELETE FROM kyc_documents WHERE submission_id=?").bind(sub).run();await env.DB.prepare("DELETE FROM kyc_submissions WHERE id=?").bind(sub).run();return fail("kyc_upload_failed_"+String((error as Error)?.message||"unknown").replace(/[^A-Za-z0-9_]/g,"").slice(0,80),503);}}
+ if(p==="/api/v1/kyc"&&m==="POST"){if(!storageReady(env))return fail("private_supabase_storage_not_configured",503);const uploadWait=await rateLimitState(env,"kyc-upload",who.id,3,86400);if(uploadWait)return rateLimited(uploadWait);await rateLimitState(env,"kyc-upload",who.id,3,86400,true);let form:FormData;try{form=await boundedFormData(req,22*1024*1024);}catch(error){const code=(error as Error)?.message;if(code==="kyc_upload_too_large")return fail("kyc_upload_too_large",413);return fail("invalid_multipart_form_data",400);}const country=String(form.get("document_country")||"").trim();const type=String(form.get("document_type")||"").trim();if(!country||!type)return fail("document_country_and_type_required");const files:{kind:string,file:File}[]=[];for(const kind of ["id_front","id_back","selfie_with_id","proof_of_address"]){const file=form.get(kind);if(!(file instanceof File)){if(kind==="proof_of_address")continue;return fail("missing_"+kind);}if(file.size<1||file.size>5242880||!["image/jpeg","image/png","application/pdf"].includes(file.type)||!await validKycFile(file))return fail("invalid_file_"+kind);files.push({kind,file});}const sub=id();const uploaded:string[]=[];try{await env.DB.prepare("INSERT INTO kyc_submissions(id,user_id,document_country,document_type) VALUES(?,?,?,?)").bind(sub,who.id,country,type).run();for(const item of files){const key="kyc/"+who.id+"/"+sub+"/"+item.kind+"/"+id();await storeKycFile(env,key,item.file);uploaded.push(key);await env.DB.prepare("INSERT INTO kyc_documents(id,submission_id,document_kind,object_key,content_type,byte_size) VALUES(?,?,?,?,?,?)").bind(id(),sub,item.kind,key,item.file.type,item.file.size).run();}try{await notifyUser(env,who.id,"kyc_submitted","Verification submitted","We received your identity documents. Your verification is awaiting review.","kyc_submission",sub);}catch(notificationError){console.error("kyc_submission_notification_failed",String((notificationError as Error)?.message||"unknown"));}return json({submission_id:sub,status:"pending"},201);}catch(error){console.error("kyc_submission_failed",String((error as Error)?.message||"unknown"));for(const key of uploaded){try{await removeKycFile(env,key)}catch(cleanupError){console.error("kyc_storage_cleanup_failed",String((cleanupError as Error)?.message||"unknown"));}}await env.DB.prepare("DELETE FROM kyc_documents WHERE submission_id=?").bind(sub).run();await env.DB.prepare("DELETE FROM kyc_submissions WHERE id=?").bind(sub).run();return fail("kyc_upload_failed_"+String((error as Error)?.message||"unknown").replace(/[^A-Za-z0-9_]/g,"").slice(0,80),503);}}
  if(p==="/api/v1/kyc/status"&&m==="GET"){const rows=await env.DB.prepare("SELECT id,status,document_country,document_type,rejection_reason,submitted_at,reviewed_at FROM kyc_submissions WHERE user_id=? ORDER BY submitted_at DESC").bind(who.id).all();return json({submissions:rows.results});}
  if(p==="/api/v1/wallet/addresses"&&m==="GET"){const rows=await env.DB.prepare("SELECT wa.asset,wa.network,da.address,da.status FROM wallet_accounts wa LEFT JOIN deposit_addresses da ON da.wallet_account_id=wa.id AND da.status='active' WHERE wa.user_id=? ORDER BY wa.asset,wa.network").bind(who.id).all();return json({addresses:rows.results,notice:"Only use the exact asset/network shown. Deposits credit after independent blockchain verification and required confirmations."});}
  if(p==="/api/v1/wallet/balances"&&m==="GET"){
@@ -201,25 +204,86 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
  }
  if(p==="/api/v1/withdrawals"&&m==="GET"){const rows=await env.DB.prepare("SELECT w.id,w.destination_address,w.amount_atomic,w.fee_atomic,w.status,w.tx_hash,w.created_at,wa.asset,wa.network FROM withdrawal_requests w JOIN wallet_accounts wa ON wa.id=w.wallet_account_id WHERE w.user_id=? ORDER BY w.created_at DESC").bind(who.id).all<any>();return json({withdrawals:rows.results.map((r:any)=>({...r,amount:fromAtomicAmount(r.amount_atomic,assetDecimals[r.asset]??0),fee:fromAtomicAmount(r.fee_atomic,assetDecimals[r.asset]??0)}))});}
  if(who.role!=="admin")return fail("admin_required",403);
+ if(p==="/api/v1/admin/chain/bitcoin-monitor"&&m==="GET"){
+  const [state,watch,counts]=await Promise.all([
+   env.DB.prepare("SELECT last_scanned_height,last_scanned_hash,last_tip_height,last_success_at,last_error,updated_at FROM bitcoin_testnet4_monitor_state WHERE id='bitcoin-testnet4'").first<any>(),
+   env.DB.prepare("SELECT COUNT(*) AS total FROM bitcoin_testnet4_watchlist WHERE status='active'").first<{total:number}>(),
+   env.DB.prepare("SELECT status,COUNT(*) AS total FROM bitcoin_testnet4_outputs GROUP BY status").all<{status:string,total:number}>()
+  ]);
+  const outputs={detected:0,confirming:0,confirmed:0,orphaned:0};
+  for(const row of counts.results||[])if(row.status in outputs)outputs[row.status as keyof typeof outputs]=Number(row.total);
+  return json({state:state||null,watched_addresses:Number(watch?.total||0),outputs,ledger_crediting:"disabled"});
+ }
+ if(p==="/api/v1/admin/chain/bitcoin-outputs"&&m==="GET"){
+  const rows=await env.DB.prepare("SELECT o.tx_hash,o.output_index,o.address,o.amount_sats,o.block_height,o.confirmations,o.status,o.detected_at,o.confirmed_at FROM bitcoin_testnet4_outputs o ORDER BY o.detected_at DESC LIMIT 100").all();
+  return json({network:"Bitcoin Testnet4",outputs:rows.results||[],ledger_crediting:"disabled"});
+ }
+ if(p==="/api/v1/admin/chain/bitcoin-scan"&&m==="POST"){
+  try{
+   const result=await scanBitcoinTestnet4(env,2);
+   await audit(env,who.id,"bitcoin_testnet4_manual_scan","chain_monitor","bitcoin-testnet4",{tip_height:result.tip_height,last_scanned_height:result.last_scanned_height,blocks_scanned:result.blocks_scanned,outputs:result.outputs});
+   return json({...result,ledger_crediting:"disabled"});
+  }catch(error){
+   const message=String((error as Error)?.message||"bitcoin_testnet4_scan_failed").replace(/[^A-Za-z0-9_]/g,"").slice(0,100);
+   try{await env.DB.prepare("UPDATE bitcoin_testnet4_monitor_state SET last_error=?,updated_at=CURRENT_TIMESTAMP WHERE id='bitcoin-testnet4'").bind(message).run();}catch{}
+   return fail(message||"bitcoin_testnet4_scan_failed",502);
+  }
+ }
+ if(p==="/api/v1/admin/chain/bitcoin-rpc-test"&&m==="POST"){
+  try{
+   const tip=parseBitcoinHeight(await bitcoinRpc(env,"getblockcount"));
+   const blockHash=await bitcoinRpc(env,"getblockhash",[tip]);
+   if(typeof blockHash!=="string"||!/^[0-9a-f]{64}$/i.test(blockHash))throw new Error("bitcoin_rpc_invalid_block_hash");
+   const block=await bitcoinRpc(env,"getblock",[blockHash,2]) as {height?:unknown;hash?:unknown;tx?:unknown[]}|null;
+   if(!block||Number(block.height)!==tip||String(block.hash||"").toLowerCase()!==blockHash.toLowerCase()||!Array.isArray(block.tx))throw new Error("bitcoin_rpc_unexpected_block_shape");
+   const result={connectivity:"passed",provider:"Alchemy",network:"Bitcoin Testnet4",block_height:tip,transactions_in_tip_block:block.tx.length};
+   await audit(env,who.id,"bitcoin_testnet4_rpc_test","chain_monitor","bitcoin-testnet4",result);
+   return json(result);
+  }catch(error){
+   const message=String((error as Error)?.message||"bitcoin_rpc_test_failed").replace(/[^A-Za-z0-9_]/g,"").slice(0,100);
+   return fail(message||"bitcoin_rpc_test_failed",502);
+  }
+ }
+
  if(p==="/api/v1/admin/kyc/storage-test"&&m==="POST"){
   if(!storageReady(env))return fail("private_supabase_storage_not_configured",503);
   try{const result=await testKycStorage(env);await audit(env,who.id,"kyc_storage_self_test","storage_bucket",KYC_BUCKET,result);return json(result);}
   catch(error){const message=String((error as Error)?.message||"storage_self_test_failed").replace(/[^A-Za-z0-9_]/g,"").slice(0,100);console.error("kyc_storage_self_test_failed",message);return fail(message||"storage_self_test_failed",502);}
  }
- if(p==="/api/v1/admin/kyc/storage-test"&&m==="POST"){
-  if(!storageReady(env))return fail("private_supabase_storage_not_configured",503);
-  try{const result=await testKycStorage(env);await audit(env,who.id,"kyc_storage_self_test","storage_bucket",KYC_BUCKET,result);return json(result);}
-  catch(error){const message=String((error as Error)?.message||"storage_self_test_failed").replace(/[^A-Za-z0-9_]/g,"").slice(0,100);console.error("kyc_storage_self_test_failed",message);return fail(message||"storage_self_test_failed",502);}
- }
+ 
  if(p==="/api/v1/admin/customers"&&m==="GET"){const q=(u.searchParams.get("q")||"").trim().toLowerCase().slice(0,100);const rows=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,u.created_at,(SELECT k.status FROM kyc_submissions k WHERE k.user_id=u.id ORDER BY k.submitted_at DESC LIMIT 1) AS kyc_status,(SELECT COUNT(*) FROM wallet_accounts w WHERE w.user_id=u.id) AS wallet_count FROM users u WHERE (?='' OR lower(u.email) LIKE ?) ORDER BY u.created_at DESC LIMIT 200").bind(q,"%"+q+"%").all();return json({customers:rows.results});}
  if(p==="/api/v1/admin/kyc"&&m==="GET"){const rows=await env.DB.prepare("SELECT k.id,k.user_id,u.email,k.status,k.document_country,k.document_type,k.rejection_reason,k.submitted_at FROM kyc_submissions k JOIN users u ON u.id=k.user_id ORDER BY k.submitted_at DESC LIMIT 200").all();return json({submissions:rows.results});}
  const doc=p.match(/^\/api\/v1\/admin\/kyc\/([^/]+)\/documents$/);if(doc&&m==="GET"){if(!storageReady(env))return fail("private_supabase_storage_not_configured",503);const rows=await env.DB.prepare("SELECT id,document_kind,object_key,content_type,byte_size FROM kyc_documents WHERE submission_id=?").bind(doc[1]).all();return json({documents:rows.results.map((x:any)=>({id:x.id,kind:x.document_kind,content_type:x.content_type,byte_size:x.byte_size,download_path:"/api/v1/admin/kyc/documents/"+x.id}))});}
- const download=p.match(/^\/api\/v1\/admin\/kyc\/documents\/([^/]+)$/);if(download&&m==="GET"){if(!storageReady(env))return fail("private_supabase_storage_not_configured",503);const row=await env.DB.prepare("SELECT d.object_key,d.content_type FROM kyc_documents d JOIN kyc_submissions s ON s.id=d.submission_id WHERE d.id=?").bind(download[1]).first<any>();if(!row)return fail("document_not_found",404);const obj=await readKycFile(env,row.object_key);if(obj.status===404)return fail("document_not_found",404);if(!obj.ok)return fail("private_storage_download_failed",502);return new Response(obj.body,{headers:{"content-type":row.content_type,"cache-control":"private, no-store","x-content-type-options":"nosniff","content-disposition":"attachment",...cors}});}
+ const download=p.match(/^\/api\/v1\/admin\/kyc\/documents\/([^/]+)$/);if(download&&m==="GET"){if(!storageReady(env))return fail("private_supabase_storage_not_configured",503);const row=await env.DB.prepare("SELECT d.object_key,d.content_type FROM kyc_documents d JOIN kyc_submissions s ON s.id=d.submission_id WHERE d.id=?").bind(download[1]).first<any>();if(!row)return fail("document_not_found",404);const obj=await readKycFile(env,row.object_key);if(obj.status===404)return fail("document_not_found",404);if(!obj.ok)return fail("private_storage_download_failed",502);return new Response(obj.body,{headers:{"content-type":row.content_type,"cache-control":"private, no-store","content-disposition":"attachment",...cors}});}
  const review=p.match(/^\/api\/v1\/admin\/kyc\/([^/]+)\/review$/);if(review&&m==="POST"){const b=await bodyJson(req);if(!b||!["approved","rejected"].includes(b.status)||(b.status==="rejected"&&typeof b.reason!=="string"))return fail("valid_review_status_and_rejection_reason_required");const target=await env.DB.prepare("SELECT user_id FROM kyc_submissions WHERE id=?").bind(review[1]).first<{user_id:string}>();if(!target)return fail("submission_not_found",404);const res=await env.DB.prepare("UPDATE kyc_submissions SET status=?,rejection_reason=?,reviewer_id=?,reviewed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(b.status,b.status==="rejected"?b.reason:null,who.id,review[1]).run();if(!res.meta.changes)return fail("submission_not_found",404);await audit(env,who.id,"kyc_"+b.status,"kyc_submission",review[1]);try{const approved=b.status==="approved";const reason=typeof b.reason==="string"?b.reason.trim():"";const message=approved?"Your identity verification has been approved. You can now request eligible deposit wallets.":"Your identity verification was not approved. Please review the administrator's feedback and resubmit the required documents."+(reason?" Reason: "+reason:"");await notifyUser(env,target.user_id,approved?"kyc_approved":"kyc_rejected",approved?"Identity verification approved":"Identity verification needs attention",message,"kyc_submission",review[1]);}catch(notificationError){console.error("kyc_review_notification_failed",String((notificationError as Error)?.message||"unknown"));}return json({submission_id:review[1],status:b.status});}
- if(p==="/api/v1/admin/wallet/assign-address"&&m==="POST"){const b=await bodyJson(req);if(!b||typeof b.user_id!=="string"||!assets[b.asset]?.includes(b.network)||typeof b.address!=="string"||b.address.length<10)return fail("invalid_address_assignment");const reqRow=await env.DB.prepare("SELECT id FROM wallet_address_requests WHERE user_id=? AND asset=? AND network=? AND status='pending' ORDER BY created_at LIMIT 1").bind(b.user_id,b.asset,b.network).first<any>();if(!reqRow)return fail("pending_address_request_not_found",404);const wa=id();await env.DB.prepare("INSERT INTO wallet_accounts(id,user_id,asset,network) VALUES(?,?,?,?)").bind(wa,b.user_id,b.asset,b.network).run();await env.DB.prepare("INSERT INTO deposit_addresses(id,wallet_account_id,network,address) VALUES(?,?,?,?)").bind(id(),wa,b.network,b.address.trim()).run();await env.DB.prepare("INSERT OR IGNORE INTO wallet_balances(wallet_account_id,user_id,asset,network) VALUES(?,?,?,?)").bind(wa,b.user_id,b.asset,b.network).run();await env.DB.prepare("UPDATE wallet_address_requests SET status='assigned' WHERE id=?").bind(reqRow.id).run();await audit(env,who.id,"deposit_address_assigned","wallet_account",wa,{asset:b.asset,network:b.network});return json({wallet_account_id:wa,asset:b.asset,network:b.network,address:b.address.trim()},201);}
+ if(p==="/api/v1/admin/wallet/assign-address"&&m==="POST"){
+  const b=await bodyJson(req);
+  if(!b||typeof b.user_id!=="string"||!assets[b.asset]?.includes(b.network)||typeof b.address!=="string"||b.address.length<10)return fail("invalid_address_assignment");
+  const address=b.address.trim();
+  let activationHeight:number|null=null;
+  if(b.asset==="BTC"&&b.network==="BITCOIN"){
+   if(!isBitcoinTestnet4Address(address))return fail("valid_bitcoin_testnet4_address_required");
+   try{activationHeight=parseBitcoinHeight(await bitcoinRpc(env,"getblockcount"))+1;}
+   catch(error){const message=String((error as Error)?.message||"bitcoin_rpc_unavailable").replace(/[^A-Za-z0-9_]/g,"").slice(0,80);return fail(message||"bitcoin_rpc_unavailable",503);}
+  }
+  const reqRow=await env.DB.prepare("SELECT id FROM wallet_address_requests WHERE user_id=? AND asset=? AND network=? AND status='pending' ORDER BY created_at LIMIT 1").bind(b.user_id,b.asset,b.network).first<{id:string}>();
+  if(!reqRow)return fail("pending_address_request_not_found",404);
+  const wa=id(),addressId=id();
+  const statements:D1PreparedStatement[]=[
+   env.DB.prepare("INSERT INTO wallet_accounts(id,user_id,asset,network) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM wallet_address_requests WHERE id=? AND status='pending')").bind(wa,b.user_id,b.asset,b.network,reqRow.id),
+   env.DB.prepare("INSERT INTO deposit_addresses(id,wallet_account_id,network,address) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM wallet_accounts WHERE id=?)").bind(addressId,wa,b.network,address,wa),
+   env.DB.prepare("INSERT OR IGNORE INTO wallet_balances(wallet_account_id,user_id,asset,network) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM wallet_accounts WHERE id=?)").bind(wa,b.user_id,b.asset,b.network,wa)
+  ];
+  if(activationHeight!==null)statements.push(env.DB.prepare("INSERT INTO bitcoin_testnet4_watchlist(wallet_account_id,address,activation_height,status) SELECT ?,?,?, 'active' WHERE EXISTS(SELECT 1 FROM deposit_addresses WHERE id=? AND status='active')").bind(wa,address,activationHeight,addressId));
+  statements.push(env.DB.prepare("UPDATE wallet_address_requests SET status='assigned' WHERE id=? AND status='pending' AND EXISTS(SELECT 1 FROM deposit_addresses WHERE id=? AND status='active')").bind(reqRow.id,addressId));
+  const result=await env.DB.batch(statements);
+  if(!result[0]?.meta?.changes||!result[result.length-1]?.meta?.changes)return fail("address_request_changed_retry",409);
+  await audit(env,who.id,"deposit_address_assigned","wallet_account",wa,{asset:b.asset,network:b.network,activation_height:activationHeight});
+  return json({wallet_account_id:wa,asset:b.asset,network:b.network,address,activation_height:activationHeight},201);
+ }
  if(p==="/api/v1/admin/wallet/requests"&&m==="GET"){const rows=await env.DB.prepare("SELECT r.id,r.user_id,u.email,r.asset,r.network,r.status,r.created_at FROM wallet_address_requests r JOIN users u ON u.id=r.user_id ORDER BY r.created_at DESC LIMIT 200").all();return json({requests:rows.results});}
  if(p==="/api/v1/admin/withdrawals"&&m==="GET"){const rows=await env.DB.prepare("SELECT w.id,w.user_id,u.email,wa.asset,wa.network,w.destination_address,w.amount_atomic,w.fee_atomic,w.status,w.tx_hash,w.created_at FROM withdrawal_requests w JOIN users u ON u.id=w.user_id JOIN wallet_accounts wa ON wa.id=w.wallet_account_id ORDER BY w.created_at DESC LIMIT 200").all<any>();return json({withdrawals:rows.results.map((r:any)=>({...r,amount:fromAtomicAmount(r.amount_atomic,assetDecimals[r.asset]??0),fee:fromAtomicAmount(r.fee_atomic,assetDecimals[r.asset]??0)}))});}
- const wr=p.match(/^\\/api\\/v1\\/admin\\/withdrawals\\/([^/]+)\\/review$/);
+ const wr=p.match(/^\/api\/v1\/admin\/withdrawals\/([^/]+)\/review$/);
  if(wr&&m==="POST"){
   const b=await bodyJson(req);if(!b||!["approved","rejected"].includes(b.status))return fail("review_status_required");
   const w=await env.DB.prepare("SELECT w.id,w.user_id,w.wallet_account_id,w.amount_atomic,w.fee_atomic,w.status,wa.asset,wa.network FROM withdrawal_requests w JOIN wallet_accounts wa ON wa.id=w.wallet_account_id WHERE w.id=?").bind(wr[1]).first<any>();
@@ -246,7 +310,7 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
   await audit(env,who.id,"withdrawal_rejected_and_funds_released","withdrawal",wr[1]);
   return json({withdrawal_id:wr[1],status:"rejected",available_atomic:newAvailable,reserved_atomic:newReserved});
  }
- const wb=p.match(/^\\/api\\/v1\\/admin\\/withdrawals\\/([^/]+)\\/broadcast$/);
+ const wb=p.match(/^\/api\/v1\/admin\/withdrawals\/([^/]+)\/broadcast$/);
  if(wb&&m==="POST"){
   const b=await bodyJson(req);if(!b||typeof b.tx_hash!=="string"||!/^0x?[a-fA-F0-9]{64}$/.test(b.tx_hash.trim()))return fail("valid_transaction_hash_required");
   const row=await env.DB.prepare("SELECT id,status FROM withdrawal_requests WHERE id=?").bind(wb[1]).first<any>();
