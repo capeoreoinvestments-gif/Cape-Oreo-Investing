@@ -45,6 +45,13 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn('risk:"Illustrative example. Actual allocations may differ."', bundle)
         self.assertIn('risk:"Allocation weights can change as markets move."', bundle)
 
+    def test_login_does_not_advertise_inert_remember_me_option(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertNotIn('checked:xn.remember', bundle)
+        self.assertNotIn('remember:!1', bundle)
+        self.assertNotIn('g.loginRemember', bundle)
+        self.assertIn("your sign-in is stored for this browser tab only", bundle.lower())
+
 
 if __name__ == "__main__":
     unittest.main()
