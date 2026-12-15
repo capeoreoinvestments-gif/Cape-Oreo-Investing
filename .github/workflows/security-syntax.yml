@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "site/**"
+      - "public/**"
+      - "tests/**"
       - ".github/workflows/security-syntax.yml"
   push:
     branches: ["main", "security-hardening-2026-12"]
@@ -21,8 +23,12 @@ jobs:
           node-version: "22"
       - name: Check standalone JavaScript
         run: |
-          find site -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
-            node --check "$file"
+          for root in site public; do
+            if [ -d "$root" ]; then
+              find "$root" -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+                node --check "$file"
+              done
+            fi
           done
       - name: Check inline JavaScript in HTML
         run: |
@@ -50,7 +56,7 @@ jobs:
                       if self.kind in ("", "text/javascript", "application/javascript", "module"):
                           self.items.append("".join(self.parts))
                       self.active = False
-          for path in (Path("site/index.html"), Path("site/editor.html")):
+          for path in (Path("site/index.html"), Path("site/editor.html"), Path("public/index.html"), Path("public/admin.html"), Path("public/admin-setup.html")):
               parser = Scripts()
               parser.feed(path.read_text(encoding="utf-8"))
               for i, source in enumerate(parser.items):
