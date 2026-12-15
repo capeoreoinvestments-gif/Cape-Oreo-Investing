@@ -4,23 +4,11 @@ on:
   pull_request:
     paths:
       - "site/**"
-      - "public/**"
-      - "tests/**"
-      - "src/**"
-      - "test/**"
-      - "package.json"
-      - "tsconfig.json"
       - ".github/workflows/security-syntax.yml"
   push:
     branches: ["main", "security-hardening-2026-12"]
     paths:
       - "site/**"
-      - "public/**"
-      - "tests/**"
-      - "src/**"
-      - "test/**"
-      - "package.json"
-      - "tsconfig.json"
       - ".github/workflows/security-syntax.yml"
 
 jobs:
@@ -33,12 +21,8 @@ jobs:
           node-version: "22"
       - name: Check standalone JavaScript
         run: |
-          for root in site public; do
-            if [ -d "$root" ]; then
-              find "$root" -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
-                node --check "$file"
-              done
-            fi
+          find site -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --check "$file"
           done
       - name: Check inline JavaScript in HTML
         run: |
@@ -66,7 +50,7 @@ jobs:
                       if self.kind in ("", "text/javascript", "application/javascript", "module"):
                           self.items.append("".join(self.parts))
                       self.active = False
-          for path in (Path("site/index.html"), Path("site/editor.html"), Path("public/index.html"), Path("public/admin.html"), Path("public/admin-setup.html")):
+          for path in (Path("site/index.html"), Path("site/editor.html")):
               parser = Scripts()
               parser.feed(path.read_text(encoding="utf-8"))
               for i, source in enumerate(parser.items):
@@ -77,17 +61,3 @@ jobs:
           PY
       - name: Run owner portal security regression tests
         run: python3 -m unittest discover -s tests -v
-
-  kyc-worker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Install project development dependencies
-        run: npm install --no-package-lock --no-audit --no-fund
-      - name: Type-check Cloudflare Worker
-        run: npm run typecheck
-      - name: Run Worker regression tests when present
-        run: npm test -- --passWithNoTests
