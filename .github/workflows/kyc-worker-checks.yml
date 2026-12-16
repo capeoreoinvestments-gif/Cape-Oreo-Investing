@@ -1,4 +1,4 @@
-name: 11investor KYC Worker checks
+name: 11investor KYC and Bitcoin Mainnet checks
 
 on:
   pull_request:
