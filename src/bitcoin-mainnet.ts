@@ -106,7 +106,9 @@ export async function bitcoinRpc(
           const chunk = part.value.byteLength > remaining ? part.value.slice(0, remaining) : part.value;
           chunks.push(chunk);
           total += chunk.byteLength;
-          if (part.value.byteLength > remaining) {
+          if (part.value.byteLength > remaining || total >= 4096) {
+            // Stop at the cap even when the provider sends exactly 4096 bytes
+            // and leaves the stream open; do not retain a live reader.
             try { await reader.cancel(); } catch {}
             break;
           }
