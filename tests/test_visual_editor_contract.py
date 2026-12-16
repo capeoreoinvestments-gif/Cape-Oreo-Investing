@@ -30,6 +30,29 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn('"/api/editor/publish"', publish)
         self.assertNotIn('"/api/plans",{method:"POST"', publish)
 
+    def test_editor_exposes_all_seven_tabs_and_routes_each_tab(self):
+        source = Path("site/editor.html").read_text(encoding="utf-8")
+        for tab in ("live", "visual", "plans", "payouts", "wallets", "clients", "click"):
+            self.assertIn('id="tab-' + tab + '"', source)
+            self.assertIn('data-tab="' + tab + '"', source)
+        self.assertIn('document.getElementById("tab-"+n).classList.toggle("hidden",n!==name)', source)
+
+    def test_client_status_controls_do_not_interpolate_email_into_inline_javascript(self):
+        source = Path("site/editor.html").read_text(encoding="utf-8")
+        self.assertIn('data-owner-email=', source)
+        self.assertIn('data-owner-status="Success"', source)
+        self.assertIn('button.addEventListener("click"', source)
+        self.assertNotIn('onclick="setStatus(', source)
+        self.assertIn('esc(v.status||"Pending")', source)
+
+    def test_click_to_edit_message_handshake_exists_on_both_sides(self):
+        editor = Path("site/editor.html").read_text(encoding="utf-8")
+        homepage = Path("site/js/cape-inline-4.js").read_text(encoding="utf-8")
+        self.assertIn('type:"CAPE_OREO_ENABLE_CLICK_EDIT"', editor)
+        self.assertIn('type !== "CAPE_OREO_ENABLE_CLICK_EDIT"', homepage)
+        self.assertIn('type:"CAPE_OREO_TEXT_CLICK"', homepage)
+        self.assertIn('type!=="CAPE_OREO_TEXT_CLICK"', editor)
+
     def test_homepage_plan_cards_are_derived_from_published_editor_snapshot(self):
         source = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn('e.editorPlans)&&e.editorPlans.length?e.editorPlans.map', source)
