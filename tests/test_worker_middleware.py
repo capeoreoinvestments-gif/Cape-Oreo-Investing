@@ -3,23 +3,12 @@ import unittest
 
 
 class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
-    def test_private_paths_are_routed_through_worker_first(self):
+    def test_worker_runs_before_static_asset_delivery(self):
         config = Path("wrangler.toml").read_text(encoding="utf-8")
         self.assertIn('main = "worker.js"', config)
+        self.assertIn('directory = "./site"', config)
         self.assertIn('binding = "ASSETS"', config)
-        for route in (
-            '"/editor.html"',
-            '"/editor.html/*"',
-            '"/owner.html"',
-            '"/owner.html/*"',
-            '"/owner.js"',
-            '"/owner.js/*"',
-        ):
-            with self.subTest(route=route):
-                self.assertIn(route, config)
-        self.assertNotIn('"/editor.html*"', config)
-        self.assertNotIn('"/owner.html*"', config)
-        self.assertNotIn('"/owner.js*"', config)
+        self.assertIn("run_worker_first = true", config)
 
     def test_private_pages_are_not_cached_or_indexed(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
