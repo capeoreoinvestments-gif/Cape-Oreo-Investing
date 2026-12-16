@@ -143,6 +143,9 @@ async function getTip(env: TronMonitorEnv): Promise<{ height: number; hash: stri
   const height = blockHeight(block);
   return { height, hash: blockHash(block) };
 }
+export async function getTronTipHeight(env: TronMonitorEnv): Promise<number> {
+  return (await getTip(env)).height;
+}
 
 async function scanReceipts(env: TronMonitorEnv, height: number): Promise<TronReceipt[]> {
   const result = await tronPost(env, "walletsolidity/gettransactioninfobyblocknum", { num: height });
@@ -231,7 +234,7 @@ export async function scanTronMainnet(env: TronMonitorEnv, maxBlocks = 2): Promi
         if (normalizeTronHexAddress(String(log.address || "")) !== contractHex || !Array.isArray(log.topics)) continue;
         const topics = log.topics as unknown[];
         if (String(topics[0] || "").toLowerCase().replace(/^0x/, "") !== TRON_TRANSFER_TOPIC) continue;
-        if (typeof topics[2] !== "string" || typeof log.data !== "string" || !/^0x?[0-9a-f]+$/i.test(log.data)) continue;
+        if (typeof topics[2] !== "string" || typeof log.data !== "string" || !/^(?:0x)?[0-9a-f]+$/i.test(log.data)) continue;
         const recipientHex = String(topics[2]).replace(/^0x/i, "").slice(-40).toLowerCase();
         const wallet = watchByAddress.get(recipientHex);
         if (!wallet || Number(wallet.activation_height) > height) continue;
