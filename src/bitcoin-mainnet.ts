@@ -345,3 +345,6 @@ export async function validateBitcoinMainnetAddress(env: BitcoinMainnetMonitorEn
   const result = await bitcoinRpc(env, "validateaddress", [address]) as { isvalid?: unknown } | null;
   return result?.isvalid === true;
 }
+
+export const bitcoinMainnetRpc = bitcoinRpc;
+export const parseBitcoinMainnetHeight = parseBitcoinHeight;
