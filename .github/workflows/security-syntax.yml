@@ -20,6 +20,7 @@ on:
       - "wrangler.toml"
       - "tests/test_worker_middleware.py"
       - "tests/test_owner_portal_security.py"
+      - "tests/test_visual_editor_contract.py"
       - "tests/test_public_site_account_flow.py"
       - "tests/test_repository_scope.py"
       - ".github/workflows/security-syntax.yml"
