@@ -104,3 +104,29 @@ The KYC API hardening changes are maintained separately from the public 1investo
 - Bitcoin Testnet4 monitoring is staging-only. A production Mainnet monitor and independent deposit reconciliation have not been proven.
 - Customer deposit crediting remains disabled. Automated withdrawal signing/custody is not configured; withdrawals remain manual-review/manual-signing only.
 - Do not accept customer funds or represent balances as settled until the chain-monitoring, reconciliation, custody, payout and end-to-end controls have been tested and approved.
+
+
+## Bitcoin Mainnet monitor implementation — staged build
+
+The isolated build branch `build/11investor-bitcoin-mainnet-monitor` adds a separate Bitcoin Mainnet scanner and administrator controls for Worker `11investor`.
+
+- `src/bitcoin-mainnet.ts` uses Alchemy's Bitcoin Mainnet JSON-RPC endpoint. It verifies `getblockchaininfo.chain === "main"`, reads block height/hash and full block transactions, and validates registered addresses with `validateaddress`.
+- Mainnet state is kept in separate `bitcoin_mainnet_*` tables. It does not reuse Testnet4 scan state or output records.
+- Migration `0006_bitcoin_mainnet_monitor.sql` adds an explicit `chain` label to deposit addresses (existing records default to `testnet4`) and creates separate Mainnet watchlist, scanned-block, monitor-state and output tables.
+- The Worker configuration defaults `BITCOIN_MAINNET_MONITOR_ENABLED = "false"`. The scheduled Mainnet scanner is therefore off until the migration is approved/applied, the Mainnet RPC probe passes, and an operator explicitly enables it.
+- The admin dashboard now has a Mainnet RPC probe, monitor state, manual scan control, output history and a control to register an externally generated Mainnet address to an existing BTC wallet account. The customer portal displays the address chain so Testnet4 and Mainnet are not confused.
+- Mainnet scanning only detects and tracks outputs. It does not credit balances, approve withdrawals, sign transactions or broadcast funds.
+- Before migration 0006 is applied, the customer address API falls back to the existing Testnet4 label. The Mainnet scan and address-registration endpoints return a safe disabled/schema-pending response.
+
+This branch has not been merged or deployed. Migration 0006 has not been applied to production D1. No Mainnet addresses have been registered and no real funds have been accepted or moved.
+
+### Mainnet activation gates
+
+1. Pass the isolated Worker typecheck, unit tests, portal security tests and Wrangler dry run.
+2. Apply migration 0006 to the existing production D1 database after explicit approval.
+3. Deploy only with `wrangler.11investor.toml`, keeping root `wrangler.toml` and the 1investor site untouched.
+4. Run the administrator-only Mainnet RPC test and confirm the provider reports chain `main`, the current tip, block hash and verbosity-2 block data.
+5. Register an externally generated address from the operator's approved custody process, then verify a controlled Mainnet transaction and confirmation/reorg behavior.
+6. Keep customer crediting disabled until independent deposit reconciliation, ledger posting/reversal tests, and a separately configured custody/signing and payout process are completed.
+
+Alchemy's standard Bitcoin JSON-RPC methods used here are separate from its indexed UTXO API add-on. This build does not depend on the paid indexed UTXO endpoints.
