@@ -85,4 +85,4 @@ jobs:
           grep -q '^name = "11investor"$' wrangler.11investor.toml
           grep -q '^main = "src/index.ts"$' wrangler.11investor.toml
           grep -q 'cape-oreo-investments-db' wrangler.11investor.toml
-          grep -q '^name = "1investor"$' wrangler.toml
+          test ! -f wrangler.toml

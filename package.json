@@ -1,11 +1,11 @@
 {
-  "name": "cape-oreo-investments",
+  "name": "cape-oreo-securities-crypto",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "dev": "wrangler dev --config wrangler.11investor.toml",
+    "deploy": "wrangler deploy --config wrangler.11investor.toml",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
