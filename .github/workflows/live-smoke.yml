@@ -253,3 +253,127 @@ jobs:
           ):
               expect_unauthorized(path, "POST")
           PY
+
+
+      - name: Check every market provider and public website quality
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from html.parser import HTMLParser
+
+          base = "https://cape-oreo-backend-3.onrender.com"
+          headers = {"User-Agent": "CapeOreo-Priority5-Smoke/1.0", "Cache-Control": "no-cache"}
+
+          def get_json(path, attempts=3):
+              last = None
+              for attempt in range(attempts):
+                  try:
+                      req = urllib.request.Request(base + path, headers=headers)
+                      with urllib.request.urlopen(req, timeout=25) as response:
+                          if response.status != 200:
+                              raise RuntimeError(f"HTTP {response.status}")
+                          return json.loads(response.read().decode("utf-8"))
+                  except Exception as exc:
+                      last = exc
+                      if attempt + 1 < attempts:
+                          time.sleep(4)
+              raise RuntimeError(f"{path} failed: {last}")
+
+          def unwrap(payload):
+              return payload.get("data") if isinstance(payload, dict) and payload.get("stale") else payload
+
+          # CoinGecko: crypto spot quote.
+          cg = unwrap(get_json("/api/market/coingecko/simple/price?ids=bitcoin&vs_currencies=usd"))
+          if not isinstance(cg, dict) or float(cg.get("bitcoin", {}).get("usd", 0)) <= 0:
+              raise RuntimeError(f"CoinGecko quote invalid: {cg}")
+          print("PASS CoinGecko crypto quote")
+
+          # Alternative.me: Fear & Greed index.
+          fng = unwrap(get_json("/api/market/fng/?limit=1"))
+          rows = fng.get("data") if isinstance(fng, dict) else None
+          if not isinstance(rows, list) or not rows or not 0 <= int(rows[0].get("value", -1)) <= 100:
+              raise RuntimeError(f"Alternative.me Fear & Greed response invalid: {fng}")
+          print("PASS Alternative.me Fear & Greed")
+
+          # Frankfurter: currency conversion reference.
+          fx = unwrap(get_json("/api/market/frankfurter/latest?from=USD&to=EUR"))
+          if not isinstance(fx, dict) or float(fx.get("rates", {}).get("EUR", 0)) <= 0:
+              raise RuntimeError(f"Frankfurter FX response invalid: {fx}")
+          print("PASS Frankfurter FX reference")
+
+          # Yahoo Finance: gold futures chart.
+          yahoo = unwrap(get_json("/api/market/yahoo/v8/finance/chart/GC%3DF?range=1d&interval=1d"))
+          chart = yahoo.get("chart", {}) if isinstance(yahoo, dict) else {}
+          result = chart.get("result") or []
+          if not result or not isinstance(result[0], dict) or not result[0].get("meta", {}).get("symbol"):
+              raise RuntimeError(f"Yahoo Finance chart response invalid: {yahoo}")
+          print("PASS Yahoo Finance market chart")
+
+          # Binance: public 24-hour crypto ticker.
+          symbols = urllib.parse.quote(json.dumps(["BTCUSDT", "ETHUSDT"], separators=(",", ":")), safe="")
+          binance = unwrap(get_json("/api/market/binance/ticker/24hr?symbols=" + symbols))
+          if not isinstance(binance, list):
+              raise RuntimeError(f"Binance ticker response invalid: {binance}")
+          prices = {row.get("symbol"): float(row.get("lastPrice", 0)) for row in binance if isinstance(row, dict)}
+          if any(prices.get(symbol, 0) <= 0 for symbol in ("BTCUSDT", "ETHUSDT")):
+              raise RuntimeError(f"Binance BTC/ETH quotes invalid: {binance}")
+          print("PASS Binance BTC/ETH ticker")
+
+          # The app must clearly identify stale values rather than present them as live.
+          status = get_json("/api/market/status")
+          if status.get("cache_ttl_seconds") != 60 or "Stale" not in status.get("fallback", ""):
+              raise RuntimeError(f"Market cache/fallback contract changed: {status}")
+          print("PASS 60-second market cache and explicit stale-data fallback contract")
+
+          site = "https://1investor.capeoreoinvestments.workers.dev"
+          req = urllib.request.Request(site + "/", headers=headers)
+          with urllib.request.urlopen(req, timeout=25) as response:
+              html = response.read().decode("utf-8", "replace")
+              if response.status != 200:
+                  raise RuntimeError(f"Homepage returned HTTP {response.status}")
+
+          required = {
+              "document title": r"<title>[^<]+</title>",
+              "meta description": r'<meta name="description" content="[^"]+">',
+              "canonical URL": r'<link rel="canonical" href="https://1investor\.capeoreoinvestments\.workers\.dev/">',
+              "mobile viewport": r'<meta name="viewport" content="width=device-width, initial-scale=1">',
+              "robots directive": r'<meta name="robots" content="index, follow">',
+              "risk disclosure language": r"Risk Disclosure",
+              "terms disclosure language": r"Terms",
+              "responsive mobile breakpoint": r"@media\s*\(max-width\s*:\s*480px\)",
+              "sitemap reference": r'href="/sitemap\.xml"',
+          }
+          for label, pattern in required.items():
+              if not re.search(pattern, html, re.I):
+                  raise RuntimeError(f"Homepage quality check failed: missing {label}")
+              print(f"PASS homepage {label}")
+
+          class AccessibilityParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.images_without_alt = 0
+                  self.empty_buttons = 0
+                  self.empty_links = 0
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == "img" and "alt" not in a:
+                      self.images_without_alt += 1
+                  if tag == "button" and not (a.get("aria-label") or a.get("title")):
+                      self._button_depth = getattr(self, "_button_depth", 0) + 1
+                  if tag == "a" and not (a.get("aria-label") or a.get("title") or a.get("href")):
+                      self.empty_links += 1
+
+          parser = AccessibilityParser()
+          parser.feed(html)
+          if parser.images_without_alt:
+              raise RuntimeError(f"Homepage has {parser.images_without_alt} image(s) without alt attributes")
+          if parser.empty_links:
+              raise RuntimeError(f"Homepage has {parser.empty_links} anchor(s) without a destination or accessible name")
+          print("PASS basic homepage image and link accessibility checks")
+          print("PASS priority-five live market and website quality checks")
+          PY
