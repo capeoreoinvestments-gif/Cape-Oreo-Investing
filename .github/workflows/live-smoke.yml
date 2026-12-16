@@ -26,7 +26,7 @@ jobs:
           from urllib.error import URLError, HTTPError
 
           base = "https://1investor.capeoreoinvestments.workers.dev"
-          paths = ["/", "/verify-email.html", "/reset-password.html", "/editor.html", "/owner.html", "/owner.js", "/js/cape-inline-0.js", "/js/cape-inline-1.js", "/js/verify-email.js", "/js/reset-password.js"]
+          paths = ["/", "/index.html", "/verify-email.html", "/reset-password.html", "/editor.html", "/owner.html", "/owner.js", "/js/cape-inline-0.js", "/js/cape-inline-1.js", "/js/verify-email.js", "/js/reset-password.js"]
 
           def get(url, attempts=6):
               last = None
@@ -59,7 +59,7 @@ jobs:
                   if path != "/owner.js" and (headers.get("X-Frame-Options") or "").upper() != "DENY":
                       raise RuntimeError(f"{path} must deny framing; got {headers.get('X-Frame-Options')!r}")
               # Production CSP is checked after a main-branch deploy; PRs use static config tests.
-              if os.getenv("GITHUB_EVENT_NAME") == "push" and path in ("/", "/verify-email.html", "/reset-password.html", "/owner.html"):
+              if os.getenv("GITHUB_EVENT_NAME") == "push" and path in ("/index.html", "/verify-email.html", "/reset-password.html", "/owner.html"):
                   policy = headers.get("Content-Security-Policy") or ""
                   directives = {}
                   for item in policy.split(";"):
