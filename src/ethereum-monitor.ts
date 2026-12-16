@@ -249,7 +249,8 @@ export async function scanEthereumMainnet(env: EthereumMonitorEnv, maxBlocks = 1
   const recipients = Array.from(tokenWatch.keys());
   const tokenContract = normalizeEthereumAddress(env.ETHEREUM_USDT_CONTRACT || ETHEREUM_USDT_DEFAULT);
   for (let height = cursor + 1; height <= tip && blocksScanned < maxBlocks; height++) {
-    const block = await getBlock(env, height, true);
+    const needsNativeTransactions = Array.from(nativeWatch.values()).some(wallet => Number(wallet.activation_height) <= height);
+    const block = await getBlock(env, height, needsNativeTransactions);
     const statements: D1PreparedStatement[] = [];
     const txs = Array.isArray(block.transactions) ? block.transactions : [];
     for (let index = 0; index < txs.length; index++) {
