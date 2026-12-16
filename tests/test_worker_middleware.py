@@ -18,6 +18,13 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
         self.assertIn('headers.set("X-Robots-Tag", "noindex, nofollow")', worker)
         self.assertIn('headers.set("X-Frame-Options", "DENY")', worker)
 
+    def test_private_route_paths_are_normalized_before_asset_lookup(self):
+        worker = Path("worker.js").read_text(encoding="utf-8")
+        self.assertIn('function resolvePrivatePath(pathname)', worker)
+        self.assertIn('pathname.replace(/\\\\/+$, "") || "/"', worker)
+        self.assertIn('assetUrl.pathname = privatePath', worker)
+        self.assertIn('new Request(assetUrl, request)', worker)
+
     def test_editor_exception_keeps_framing_blocked(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
         editor = worker.split("const EDITOR_POLICY = [", 1)[1].split("].join", 1)[0]
