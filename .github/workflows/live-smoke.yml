@@ -306,13 +306,13 @@ jobs:
               raise RuntimeError(f"Frankfurter FX response invalid: {fx}")
           print("PASS Frankfurter FX reference")
 
-          # Yahoo Finance: gold futures chart.
-          yahoo = unwrap(get_json("/api/market/yahoo/v8/finance/chart/GC%3DF?range=1d&interval=1d"))
+          # Yahoo Finance: liquid US equity chart (stable provider reachability probe).
+          yahoo = unwrap(get_json("/api/market/yahoo/v8/finance/chart/AAPL?range=1d&interval=1d"))
           chart = yahoo.get("chart", {}) if isinstance(yahoo, dict) else {}
           result = chart.get("result") or []
           if not result or not isinstance(result[0], dict) or not result[0].get("meta", {}).get("symbol"):
               raise RuntimeError(f"Yahoo Finance chart response invalid: {yahoo}")
-          print("PASS Yahoo Finance market chart")
+          print("PASS Yahoo Finance market chart (AAPL)")
 
           # Binance: public 24-hour crypto ticker.
           symbols = urllib.parse.quote(json.dumps(["BTCUSDT", "ETHUSDT"], separators=(",", ":")), safe="")
