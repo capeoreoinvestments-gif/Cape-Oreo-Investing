@@ -82,6 +82,7 @@ jobs:
                       "robots": headers.get("X-Robots-Tag"),
                       "x_frame_options": headers.get("X-Frame-Options"),
                       "worker_marker": headers.get("X-Cape-Oreo-Worker"),
+                      "route_debug": headers.get("X-Cape-Oreo-Route-Debug"),
                       "body_preview": body_preview,
                       }
                       raise RuntimeError(f"{path} did not receive the expected private asset response: {diagnostic!r}")
