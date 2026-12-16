@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS bitcoin_mainnet_outputs (
   tx_hash TEXT NOT NULL,
   output_index INTEGER NOT NULL CHECK (output_index >= 0),
   address TEXT NOT NULL,
-  amount_sats TEXT NOT NULL CHECK (amount_sats NOT GLOB '*[^0-9]*'),
+  amount_sats TEXT NOT NULL CHECK (length(amount_sats) > 0 AND amount_sats NOT GLOB '*[^0-9]*'),
   block_height INTEGER NOT NULL,
   block_hash TEXT NOT NULL,
   confirmations INTEGER NOT NULL DEFAULT 0 CHECK (confirmations >= 0),
