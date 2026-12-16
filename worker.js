@@ -30,7 +30,7 @@ const EDITOR_POLICY = [
 
 const PRIVATE_PATHS = new Map([
   // Cloudflare's static-asset HTML handling can present /file.html to the
-  // Worker as /file. Match both URL forms and always fetch the canonical file.
+  // Worker as /file. Keep the canonical private-page identity for policy selection.
   ["/editor", "/editor.html"],
   ["/editor.html", "/editor.html"],
   ["/owner", "/owner.html"],
@@ -45,7 +45,6 @@ function resolvePrivatePath(pathname) {
 
 function addPrivateHeaders(response, pathname) {
   const headers = new Headers(response.headers);
-  headers.set("X-Cape-Oreo-Worker", "active");
   headers.set("Cache-Control", "no-store");
   headers.set("X-Robots-Tag", "noindex, nofollow");
   headers.set("X-Frame-Options", "DENY");
@@ -78,15 +77,7 @@ export default {
 
     const privatePath = resolvePrivatePath(pathname);
     if (!privatePath) {
-      const assetResponse = await env.ASSETS.fetch(request);
-      const headers = new Headers(assetResponse.headers);
-      headers.set("X-Cape-Oreo-Worker", "active");
-      headers.set("X-Cape-Oreo-Route-Debug", `${pathname}|${privatePath || "public"}`);
-      return new Response(assetResponse.body, {
-        status: assetResponse.status,
-        statusText: assetResponse.statusText,
-        headers
-      });
+      return env.ASSETS.fetch(request);
     }
 
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -111,13 +102,6 @@ export default {
       ? request
       : new Request(assetUrl, request);
     const assetResponse = await env.ASSETS.fetch(assetRequest);
-    const privateResponse = addPrivateHeaders(assetResponse, privatePath);
-    const privateHeaders = new Headers(privateResponse.headers);
-    privateHeaders.set("X-Cape-Oreo-Route-Debug", `${pathname}|${privatePath}`);
-    return new Response(privateResponse.body, {
-      status: privateResponse.status,
-      statusText: privateResponse.statusText,
-      headers: privateHeaders
-    });
+    return addPrivateHeaders(assetResponse, privatePath);
   }
 };
