@@ -298,6 +298,8 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
  }
  if(p==="/api/v1/admin/chain/bitcoin-mainnet/scan"&&m==="POST"){
   if(env.BITCOIN_MAINNET_MONITOR_ENABLED!=="true")return fail("bitcoin_mainnet_monitor_disabled",409);
+  const schema=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='bitcoin_mainnet_monitor_state'").first<{name:string}>();
+  if(!schema)return fail("bitcoin_mainnet_schema_not_applied",503);
   try{
    const result=await scanBitcoinMainnet(env,2);
    await audit(env,who.id,"bitcoin_mainnet_manual_scan","chain_monitor","bitcoin-mainnet",{tip_height:result.tip_height,last_scanned_height:result.last_scanned_height,blocks_scanned:result.blocks_scanned,outputs:result.outputs});
@@ -310,6 +312,8 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
  }
  if(p==="/api/v1/admin/chain/bitcoin-mainnet/watch"&&m==="POST"){
   if(env.BITCOIN_MAINNET_MONITOR_ENABLED!=="true")return fail("bitcoin_mainnet_monitor_disabled",409);
+  const columns=await env.DB.prepare("PRAGMA table_info(deposit_addresses)").all<{name:string}>();
+  if(!(columns.results||[]).some(x=>x.name==="chain"))return fail("bitcoin_mainnet_schema_not_applied",503);
   const b=await bodyJson(req);
   if(!b||typeof b.wallet_account_id!=="string"||typeof b.address!=="string")return fail("wallet_account_id_and_bitcoin_address_required");
   const account=await env.DB.prepare("SELECT id FROM wallet_accounts WHERE id=? AND asset='BTC' AND network='BITCOIN'").bind(b.wallet_account_id).first<{id:string}>();
