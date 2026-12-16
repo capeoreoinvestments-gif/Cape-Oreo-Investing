@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "site/**"
+      - "worker.js"
+      - "wrangler.toml"
+      - "tests/test_worker_middleware.py"
       - "tests/test_owner_portal_security.py"
       - "tests/test_public_site_account_flow.py"
       - "tests/test_repository_scope.py"
@@ -65,7 +68,7 @@ jobs:
                       tmp.write_text(source, encoding="utf-8")
                       subprocess.run(["node", "--check", str(tmp)], check=True)
           PY
-      - name: Run 1investor owner portal security regression tests
+      - name: Check Worker middleware JavaScript\n        run: node --check worker.js\n      - name: Run Worker private-route middleware regression tests\n        run: python3 -m unittest discover -s tests -p "test_worker_middleware.py" -v\n      - name: Run 1investor owner portal security regression tests
         run: python3 -m unittest discover -s tests -p "test_owner_portal_security.py" -v
       - name: Run 1investor public account-flow regression tests
         run: python3 -m unittest discover -s tests -p "test_public_site_account_flow.py" -v
