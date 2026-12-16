@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cape Oreo — Visual Editor</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#020617;color:#e5e7eb}
+a{color:#FFD700}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:700}
+.top{position:sticky;top:0;z-index:10;background:#0B1230;border-bottom:1px solid rgba(255,215,0,.25);padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.logo{font-weight:900;letter-spacing:.02em;font-size:18px}.logo span{color:#FFD700}
+.pill{font-size:12px;padding:5px 10px;border-radius:999px;background:#111827;border:1px solid #374151}
+.pill.ok{background:#052e16;border-color:#22c55e;color:#bbf7d0}.pill.bad{background:#450a0a;border-color:#ef4444;color:#fecaca}.pill.warn{background:#451a03;border-color:#f59e0b;color:#fde68a}
+input,textarea,select{width:100%;background:#0f172a;border:1px solid #334155;color:#fff;border-radius:10px;padding:10px 12px;font:inherit}
+label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;display:block;margin:14px 0 6px}
+.wrap{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 62px)}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.preview{height:520px}}
+.side{border-right:1px solid #1e293b;padding:16px;overflow:auto;background:#020617}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{background:#1e293b;color:#cbd5e1;padding:8px 11px}.tabs button.active{background:#FFD700;color:#111}
+.card{background:#0B1230;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:15px}.muted{color:#94a3b8;font-size:13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.item{border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:10px;background:#0f172a;position:relative}
+.item .del{position:absolute;right:10px;top:10px;background:#450a0a;color:#fecaca;padding:6px 9px;font-size:12px}
+.btn-gold{background:#FFD700;color:#111}.btn-dark{background:#1e293b;color:#fff}.btn-green{background:#16a34a;color:#fff}.btn-red{background:#dc2626;color:#fff}
+.preview{padding:16px;background:#020617}.preview iframe{width:100%;height:calc(100vh - 110px);border:1px solid #334155;border-radius:14px;background:#fff}
+@media(max-width:900px){.preview iframe{height:520px}}
+.test{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid #334155;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#0f172a}
+.test b{font-size:13px}.test small{display:block;color:#94a3b8;word-break:break-all}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #1e293b;font-size:13px}
+.kv b{color:#FFD700}
+.clickbox{border:2px dashed #FFD700;border-radius:12px;padding:12px;background:#1c1205}
+.hidden{display:none}
+</style></head>
+<body>
+<div class="top">
+  <div class="logo">CAPE OREO <span>◆ Visual Editor</span></div>
+  <div id="backendPill" class="pill">Backend: checking…</div>
+  <div id="livePill" class="pill">Live figures: —</div>
+  <div style="flex:1"></div>
+  <button class="btn-dark" onclick="wakeBackend()">Wake Backend</button>
+  <button class="btn-dark" onclick="openSite()">Open Live Site ↗</button>
+  <button class="btn-gold" onclick="publishAll()">★ Publish All Changes</button>
+</div>
+
+<div class="wrap">
+<div class="side">
+  <div class="card">
+    <h3>1. Connect</h3>
+    <label>Backend URL</label><input id="backendUrl" value="https://cape-oreo-backend-3.onrender.com">
+    <label>Frontend URL (preview)</label><input id="frontendUrl" value="./">
+    <label>Owner Passcode</label><input id="passcode" type="password" placeholder="Your editor passcode — never shown to visitors">
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn-green" style="flex:1" onclick="unlock()">Unlock Editor</button><button class="btn-dark" onclick="loadAll()">Reload</button></div>
+    <p class="muted" id="unlockMsg">Locked. Enter passcode to edit. Preview works without unlocking.</p>
+    <p class="muted">This editor is <b style="color:#fff">only for you</b>. Upload it as <b style="color:#fff">editor.html</b> to Cloudflare, but do NOT link it from the homepage. Open it directly: <code>/editor.html</code></p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-tab="live" class="active" onclick="showTab('live')">Live Figures</button>
+    <button data-tab="visual" onclick="showTab('visual')">Visual Text</button>
+    <button data-tab="plans" onclick="showTab('plans')">Plans</button>
+    <button data-tab="payouts" onclick="showTab('payouts')">Payouts</button>
+    <button data-tab="wallets" onclick="showTab('wallets')">Wallets</button>
+    <button data-tab="clients" onclick="showTab('clients')">Clients</button>
+    <button data-tab="click" onclick="showTab('click')">Click-to-Edit</button>
+  </div>
+
+  <!-- LIVE -->
+  <div id="tab-live">
+    <div class="card"><h3>Live market-data diagnostics</h3><p class="muted">These checks validate both HTTP responses and usable market fields. Global market and coin rankings use CoinGecko; Binance BTC uses its public market-data host; Fear &amp; Greed uses Alternative.me. Missing or stale quotes are reported honestly and are never replaced with invented prices. If CoinGecko returns HTTP 401, 403 or 429, add a Demo API key as <b>COINGECKO_DEMO_API_KEY</b> in Render Environment Variables.</p>
+    <button class="btn-gold" onclick="testLive()">Test Live Figures Now</button>
+    <button class="btn-dark" onclick="wakeAndRetest()">Wake + Retest</button>
+    <div id="liveTests" style="margin-top:12px"></div>
+    <div class="kv"><span>Last live update</span><b id="lastLive">—</b></div>
+    <div class="kv"><span>Live source</span><b id="liveSource">—</b></div>
+    </div>
+  </div>
+
+  <!-- VISUAL -->
+  <div id="tab-visual" class="hidden">
+    <div class="card"><h3>Hero &amp; Headline</h3>
+      <label>Hero Title</label><input id="f-heroTitle" placeholder="Your Money Should Work Harder Than You">
+      <label>Announcement bar</label><input id="f-announcement" placeholder="THE #1 LUXURY WAY TO GROW MONEY IN 2026 • EST. 2021 • USA">
+      <label>Hero Subtitle / Tagline</label><textarea id="f-heroSub" rows="3"></textarea>
+      <label>Hero Button 1 Text</label><input id="f-heroBtn1">
+      <label>Hero Button 2 Text</label><input id="f-heroBtn2">
+    </div>
+    <div class="card"><h3>Trust / Stats</h3><label>Hero Stats (one per line: Value | Label)</label><textarea id="f-heroStats" rows="3" placeholder="24/7 | Support&#10;100% | Transparency&#10;$500 | Minimum deposit"></textarea>
+    <label>Support Email</label><input id="f-supportEmail"></div>
+    <div class="card"><h3>FAQ (first 3 shown here, full list in Advanced)</h3><div id="faqMini"></div><button class="btn-dark" onclick="addFaq()">+ Add FAQ</button></div>
+  </div>
+
+  <!-- PLANS -->
+  <div id="tab-plans" class="hidden"><div class="card"><h3>Investment Plans</h3><p class="muted">These edit backend plan records. The homepage account-tier reference cards are separate static content and are not changed here. Deposits and withdrawals are disabled. Min / Max in $, Return is descriptive only; do not enter guaranteed or fixed-return claims.</p><div id="plansList"></div><button class="btn-dark" onclick="addPlan()">+ Add Plan</button></div></div>
+
+  <!-- PAYOUTS -->
+  <div id="tab-payouts" class="hidden"><div class="card"><h3>Payout Cards</h3><p class="muted">Only Amount + Hash link are shown on the site, per your rule. Status is for you.</p><div id="payoutsList"></div><button class="btn-dark" onclick="addPayout()">+ Add Payout</button></div></div>
+
+  <!-- WALLETS -->
+  <div id="tab-wallets" class="hidden"><div class="card"><h3>Deposit Wallets</h3><p class="muted">Addresses shown on Deposit screen. Double-check every address before publishing.</p><div id="walletsList"></div><button class="btn-dark" onclick="addWallet()">+ Add Wallet</button></div></div>
+
+  <!-- CLIENTS -->
+  <div id="tab-clients" class="hidden"><div class="card"><h3>Clients</h3><input id="clientSearch" placeholder="Search by email or name…" oninput="renderClients()"><div id="clientsList" style="margin-top:10px"></div><button class="btn-dark" onclick="loadClients()">Refresh Clients</button></div></div>
+
+  <!-- CLICK -->
+  <div id="tab-click" class="hidden"><div class="card"><h3>Click-to-Edit</h3><p class="muted">How it works: in the preview on the right, click any text. Its text lands in the box below. Edit it, tap “Apply to Editor”, then Publish. It maps to the closest editor field automatically.</p><div class="clickbox"><label>Clicked text in preview</label><textarea id="clickedText" rows="3" placeholder="Click text in the preview → it appears here"></textarea><label>Your new text</label><textarea id="newText" rows="3"></textarea><button class="btn-gold" style="margin-top:10px;width:100%" onclick="applyClicked()">Apply to Editor →</button><p class="muted" id="clickMap">No click yet.</p></div><p class="muted">Tip: If clicking in preview does nothing, your browser blocked cross-origin access. That is normal when editor.html is opened from a different domain than the site. The fields in Visual Text / Plans / Payouts still work — they are the same data.</p></div></div>
+
+  <div class="card"><h3>Advanced — Raw Settings (JSON)</h3><p class="muted">Everything the site reads. Edit carefully. Publish saves it all.</p><textarea id="rawJson" rows="10" style="font-family:monospace;font-size:12px"></textarea><button class="btn-dark" onclick="applyRaw()">Apply Raw JSON to Form</button></div>
+</div>
+
+<div class="preview">
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><b>Live Preview</b><span class="pill" id="previewPill">Preview = live site</span><button class="btn-dark" onclick="reloadPreview()">Reload Preview</button><button class="btn-dark" onclick="enableClickEdit()">Enable Click-to-Edit in Preview</button></div>
+  <iframe id="previewFrame" src="./"></iframe>
+  <p class="muted">After Publish, tap Reload Preview. Visitors see changes instantly — no Cloudflare redeploy needed, because the site reads from Render.</p>
+</div>
+</div>
+
+<script>
+var S={site:{},texts:{},faqItems:[],editorPlans:[],editorPayouts:[],depositWallets:[]};
+var unlocked=false, ownerToken="";
+function backend(){return document.getElementById("backendUrl").value.trim().replace(/\/$/,"");}
+function frontend(){return document.getElementById("frontendUrl").value.trim()||window.location.origin+"/";}
+async function sha(s){var b=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function api(path, opts){var r=await fetch(backend()+path,{...(opts||{}),headers:{"Content-Type":"application/json",...(ownerToken?{"X-Owner-Token":ownerToken}:{}),...((opts&&opts.headers)||{})}});var t=await r.text();if(r.status===401&&ownerToken){ownerToken="";unlocked=false;var msg=document.getElementById("unlockMsg");if(msg)msg.textContent="Owner session expired. Unlock again to continue.";}try{var j=JSON.parse(t);if(!r.ok&&j.ok!==true)j.ok=false;return j}catch(e){return {ok:false,error:t.slice(0,300)||("HTTP "+r.status)}}}
+function showTab(name){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));["live","visual","plans","payouts","wallets","clients","click"].forEach(n=>document.getElementById("tab-"+n).classList.toggle("hidden",n!==name));}
+async function wakeBackend(){document.getElementById("backendPill").textContent="Backend: waking… (up to 60s)";document.getElementById("backendPill").className="pill warn";for(let i=0;i<12;i++){try{let j=await api("/api/health");if(j.ok){document.getElementById("backendPill").textContent="Backend: ONLINE ✓";document.getElementById("backendPill").className="pill ok";return true}}catch(e){}await new Promise(r=>setTimeout(r,5000));}document.getElementById("backendPill").textContent="Backend: still sleeping / unreachable";document.getElementById("backendPill").className="pill bad";return false;}
+async function unlock(){var p=document.getElementById("passcode").value;if(!p){alert("Enter passcode");return}var ownerHash=await sha(p);var j=await api("/api/owner/verify",{method:"POST",body:JSON.stringify({ownerHash})});if(j.ok&&j.ownerToken){ownerToken=j.ownerToken;unlocked=true;document.getElementById("unlockMsg").textContent="Unlocked ✓ — you can now publish.";document.getElementById("unlockMsg").style.color="#86efac";await loadAll();}else{unlocked=false;alert("Incorrect passcode");}}
+async function loadAll(){
+  try{
+    var j=await api("/api/editor/current");
+    if(!j||j.ok!==true)throw Error(j&&(j.error||j.message)||"Owner editor snapshot could not be loaded.");
+    var snap=j.snapshot||j.settings||j;
+    S.site=snap.site||{};
+    S.texts=snap.texts||{};
+    S.faqItems=Array.isArray(snap.faqItems)?snap.faqItems:[];
+    S.editorPlans=Array.isArray(snap.editorPlans)?snap.editorPlans:[];
+    S.editorPayouts=Array.isArray(snap.editorPayouts)?snap.editorPayouts:[];
+    S.depositWallets=Array.isArray(snap.depositWallets)?snap.depositWallets:(Array.isArray(snap.wallets)?snap.wallets:[]);
+    if(!S.editorPlans.length){
+      var plansResult=await api("/api/plans");
+      if(plansResult&&plansResult.ok===true&&Array.isArray(plansResult.plans))S.editorPlans=plansResult.plans.map(function(p){return typeof p==="string"?{name:p}:p;});
+    }
+    // Always merge the canonical payout inventory. Snapshot-only entries are drafts;
+    // collection entries include historical receipts already stored by the backend.
+    var payoutResult=await api("/api/payouts/all");
+    if(payoutResult&&payoutResult.ok===true&&Array.isArray(payoutResult.payouts)){
+      var seen={};
+      S.editorPayouts.concat(payoutResult.payouts).forEach(function(p){
+        var key=String(p.tx_hash||p.hash||p.url||p.receipt_number||"").trim().toLowerCase();
+        if(!key)key="draft:"+String(p.amount||"")+":"+String(p.status||"");
+        if(!seen[key]){seen[key]=true;}
+      });
+      var merged=[],added={};
+      S.editorPayouts.concat(payoutResult.payouts).forEach(function(p){
+        var key=String(p.tx_hash||p.hash||p.url||p.receipt_number||"").trim().toLowerCase();
+        if(!key)key="draft:"+String(p.amount||"")+":"+String(p.status||"");
+        if(!added[key]){added[key]=true;merged.push(p);}
+      });
+      S.editorPayouts=merged;
+    }
+    if(!S.depositWallets.length){
+      var walletsResult=await api("/api/wallets");
+      if(walletsResult&&walletsResult.ok===true&&Array.isArray(walletsResult.wallets))S.depositWallets=walletsResult.wallets;
+    }
+    fillForms();
+    document.getElementById("rawJson").value=JSON.stringify(S,null,2);
+    loadClients();
+    testLive();
+  }catch(e){
+    alert("Could not load editor data: "+(e.message||String(e))+". Your saved data has not been changed.");
+  }
+}
+function fillForms(){
+  document.getElementById("f-heroTitle").value=S.texts.homeHeroTitle||S.texts.heroTitle||S.site.heroTitle||"";
+  document.getElementById("f-announcement").value=S.texts.homeHeroBadge||S.texts.announcement||S.site.announcement||"";
+  document.getElementById("f-heroSub").value=S.texts.homeHeroSubtitle||S.texts.heroSubtitle||S.texts.heroSub||S.site.heroSubtitle||"";
+  document.getElementById("f-heroBtn1").value=S.texts.homeHeroButton1||S.texts.heroButton1||S.site.heroButton1||"";
+  document.getElementById("f-heroBtn2").value=S.texts.homeHeroButton2||S.texts.heroButton2||S.site.heroButton2||"";
+  var stats=S.site.heroStats||[];if(!stats.length){for(var n=1;n<=3;n++)stats.push({value:S.texts["homeHeroStat"+n+"Value"]||"",label:S.texts["homeHeroStat"+n+"Label"]||""});}document.getElementById("f-heroStats").value=stats.map(x=> (x.value||"")+" | "+(x.label||"")).join("\n");
+  document.getElementById("f-supportEmail").value=S.site.supportEmail||"";
+  renderFaq();renderPlans();renderPayouts();renderWallets();
+}
+function collect(){ // form -> S
+  var title=document.getElementById("f-heroTitle").value, badge=document.getElementById("f-announcement").value, subtitle=document.getElementById("f-heroSub").value, button1=document.getElementById("f-heroBtn1").value, button2=document.getElementById("f-heroBtn2").value;
+  S.texts.homeHeroTitle=title;S.texts.homeHeroBadge=badge;S.texts.homeHeroSubtitle=subtitle;S.texts.homeHeroButton1=button1;S.texts.homeHeroButton2=button2;
+  S.site.heroTitle=title;S.site.announcement=badge;S.site.heroSubtitle=subtitle;S.site.heroButton1=button1;S.site.heroButton2=button2;
+  S.site.heroStats=document.getElementById("f-heroStats").value.split("\n").filter(Boolean).map(l=>{var p=l.split("|");return {value:(p[0]||"").trim(),label:(p[1]||"").trim()}});
+  S.site.heroStats.forEach(function(x,i){if(i<3){S.texts["homeHeroStat"+(i+1)+"Value"]=x.value;S.texts["homeHeroStat"+(i+1)+"Label"]=x.label;}});
+  S.site.supportEmail=document.getElementById("f-supportEmail").value;
+  // plans/payouts/wallets/faq already synced via render functions on input
+  return S;
+}
+function renderFaq(){var el=document.getElementById("faqMini");el.innerHTML=S.faqItems.map((f,i)=>'<div class="item"><label>Q</label><input data-faq-q="'+i+'" value="'+esc(f.q||"")+'" oninput="S.faqItems['+i+'].q=this.value"><label>A</label><textarea data-faq-a="'+i+'" rows="2" oninput="S.faqItems['+i+'].a=this.value">'+esc(f.a||"")+'</textarea><button class="del" onclick="S.faqItems.splice('+i+',1);renderFaq()">✕</button></div>').join("")||"<p class='muted'>No FAQs yet.</p>"}
+function addFaq(){S.faqItems.push({q:"",a:""});renderFaq()}
+function renderPlans(){var el=document.getElementById("plansList");el.innerHTML=S.editorPlans.map((p,i)=>'<div class="item"><button class="del" onclick="S.editorPlans.splice('+i+',1);renderPlans()">✕</button><label>Plan Name</label><input value="'+esc(p.name||"")+'" oninput="S.editorPlans['+i+'].name=this.value"><div class="row"><div><label>Min $</label><input type="number" value="'+(p.min??p.min_deposit??"")+'" oninput="S.editorPlans['+i+'].min=Number(this.value);S.editorPlans['+i+'].min_deposit=Number(this.value)"></div><div><label>Max $ (optional)</label><input type="number" value="'+(p.max??"")+'" oninput="S.editorPlans['+i+'].max=Number(this.value)"></div></div><div class="row"><div><label>Duration</label><input value="'+esc(p.duration||"")+'" oninput="S.editorPlans['+i+'].duration=this.value"></div><div><label>Published return terms (optional)</label><input value="'+esc(p.roi||p.target_return||"")+'" oninput="S.editorPlans['+i+'].roi=this.value;S.editorPlans['+i+'].target_return=this.value"></div></div><label>Description</label><textarea rows="2" oninput="S.editorPlans['+i+'].description=this.value">'+esc(p.description||"")+'</textarea></div>').join("")}
+function addPlan(){S.editorPlans.push({name:"New Plan",min:500,max:5000,duration:"12 months",roi:"No fixed return promised",description:""});renderPlans()}
+function renderPayouts(){var el=document.getElementById("payoutsList");el.innerHTML=S.editorPayouts.map((p,i)=>{var oldHash=String(p.hash||"");var hashValue=p.tx_hash||p.transaction_hash||(/^(?:0x)?[a-fA-F0-9]{20,}$/.test(oldHash)?oldHash:"");var urlValue=p.url||p.receipt_url||p.explorer_url||(/^https:\/\//i.test(oldHash)?oldHash:"");return '<div class="item"><button class="del" onclick="S.editorPayouts.splice('+i+',1);renderPayouts()">✕</button><label>Amount (e.g. 12500)</label><input value="'+esc(String(p.amount||""))+'" oninput="S.editorPayouts['+i+'].amount=this.value"><label>Transaction hash</label><input value="'+esc(hashValue)+'" placeholder="Paste the full transaction hash" oninput="S.editorPayouts['+i+'].tx_hash=this.value;S.editorPayouts['+i+'].hash=this.value"><label>Explorer / receipt URL (HTTPS required)</label><input value="'+esc(urlValue)+'" placeholder="Paste the public explorer or receipt link" oninput="S.editorPayouts['+i+'].url=this.value"><label>Internal status</label><input value="'+esc(p.status||"Historical receipt — not owner verified")+'" oninput="S.editorPayouts['+i+'].status=this.value"><label>Classification</label><div class="muted">Historical receipt — not owner verified. This editor will not upgrade it to an owner-verified payout.</div></div>'}).join("")||"<p class='muted'>No payout receipts yet.</p>"}
+function addPayout(){S.editorPayouts.push({amount:"",status:"Historical receipt — not owner verified",url:"",tx_hash:"",hash:"",record_type:"historical_receipt",published:true,verified_by_owner:false});renderPayouts()}
+function renderWallets(){var el=document.getElementById("walletsList");el.innerHTML=S.depositWallets.map((w,i)=>'<div class="item"><button class="del" onclick="S.depositWallets.splice('+i+',1);renderWallets()">✕</button><div class="row"><div><label>Symbol</label><input value="'+esc(w.symbol||"")+'" oninput="S.depositWallets['+i+'].symbol=this.value"></div><div><label>Name</label><input value="'+esc(w.name||"")+'" oninput="S.depositWallets['+i+'].name=this.value"></div></div><label>Address</label><input value="'+esc(w.address||"")+'" oninput="S.depositWallets['+i+'].address=this.value"><label>Network</label><input value="'+esc(w.network||"")+'" oninput="S.depositWallets['+i+'].network=this.value"></div>').join("")||"<p class='muted'>No wallets yet.</p>"}
+function addWallet(){S.depositWallets.push({symbol:"USDT",name:"Tether",address:"",network:"TRC20",enabled:true});renderWallets()}
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
+function applyRaw(){try{var v=JSON.parse(document.getElementById("rawJson").value);S=v;fillForms();alert("Raw JSON applied to form. Publish to save.")}catch(e){alert("Invalid JSON: "+e.message)}}
+async function publishAll(){
+  if(!unlocked){alert("Unlock with passcode first.");return;}
+  collect();
+  var addedReceipts=0,addedVerified=0,alreadyRecorded=0,skipped=0,issues=[];
+  try{
+    var settingsResult=await api("/api/editor/publish",{method:"POST",body:JSON.stringify({ownerToken:ownerToken,settings:S})});
+    if(!settingsResult||settingsResult.ok!==true)throw Error(settingsResult&&(settingsResult.error||settingsResult.message)||"Website settings could not be saved.");
+
+    var plans=(S.editorPlans||[]).map(function(p){
+      return {name:String(p.name||"").trim(),min_deposit:Number(p.min??p.min_deposit??0),target_return:String(p.roi??p.target_return??"No fixed return promised"),duration:String(p.duration||"")};
+    }).filter(function(p){return p.name&&Number.isFinite(p.min_deposit)&&p.min_deposit>0;});
+    if(!plans.length)throw Error("No valid investment plans were found. Plans were not overwritten.");
+    var planSave=await api("/api/plans",{method:"POST",body:JSON.stringify({plans:plans,ownerToken:ownerToken})});
+    if(!planSave||planSave.ok!==true)throw Error(planSave&&(planSave.error||planSave.message)||"Investment plans could not be saved.");
+
+    var walletSave=await api("/api/wallets",{method:"POST",body:JSON.stringify({wallets:S.depositWallets||[],ownerToken:ownerToken})});
+    if(!walletSave||walletSave.ok!==true)throw Error(walletSave&&(walletSave.error||walletSave.message)||"Wallets could not be saved.");
+
+    var extractHash=function(p){
+      var candidates=[p.tx_hash,p.transaction_hash,p.hash,p.url,p.receipt_url,p.explorer_url];
+      for(var c=0;c<candidates.length;c++){
+        var v=String(candidates[c]||"").trim();
+        if(!v)continue;
+        var m=v.match(/(?:transaction|tx|txid|transaction_id)[=/]([a-fA-F0-9]{20,})/i)||v.match(/[?&](?:txid|hash)=([a-fA-F0-9]{20,})/i)||v.match(/\/([a-fA-F0-9]{32,})(?:[/?#]|$)/i);
+        if(m)return m[1];
+        if(/^(?:0x)?[a-fA-F0-9]{20,}$/.test(v))return v.replace(/^0x/i,"");
+      }
+      return "";
+    };
+    for(var i=0;i<(S.editorPayouts||[]).length;i++){
+      var p=S.editorPayouts[i]||{};
+      var rawUrl=String(p.url||p.receipt_url||p.explorer_url||(/^https:\/\//i.test(String(p.hash||""))?p.hash:"")).trim();
+      var hash=extractHash(p);
+      var amount=Number(String(p.amount??"").replace(/[$,\s]/g,""));
+      if(!hash||hash.length<20||!Number.isFinite(amount)||amount<=0||!/^https:\/\//i.test(rawUrl)){
+        skipped++;
+        issues.push("Receipt "+(i+1)+": needs a positive amount, full transaction hash and HTTPS explorer/receipt URL.");
+        continue;
+      }
+      var isExplicitlyVerified=p.record_type==="verified_payout"&&p.verified_by_owner===true&&String(p.verification_note||"").trim().length>=12;
+      var record={
+        ownerToken:ownerToken,amount:amount,currency:String(p.currency||p.asset||"USDT").toUpperCase(),
+        tx_hash:hash,url:rawUrl,published:true,
+        record_type:isExplicitlyVerified?"verified_payout":"historical_receipt",
+        verified_by_owner:isExplicitlyVerified
+      };
+      var receiptNo=p.receipt_number??p.receiptNumber;
+      if(receiptNo!==undefined&&receiptNo!==null&&String(receiptNo)!=="")record.receipt_number=receiptNo;
+      if(isExplicitlyVerified)record.verification_note=String(p.verification_note).trim();
+      var savePayout=await api("/api/payouts",{method:"POST",body:JSON.stringify(record)});
+      if(savePayout&&savePayout.ok===true){
+        if(isExplicitlyVerified)addedVerified++;else addedReceipts++;
+      }else if(savePayout&&/already recorded/i.test(String(savePayout.error||""))){
+        alreadyRecorded++;
+      }else{
+        skipped++;
+        issues.push("Record "+(i+1)+": "+String(savePayout&&(savePayout.error||savePayout.message)||"could not be saved"));
+      }
+    }
+
+    var check=await api("/api/site/settings");
+    if(!check||check.ok!==true||!check.snapshot||!check.snapshot.texts)throw Error("Save requests returned successfully, but public website settings could not be read back.");
+    var liveTexts=check.snapshot.texts;
+    var expectedTitle=S.texts.homeHeroTitle??"",expectedSubtitle=S.texts.homeHeroSubtitle??"",expectedBadge=S.texts.homeHeroBadge??"";
+    if(liveTexts.homeHeroTitle!==expectedTitle||liveTexts.homeHeroSubtitle!==expectedSubtitle||liveTexts.homeHeroBadge!==expectedBadge)throw Error("Public website read-back did not match the submitted hero text. No success confirmation issued.");
+    var publicReceipts=Array.isArray(check.snapshot.editorPayouts)?check.snapshot.editorPayouts:[];
+    var publicReceiptUrls={};
+    publicReceipts.forEach(function(p){var u=String(p.url||p.receipt_url||"").trim();if(u)publicReceiptUrls[u]=true;});
+    var missingPublicReceipts=[];
+    (S.editorPayouts||[]).forEach(function(p,i){
+      var isVerified=p&&p.record_type==="verified_payout"&&p.verified_by_owner===true&&String(p.verification_note||"").trim().length>=12;
+      if(isVerified)return;
+      var u=String(p&&(p.url||p.receipt_url||p.explorer_url||(/^https:\/\//i.test(String(p.hash||""))?p.hash:""))||"").trim();
+      var h=extractHash(p||{});
+      if(h&&/^https:\/\//i.test(u)&&!publicReceiptUrls[u])missingPublicReceipts.push(i+1);
+    });
+    if(missingPublicReceipts.length)throw Error("Historical receipts are in the owner inventory but not yet visible in the public website read-back: records "+missingPublicReceipts.join(", ")+".");
+
+    var planCheck=await api("/api/plans");
+    if(!planCheck||planCheck.ok!==true||!Array.isArray(planCheck.plans)||planCheck.plans.length!==plans.length)throw Error("Plan save could not be verified by reading the active plans back.");
+    var walletCheck=await api("/api/wallets");
+    if(!walletCheck||walletCheck.ok!==true||!Array.isArray(walletCheck.wallets)||walletCheck.wallets.length!==(S.depositWallets||[]).length)throw Error("Wallet save could not be verified by reading the wallet list back.");
+
+    var payoutCheck=await api("/api/payouts/all");
+    if(!payoutCheck||payoutCheck.ok!==true||!Array.isArray(payoutCheck.payouts))throw Error("Payout records were submitted, but the owner payout inventory could not be read back.");
+    var savedHashes={};
+    payoutCheck.payouts.forEach(function(p){var h=String(p.tx_hash||p.hash||"").toLowerCase();if(h)savedHashes[h]=p;});
+    var missing=[];
+    (S.editorPayouts||[]).forEach(function(p,i){var h=extractHash(p);if(h&&!savedHashes[h.toLowerCase()])missing.push(i+1);});
+    if(missing.length)issues.push("Payout records not confirmed in storage: "+missing.join(", "));
+
+    document.getElementById("rawJson").value=JSON.stringify(S,null,2);
+    var msg="Publish verified. Website settings, "+plans.length+" plans and "+(S.depositWallets||[]).length+" wallets were read back successfully. Historical payout receipts added (not verified): "+addedReceipts+". New owner-verified payouts: "+addedVerified+". Already recorded: "+alreadyRecorded+". Skipped: "+skipped+".";
+    if(issues.length)msg+="\nDetails: "+issues.join(" | ");
+    alert(msg+"\nReloading the live preview.");
+    reloadPreview();
+  }catch(e){
+    alert("Publish not fully verified: "+(e.message||String(e))+". Some sections may have saved, but do not assume all changes are live. Reload the editor and check each section before retrying.");
+  }
+}
+async function loadClients(){var el=document.getElementById("clientsList");el.innerHTML="Loading…";var j=await api("/api/admin/users");if(!j||j.ok!==true){el.innerHTML="<p class=\"muted\">Could not load users. Unlock the editor and check the backend connection.</p>";return;}var recs=(j.users||[]).map(function(u){return {value:u};});window._clients=recs;renderClients();}
+function renderClients(){var el=document.getElementById("clientsList");var recs=window._clients||[];var q=(document.getElementById("clientSearch").value||"").toLowerCase();var filt=recs.filter(r=>{var v=r.value||r;return JSON.stringify(v).toLowerCase().includes(q)});el.innerHTML="<p class='muted'>"+filt.length+" clients (showing filtered)</p>"+filt.slice(0,50).map(r=>{var v=r.value||r;return '<div class="item"><b>'+esc(v.name||v.fullName||"—")+'</b><br><small>'+esc(v.email||"")+'</small><br><small>Status: '+(v.status||"Pending")+' · Balance: $'+esc((v.dashboardLive&&v.dashboardLive.balance)??v.balance??v.totalBalance??"0.00")+'</small><div style="display:flex;gap:6px;margin-top:8px"><button class="btn-green" onclick="setStatus(\''+esc(v.email||"")+'\',\'Success\')">Approve</button><button class="btn-dark" onclick="setStatus(\''+esc(v.email||"")+'\',\'Pending\')">Pending</button></div></div>'}).join("")}
+async function setStatus(email,status){if(!unlocked){alert("Unlock first");return}var j=await api("/api/registration/status",{method:"POST",body:JSON.stringify({email,status,ownerToken})});alert(j.message||j.error||"Done");loadClients();}
+async function wakeAndRetest(){
+  var ready=await wakeBackend();
+  if(ready) await testLive();
+}
+function marketError(j){
+  if(!j||typeof j!=="object") return "";
+  var pieces=[];
+  if(j.upstream_status) pieces.push("upstream HTTP "+j.upstream_status);
+  if(j.upstream_detail) pieces.push(String(j.upstream_detail).slice(0,180));
+  if(j.error) pieces.push(String(j.error).slice(0,180));
+  return pieces.join(" · ");
+}
+function unwrapMarketPayload(j){
+  var d=j;
+  for(var i=0;i<4;i++){
+    if(d&&typeof d==="object"&&!Array.isArray(d)&&d.data!==undefined&&d.data!==null){
+      if(d.data.total_market_cap || Array.isArray(d.data)) return d.data;
+      d=d.data;
+    }else break;
+  }
+  return d;
+}
+function marketResponseIsStale(j){
+  var d=j;
+  for(var i=0;i<5&&d&&typeof d==="object";i++){
+    if(d.stale===true)return true;
+    if(d.data&&typeof d.data==="object"){d=d.data;continue;}
+    break;
+  }
+  return false;
+}
+async function testLive(){
+  var tests=[
+    {name:"Backend Health",path:"/api/health",check:j=>j&&j.ok===true?{ok:true,val:"API healthy · "+(j.database||"backend")+" connected"}:{ok:false,val:j.error||j.message||"Health response not valid"}},
+    {name:"Global Market",path:"/api/market/coingecko/global",check:j=>{
+      var d=unwrapMarketPayload(j);
+      var cap=d&&d.total_market_cap?d.total_market_cap.usd:null;
+      var value=cap===null||cap===undefined||cap===""?NaN:Number(cap);
+      return Number.isFinite(value)&&value>0
+        ?{ok:true,val:"Market cap $"+(value/1e12).toFixed(2)+"T"+(d.market_cap_change_percentage_24h_usd!=null?" · 24h "+Number(d.market_cap_change_percentage_24h_usd).toFixed(2)+"%":"")}
+        :{ok:false,val:"No usable global market-cap value"+(marketError(j)?" · "+marketError(j):"")};
+    }},
+    {name:"Top Coins",path:"/api/market/coingecko/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=3&page=1",check:j=>{
+      var d=unwrapMarketPayload(j);
+      var a=Array.isArray(d)?d:[];
+      var usable=a.filter(x=>x&&x.current_price!==null&&x.current_price!==undefined&&Number(x.current_price)>0);
+      var first=usable[0];
+      if(first) return {ok:true,val:first.name+" · $"+Number(first.current_price).toLocaleString()+" · "+usable.length+" priced coins"};
+      var err=marketError(j);
+      if(j&&(j.upstream_status===401||j.upstream_status===403||j.upstream_status===429))
+        err=(err?err+" · ":"")+"Configure COINGECKO_DEMO_API_KEY in Render";
+      return {ok:false,val:"No usable coin prices returned"+(err?" · "+err:"")};
+    }},
+    {name:"Fear & Greed",path:"/api/market/fng/",check:j=>{
+      var d=unwrapMarketPayload(j);var v=d&&Array.isArray(d.data)?d.data[0]:(d&&d[0]?d[0]:null);
+      return v&&v.value!==null&&v.value!==undefined
+        ?{ok:true,val:v.value+" — "+(v.value_classification||"classification unavailable")}
+        :{ok:false,val:"No Fear & Greed reading"+(marketError(j)?" · "+marketError(j):"")};
+    }},
+    {name:"Binance BTC",path:"/api/market/binance/ticker/24hr?symbol=BTCUSDT",check:j=>{
+      var p=j&&(j.lastPrice!==undefined?j.lastPrice:(j.last_price!==undefined?j.last_price:j.price));
+      var value=p===null||p===undefined||p===""?NaN:Number(p);
+      return Number.isFinite(value)&&value>0
+        ?{ok:true,val:"BTC $"+value.toLocaleString()+(j.priceChangePercent!==undefined?" · 24h "+Number(j.priceChangePercent).toFixed(2)+"%":"")}
+        :{ok:false,val:"No Binance BTC ticker price"+(marketError(j)?" · "+marketError(j):"")};
+    }},
+    {name:"Plans (editor)",path:"/api/plans",check:j=>j&&Array.isArray(j.plans)&&j.plans.length?{ok:true,val:j.plans.length+" active plans"}:{ok:false,val:"No plans returned"+(j&&j.error?" · "+j.error:"")}}
+  ];
+  var box=document.getElementById("liveTests");
+  box.innerHTML="Testing endpoint availability and validating actual market values…";
+  var results=[];
+  for(var t of tests){
+    var ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),25000);
+    try{
+      var response=await fetch(backend()+t.path,{signal:ctl.signal,cache:"no-store",headers:{"Accept":"application/json"}});
+      var raw=await response.text(),j;
+      try{j=JSON.parse(raw)}catch(e){j={error:"Non-JSON response: "+raw.slice(0,120)}}
+      var checked=t.check(j);
+      var isMarketTest=/^(Global Market|Top Coins|Fear & Greed|Binance BTC)$/.test(t.name);
+      if(isMarketTest&&marketResponseIsStale(j))checked={ok:false,val:"Stale cached response — the live market source did not return fresh data"+(j&&j.note?" · "+String(j.note).slice(0,160):"")};
+      results.push({name:t.name,ok:response.ok&&checked.ok,val:"HTTP "+response.status+" · "+checked.val});
+    }catch(e){
+      results.push({name:t.name,ok:false,val:e.name==="AbortError"?"Timed out after 25 seconds":(e.message||"Network request failed")});
+    }finally{
+      clearTimeout(timer);
+    }
+  }
+  box.innerHTML=results.map(r=>'<div class="test"><div><b>'+r.name+'</b><small>'+esc(r.val)+'</small></div><span class="pill '+(r.ok?"ok":"bad")+'">'+(r.ok?"OK":"FAIL")+'</span></div>').join("");
+  var okCount=results.filter(r=>r.ok).length;
+  document.getElementById("livePill").textContent="Live figures: "+okCount+"/"+results.length+" OK";
+  document.getElementById("livePill").className="pill "+(okCount===results.length?"ok":okCount>=4?"warn":"bad");
+  document.getElementById("lastLive").textContent=new Date().toLocaleTimeString();
+  document.getElementById("liveSource").textContent="Render proxy · payload validated · Binance market-data host";
+}
+function openSite(){window.open(frontend(),"_blank")}
+function reloadPreview(){document.getElementById("previewFrame").src=frontend()+"?t="+Date.now()}
+window.addEventListener("message",function(ev){var f=document.getElementById("previewFrame");try{var origin=new URL(frontend(),window.location.href).origin;if(ev.origin!==origin||ev.source!==f.contentWindow||!ev.data||ev.data.type!=="CAPE_OREO_TEXT_CLICK")return;var txt=String(ev.data.text||"").trim().slice(0,300);if(!txt)return;document.getElementById("clickedText").value=txt;document.getElementById("newText").value=txt;showTab("click");document.getElementById("clickMap").textContent="Clicked: “"+txt.slice(0,80)+"” — edit below and Apply.";}catch(e){} });
+function enableClickEdit(){var f=document.getElementById("previewFrame");try{var origin=new URL(frontend(),window.location.href).origin;f.contentWindow.postMessage({type:"CAPE_OREO_ENABLE_CLICK_EDIT"},origin);showTab("click");document.getElementById("clickMap").textContent="Click-to-Edit enabled. Click a text item in the preview.";}catch(e){alert("Could not enable Click-to-Edit. Check the preview URL.")}}
+function applyClicked(){var old=document.getElementById("clickedText").value;var nw=document.getElementById("newText").value;if(!nw){alert("Enter new text");return}
+  // Heuristic mapping
+  var map="No direct field matched — saved as Custom Text (site will need a code mapping for this exact string).";
+  if(old.includes("Your Money")||old.includes("Work Harder")||old.includes("Explore the markets")){S.texts.homeHeroTitle=nw;S.site.heroTitle=nw;map="Mapped → Home Hero Title";}
+  else if(old.includes("LUXURY")||old.includes("EST.")||old.includes("GOLD + DIGITAL ASSETS")){S.texts.homeHeroBadge=nw;S.site.announcement=nw;map="Mapped → Home Hero Badge";}
+  else if(old.includes("Choose Your Level")||old.includes("Choose your")||old.includes("Start where you are")){S.texts.homePlansTitle=nw;map="Mapped → Home Plans Title";}
+  else if((S.texts.homeHeroSubtitle||S.texts.heroSubtitle)&&old===(S.texts.homeHeroSubtitle||S.texts.heroSubtitle)){S.texts.homeHeroSubtitle=nw;map="Mapped → Home Hero Subtitle";}
+  document.getElementById("clickMap").textContent=map+" — Now tap Publish All Changes.";fillForms();}
+window.addEventListener("load",function(){document.getElementById("previewFrame").src=frontend();wakeBackend();});
+</script></body></html>

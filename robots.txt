@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /editor.html
+Disallow: /owner.html
+Disallow: /owner.js
+Sitemap: https://1investor.capeoreoinvestments.workers.dev/sitemap.xml

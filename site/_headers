@@ -1,0 +1,72 @@
+# Cape Oreo — Cloudflare _headers
+# What this file does: tells Cloudflare what HTTP headers to send for each path.
+# Without it: no security headers, HTML gets cached stale after deploys, editor/owner pages could be indexed, sw.js could be cached stale.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Strict-Transport-Security: max-age=31536000
+  X-Permitted-Cross-Domain-Policies: none
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://cape-oreo-backend-3.onrender.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https://cape-oreo-backend-3.onrender.com; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://cape-oreo-backend-3.onrender.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https://cape-oreo-backend-3.onrender.com; frame-ancestors 'none'
+
+/
+  Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://cape-oreo-backend-3.onrender.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https://cape-oreo-backend-3.onrender.com; frame-ancestors 'none'
+
+/editor.html
+  ! Content-Security-Policy
+  ! Cache-Control
+  ! X-Frame-Options
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https:; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https://cape-oreo-backend-3.onrender.com; frame-ancestors 'none'
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+
+/owner.html
+  ! Content-Security-Policy
+  ! Cache-Control
+  ! X-Frame-Options
+  Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://cape-oreo-backend-3.onrender.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https://cape-oreo-backend-3.onrender.com; frame-ancestors 'none'
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+
+/owner.js
+  ! Cache-Control
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/index.html
+  Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://cape-oreo-backend-3.onrender.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https://cape-oreo-backend-3.onrender.com; frame-ancestors 'none'
+  Cache-Control: public, max-age=0, must-revalidate
+  Content-Type: text/html; charset=utf-8
+
+/verify-email.html
+  Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://cape-oreo-backend-3.onrender.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https://cape-oreo-backend-3.onrender.com; frame-ancestors 'none'
+  Cache-Control: public, max-age=0, must-revalidate
+
+/reset-password.html
+  Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://cape-oreo-backend-3.onrender.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https://cape-oreo-backend-3.onrender.com; frame-ancestors 'none'
+  Cache-Control: public, max-age=0, must-revalidate
+
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+  Service-Worker-Allowed: /
+  Content-Type: application/javascript; charset=utf-8
+
+/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+  Content-Type: application/javascript; charset=utf-8
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
