@@ -46,7 +46,7 @@ label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:upperca
 <div class="side">
   <div class="card">
     <h3>1. Connect</h3>
-    <label>Backend URL</label><input id="backendUrl" value="https://cape-oreo-backend-3.onrender.com">
+    <label>Backend URL</label><input id="backendUrl" value="https://cape-oreo-backend-3.onrender.com" readonly aria-readonly="true" title="The trusted API origin is fixed for security.">
     <label>Frontend URL (preview)</label><input id="frontendUrl" value="./">
     <label>Owner Passcode</label><input id="passcode" type="password" placeholder="Your editor passcode — never shown to visitors">
     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn-green" style="flex:1" onclick="unlock()">Unlock Editor</button><button class="btn-dark" onclick="loadAll()">Reload</button></div>
@@ -117,7 +117,8 @@ label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:upperca
 <script>
 var S={site:{},texts:{},faqItems:[],editorPlans:[],editorPayouts:[],depositWallets:[]};
 var unlocked=false, ownerToken="";
-function backend(){return document.getElementById("backendUrl").value.trim().replace(/\/$/,"");}
+const TRUSTED_API_ORIGIN="https://cape-oreo-backend-3.onrender.com";
+function backend(){return TRUSTED_API_ORIGIN;}
 function frontend(){return document.getElementById("frontendUrl").value.trim()||window.location.origin+"/";}
 async function sha(s){var b=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}
 async function api(path, opts){var r=await fetch(backend()+path,{...(opts||{}),headers:{"Content-Type":"application/json",...(ownerToken?{"X-Owner-Token":ownerToken}:{}),...((opts&&opts.headers)||{})}});var t=await r.text();if(r.status===401&&ownerToken){ownerToken="";unlocked=false;var msg=document.getElementById("unlockMsg");if(msg)msg.textContent="Owner session expired. Unlock again to continue.";}try{var j=JSON.parse(t);if(!r.ok&&j.ok!==true)j.ok=false;return j}catch(e){return {ok:false,error:t.slice(0,300)||("HTTP "+r.status)}}}
