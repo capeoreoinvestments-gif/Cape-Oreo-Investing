@@ -9,7 +9,7 @@ on:
       - "tests/test_repository_scope.py"
       - ".github/workflows/security-syntax.yml"
   push:
-    branches: ["main", "security-hardening-2026-12"]
+    branches: ["main", "security-hardening-2026-12", "quality/item-4-responsive-audit"]
     paths:
       - "site/**"
       - "tests/test_owner_portal_security.py"
