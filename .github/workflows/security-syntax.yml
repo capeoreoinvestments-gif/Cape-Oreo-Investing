@@ -13,6 +13,8 @@ on:
     branches: ["main", "security-hardening-2026-12"]
     paths:
       - "site/**"
+      - "worker.js"
+      - "wrangler.toml"
       - "tests/test_owner_portal_security.py"
       - "tests/test_public_site_account_flow.py"
       - ".github/workflows/security-syntax.yml"
