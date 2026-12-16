@@ -137,7 +137,9 @@ async function loadAll(){
     S.depositWallets=Array.isArray(snap.depositWallets)?snap.depositWallets:(Array.isArray(snap.wallets)?snap.wallets:[]);
     if(!S.editorPlans.length){
       var plansResult=await api("/api/plans");
-      if(plansResult&&plansResult.ok===true&&Array.isArray(plansResult.plans))S.editorPlans=plansResult.plans.map(function(p){return typeof p==="string"?{name:p}:p;});
+      if(plansResult&&plansResult.ok===true&&Array.isArray(plansResult.plans))S.editorPlans=plansResult.plans.map(function(p){
+        return typeof p==="string"?{name:p}:{name:p.name,min:p.min_deposit,max:"",duration:p.duration||"",roi:p.target_return||"No fixed return promised"};
+      });
     }
     // Always merge the canonical payout inventory. Snapshot-only entries are drafts;
     // collection entries include historical receipts already stored by the backend.
@@ -211,9 +213,6 @@ async function publishAll(){
       return {name:String(p.name||"").trim(),min_deposit:Number(p.min??p.min_deposit??0),target_return:String(p.roi??p.target_return??"No fixed return promised"),duration:String(p.duration||"")};
     }).filter(function(p){return p.name&&Number.isFinite(p.min_deposit)&&p.min_deposit>0;});
     if(!plans.length)throw Error("No valid investment plans were found. Plans were not overwritten.");
-    var planSave=await api("/api/plans",{method:"POST",body:JSON.stringify({plans:plans,ownerToken:ownerToken})});
-    if(!planSave||planSave.ok!==true)throw Error(planSave&&(planSave.error||planSave.message)||"Investment plans could not be saved.");
-
     var walletSave=await api("/api/wallets",{method:"POST",body:JSON.stringify({wallets:S.depositWallets||[],ownerToken:ownerToken})});
     if(!walletSave||walletSave.ok!==true)throw Error(walletSave&&(walletSave.error||walletSave.message)||"Wallets could not be saved.");
 
@@ -279,6 +278,21 @@ async function publishAll(){
 
     var planCheck=await api("/api/plans");
     if(!planCheck||planCheck.ok!==true||!Array.isArray(planCheck.plans)||planCheck.plans.length!==plans.length)throw Error("Plan save could not be verified by reading the active plans back.");
+    var planMismatch=plans.some(function(expected,index){
+      var actual=planCheck.plans[index]||{};
+      return String(actual.name||"")!==expected.name||Number(actual.min_deposit)!==expected.min_deposit;
+    });
+    if(planMismatch)throw Error("The active plan names or lower reference values do not match the editor draft.");
+    var publicPlans=check.snapshot.editorPlans;
+    if(!Array.isArray(publicPlans)||publicPlans.length!==plans.length)throw Error("Homepage plan read-back is missing or has a different number of tiers.");
+    var publicPlanMismatch=plans.some(function(expected,index){
+      var actual=publicPlans[index]||{};
+      var source=S.editorPlans[index]||{};
+      var expectedMax=source.max==null||source.max===""?null:Number(source.max);
+      var actualMax=actual.max==null?null:Number(actual.max);
+      return String(actual.name||"")!==expected.name||Number(actual.min)!==expected.min_deposit||actualMax!==expectedMax;
+    });
+    if(publicPlanMismatch)throw Error("Homepage plan names or reference ranges do not match the editor draft.");
     var walletCheck=await api("/api/wallets");
     if(!walletCheck||walletCheck.ok!==true||!Array.isArray(walletCheck.wallets)||walletCheck.wallets.length!==(S.depositWallets||[]).length)throw Error("Wallet save could not be verified by reading the wallet list back.");
 
