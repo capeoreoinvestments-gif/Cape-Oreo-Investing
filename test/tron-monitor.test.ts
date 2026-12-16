@@ -8,7 +8,7 @@ const hash = "a".repeat(64);
 afterEach(() => vi.unstubAllGlobals());
 
 describe("TRON monitor address and height validation", () => {
-  it("recognizes the mainnet USDT contract and decodes its payload", () => {
+  it("recognizes the mainnet USDT contract and decodes its payload", async () => {
     expect(await isTronAddress(TRON_USDT_DEFAULT)).toBe(true);
     expect(tronAddressHex(TRON_USDT_DEFAULT)).toMatch(/^[0-9a-f]{40}$/);
   });
