@@ -11,6 +11,8 @@ on:
     branches: ["main"]
     paths:
       - "site/**"
+      - "worker.js"
+      - "wrangler.toml"
       - ".github/workflows/live-smoke.yml"
   workflow_dispatch:
 
