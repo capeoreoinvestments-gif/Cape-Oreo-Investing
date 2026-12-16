@@ -256,6 +256,22 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
                 self.assertEqual(audit.inline_scripts, [])
                 self.assertEqual(audit.inline_handlers, [])
 
+    def test_owner_and_editor_routes_keep_private_response_headers(self):
+        raw = Path("site/_headers").read_text(encoding="utf-8")
+        sections = {}
+        current = None
+        for line in raw.splitlines():
+            if line and not line[0].isspace() and line.startswith("/"):
+                current = line.strip()
+            elif current:
+                sections.setdefault(current, []).append(line.strip())
+
+        for route in ("/editor.html", "/owner.html", "/owner.js"):
+            with self.subTest(route=route):
+                rules = sections.get(route, [])
+                self.assertTrue(any(x.lower().startswith("cache-control:") and "no-store" in x.lower() for x in rules))
+                self.assertTrue(any(x.lower() == "x-robots-tag: noindex, nofollow" for x in rules))
+
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("const CACHE = 'cape-oreo-v33-shell';", worker)
