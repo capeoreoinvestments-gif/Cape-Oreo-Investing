@@ -10,6 +10,8 @@ class RepositoryScopeTests(unittest.TestCase):
         required = (
             "README.md",
             "wrangler.toml",
+            "worker.mjs",
+            "tests/worker-middleware.test.mjs",
             "site/index.html",
             "site/_headers",
             "site/sw.js",
@@ -49,10 +51,25 @@ class RepositoryScopeTests(unittest.TestCase):
             with self.subTest(path=name):
                 self.assertFalse((ROOT / name).exists(), f"Unrelated project path remains: {name}")
 
+    def test_unserved_root_duplicates_are_removed(self):
+        duplicates = (
+            "_headers", "assets", "button-fix.js", "editor.html",
+            "hero-1.webp", "hero-2.webp", "hero-3.webp", "index.html",
+            "live-fix-v2.js", "owner.html", "owner.js",
+            "reset-password.html", "robots.txt", "sitemap.xml",
+            "sw.js", "upgrades.js", "verify-email.html",
+        )
+        for name in duplicates:
+            with self.subTest(path=name):
+                self.assertFalse((ROOT / name).exists(), f"Unserved duplicate root file remains: {name}")
+
     def test_production_worker_still_targets_1investor_static_site(self):
         config = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
         self.assertIn('name = "1investor"', config)
+        self.assertIn('main = "worker.mjs"', config)
         self.assertIn('directory = "./site"', config)
+        self.assertIn('binding = "ASSETS"', config)
+        self.assertIn('run_worker_first = ["/editor.html", "/owner.html", "/owner.js"]', config)
         self.assertNotIn("11investor", config)
 
     def test_readme_describes_only_the_1investor_project(self):
