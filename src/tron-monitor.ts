@@ -48,11 +48,7 @@ export const TRON_USDT_DEFAULT = "TXLAQ63Xg1NAzckPwKHvzw7CSEmLMEqcdj";
 export const TRON_TRANSFER_TOPIC = "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
-export function isTronAddress(address: string): boolean {
-  return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address.trim()) && tronAddressHex(address) !== null;
-}
-
-export function tronAddressHex(address: string): string | null {
+function decodeTronBase58(address: string): Uint8Array | null {
   const value = address.trim();
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value)) return null;
   let decoded = 0n;
@@ -67,7 +63,26 @@ export function tronAddressHex(address: string): string | null {
   const bytes: string[] = matched ? [...matched] : [];
   while (bytes.length < 25) bytes.unshift("00");
   if (bytes.length !== 25 || bytes[0] !== "41") return null;
-  return bytes.slice(1, 21).join("").toLowerCase();
+  return new Uint8Array(bytes.map(byte => Number.parseInt(byte, 16)));
+}
+
+export async function isTronAddress(address: string): Promise<boolean> {
+  const bytes = decodeTronBase58(address);
+  if (!bytes || bytes.length !== 25 || bytes[0] !== 0x41) return false;
+  const payload = bytes.slice(0, 21);
+  const first = await crypto.subtle.digest("SHA-256", payload);
+  const second = await crypto.subtle.digest("SHA-256", first);
+  const checksum = new Uint8Array(second).slice(0, 4);
+  for (let i = 0; i < 4; i++) {
+    if (bytes[21 + i] !== checksum[i]) return false;
+  }
+  return true;
+}
+
+export function tronAddressHex(address: string): string | null {
+  const bytes = decodeTronBase58(address);
+  if (!bytes) return null;
+  return Array.from(bytes.slice(1, 21)).map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function normalizeTronHexAddress(value: string): string | null {
@@ -134,7 +149,7 @@ export const tronRpc = tronPost;
 
 async function getSolidifiedBlock(env: TronMonitorEnv, height: number): Promise<TronBlock> {
   const block = await tronPost(env, "walletsolidity/getblockbynum", { num: height, visible: true }) as TronBlock;
-  if (!block || blockHeight(block) !== height) throw new Error("tron_rpc_unexpected_block_shape");
+  if (!block || blockHeight(block) !== height || !Array.isArray(block.transactions)) throw new Error("tron_rpc_unexpected_block_shape");
   blockHash(block);
   return block;
 }
@@ -222,11 +237,16 @@ export async function scanTronMainnet(env: TronMonitorEnv, maxBlocks = 2): Promi
   const receiptsByBlock = new Map<number, TronReceipt[]>();
   for (let height = cursor + 1; height <= tip.height && blocksScanned < maxBlocks; height++) {
     const block = await getSolidifiedBlock(env, height);
-    const receipts = await scanReceipts(env, height);
+    const receipts = watch.length ? await scanReceipts(env, height) : [];
     receiptsByBlock.set(height, receipts);
+    const blockTransactionIds = new Set(
+      (block.transactions || [])
+        .map(transaction => typeof transaction.txID === "string" ? transaction.txID.toLowerCase() : "")
+        .filter(transactionId => /^[0-9a-f]{64}$/.test(transactionId))
+    );
     const statements: D1PreparedStatement[] = [];
     for (const receipt of receiptsByBlock.get(height) || []) {
-      if (typeof receipt.id !== "string" || !Array.isArray(receipt.log)) continue;
+      if (typeof receipt.id !== "string" || !blockTransactionIds.has(receipt.id.toLowerCase()) || !Array.isArray(receipt.log)) continue;
       if (receipt.blockNumber !== undefined && parseTronHeight(receipt.blockNumber) !== height) continue;
       const status = String(receipt.receipt?.result || receipt.result || "").toUpperCase();
       if (["FAILED", "REVERT", "OUT_OF_ENERGY", "OUT_OF_TIME", "ILLEGAL_OPERATION"].includes(status)) continue;
