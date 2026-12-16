@@ -278,9 +278,11 @@ async function publishAll(){
 
     var planCheck=await api("/api/plans");
     if(!planCheck||planCheck.ok!==true||!Array.isArray(planCheck.plans)||planCheck.plans.length!==plans.length)throw Error("Plan save could not be verified by reading the active plans back.");
-    var planMismatch=plans.some(function(expected,index){
-      var actual=planCheck.plans[index]||{};
-      return String(actual.name||"")!==expected.name||Number(actual.min_deposit)!==expected.min_deposit;
+    var storedPlanMap={};
+    planCheck.plans.forEach(function(actual){storedPlanMap[String(actual.name||"").toLowerCase()]=actual;});
+    var planMismatch=plans.some(function(expected){
+      var actual=storedPlanMap[expected.name.toLowerCase()]||{};
+      return !actual.name||Number(actual.min_deposit)!==expected.min_deposit;
     });
     if(planMismatch)throw Error("The active plan names or lower reference values do not match the editor draft.");
     var publicPlans=check.snapshot.editorPlans;
