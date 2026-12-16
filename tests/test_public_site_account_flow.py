@@ -33,6 +33,18 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("No broker or exchange is connected.", bundle)
         self.assertIn('dashPortfolio:"Portfolio"', bundle)
 
+    def test_mobile_dashboard_navigation_is_visible_and_accessible(self):
+        quality = Path("site/quality-pass.js").read_text(encoding="utf-8")
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('toggle.id="co-dashboard-mobile-toggle"', quality)
+        self.assertIn('setAttribute("aria-controls","co-dashboard-section-nav")', quality)
+        self.assertIn('setAttribute("aria-expanded"', quality)
+        self.assertIn('setAttribute("aria-label","Dashboard sections")', quality)
+        self.assertIn('setAttribute("aria-current","page")', quality)
+        self.assertIn("@media(max-width:1023px)", quality)
+        self.assertIn('lg:block w-full lg:w-[240px] shrink-0 glass p-4 lg:sticky', bundle)
+        self.assertIn("flex flex-col lg:flex-row", bundle)
+
     def test_registration_security_check_uses_accessible_inline_dialog(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertNotIn("window.prompt(\"Security check:", bundle)
