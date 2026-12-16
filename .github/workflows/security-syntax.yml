@@ -14,6 +14,7 @@ on:
       - "site/**"
       - "tests/test_owner_portal_security.py"
       - "tests/test_public_site_account_flow.py"
+      - "tests/test_repository_scope.py"
       - ".github/workflows/security-syntax.yml"
 
 jobs:
