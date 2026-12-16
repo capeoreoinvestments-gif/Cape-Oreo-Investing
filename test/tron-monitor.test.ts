@@ -40,7 +40,7 @@ describe("TRON SolidityNode RPC", () => {
     expect(mock.mock.calls[0][1].headers["TRON-PRO-API-KEY"]).toBe("test-key");
   });
   it("checks a solidified tip and corresponding block", async () => {
-    const block = { blockID: hash, block_header: { raw_data: { number: 100, parentHash: "b".repeat(64) } }, transactions: [] };
+    const block = { blockID: hash, block_header: { raw_data: { number: 100, parentHash: "b".repeat(64) } };
     const mock = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify(block), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify(block), { status: 200 }));
