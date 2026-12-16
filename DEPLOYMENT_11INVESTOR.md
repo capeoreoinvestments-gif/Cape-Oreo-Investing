@@ -1,21 +1,56 @@
-# 11investor KYC API deployment
+# Production deployment — Cape Oreo Securities & Crypto
 
-This repository also contains the separate 1investor static-site deployment. **Do not change the root `wrangler.toml`** for KYC API work: it is intentionally retained for the 1investor site.
+## Target services
 
-The KYC and crypto API is the Cloudflare Worker `11investor`. Its isolated Wrangler configuration is `wrangler.11investor.toml` and binds only the Cape Oreo D1 database.
+- Cloudflare API Worker: `11investor`
+- Wrangler configuration: `wrangler.11investor.toml`
+- Customer/admin portal: Render static site, branch `main`, root directory `public`
+- D1 database: `cape-oreo-investments-db`
+- Private KYC storage: Supabase bucket `cape-oreo-kyc-private`
 
-Deploy only with:
+The Wrangler configuration explicitly names the API Worker. Do not run Wrangler without `--config wrangler.11investor.toml`.
+
+## Pre-deployment checks
 
 ```sh
-npx wrangler deploy --config wrangler.11investor.toml
+npm install
+npm run typecheck
+npm test
+python3 -m unittest discover -s tests -v
+npx wrangler deploy --dry-run --config wrangler.11investor.toml
 ```
 
-Set existing secrets through Cloudflare or Wrangler secret management; never store secret values in this repository or in browser code. Required secrets include `ADMIN_BOOTSTRAP_SECRET`, `BITCOIN_ALCHEMY_API_KEY`, `SUPABASE_S3_ACCESS_KEY_ID`, and `SUPABASE_S3_SECRET_ACCESS_KEY`. Any additional Supabase service credentials must remain server-side.
+Confirm that production D1 is the existing `cape-oreo-investments-db` and that the Worker has its required secrets configured server-side. Secret values must never be added to this repository, frontend code, build logs or support messages.
 
-Before deployment:
-1. Apply the checked-in D1 migrations to the `cape-oreo-investments-db` database.
-2. Run `npm run typecheck` and the test suite.
-3. Confirm the health endpoint and scheduled Testnet4 monitor.
-4. Verify the admin dashboard against the KYC API.
+## Apply database migrations
 
-The production KYC bucket is private. Customer deposit crediting and automated withdrawal signing remain disabled; this API is not approved for live asset settlement until Mainnet monitoring, reconciliation, and custody controls are completed.
+Review migration history and pending SQL before applying it to production:
+
+```sh
+npx wrangler d1 migrations apply cape-oreo-investments-db --remote --config wrangler.11investor.toml
+```
+
+Migration `0006_bitcoin_mainnet_monitor.sql` adds a separate Mainnet monitor schema and chain labels. It does not credit customer balances or move funds. Verify earlier migrations are already present and review the SQL before applying pending migrations.
+
+## Deploy the API
+
+```sh
+npm run deploy
+```
+
+This deploys only the Worker named in `wrangler.11investor.toml`. The Mainnet monitor flag remains `false` by default. Keep it disabled until the administrator-only Mainnet RPC test, controlled address registration, confirmation/reorg tests and operational review pass.
+
+## Portal deployment and verification
+
+The Render static-site service automatically deploys changes from `main` with `public/` as its root/publish directory. Verify:
+
+- Customer portal loads and supports registration and sign-in.
+- Admin console loads and accepts only an administrator session.
+- KYC document access remains administrator-only.
+- Customer records are visible only to the owning customer or an authorized administrator.
+- The Worker health route reports configuration without disclosing secret values.
+- Mainnet monitoring and customer deposit crediting remain disabled.
+
+## Settlement safeguards
+
+This application does not provide automated custody or signing. Approving a withdrawal is a manual operational review, not a broadcast. Do not accept customer funds or represent balances as withdrawable until trusted chain monitoring, deposit reconciliation, ledger credit/reversal logic and independently controlled signing/payout procedures are implemented and tested.

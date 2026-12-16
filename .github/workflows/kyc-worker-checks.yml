@@ -53,5 +53,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p "test_kyc_portal_security.py" -v
       - name: Test Bitcoin Mainnet migration in isolated SQLite
         run: python3 -m unittest discover -s tests -p "test_bitcoin_mainnet_migration.py" -v
+      - name: Test atomic first-administrator bootstrap
+        run: python3 -m unittest discover -s tests -p "test_admin_bootstrap.py" -v
       - name: Build 11investor without deploying
         run: npx wrangler deploy --config wrangler.11investor.toml --dry-run

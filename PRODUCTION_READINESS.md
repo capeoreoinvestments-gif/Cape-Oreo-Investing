@@ -86,17 +86,19 @@ To enable deposits, the operator must provision a private monitor that verifies 
 **NO-GO for accepting customer deposits, crediting balances, or paying withdrawals until the private node monitor, custody controls, fee policy, reconciliations, and end-to-end staging tests are implemented and verified.**
 
 
-## Security hardening and deployment separation — December 15, 2026
+## Repository and deployment scope — December 16, 2026
 
-The KYC API hardening changes are maintained separately from the public 1investor static-site configuration:
+This repository is the designated source for Cape Oreo Securities & Crypto. The legacy website, owner/editor portal, unrelated scripts and their build/deployment files are removed from the project tree. The KYC/crypto API and portal are the only application maintained here.
 
-- The API's dedicated Wrangler file is `wrangler.11investor.toml`. The root `wrangler.toml` remains the 1investor static-site configuration and must not be repointed.
+- `wrangler.11investor.toml` is the sole Wrangler configuration and explicitly targets Worker `11investor`.
+- The Render customer/admin portal publishes only the `public/` directory.
 - Login failures are rate-limited per account/IP (8 per account/IP combination and 30 per IP per 15 minutes); registration is limited to five attempts per IP per hour; admin bootstrap is limited to five attempts per IP per hour.
 - KYC uploads are limited to three attempts per customer per day. Each document remains capped at 5 MiB and is checked against JPEG, PNG or PDF MIME type and file signature. The total multipart request is capped at 22 MiB.
 - Password verification uses a dummy hash for unknown accounts and constant-time digest comparison. Administrator sessions are limited to 12 hours; sessions for users not marked active are rejected. JSON request bodies are capped at 64 KiB.
-- API responses include HSTS, frame denial, content-type protection, no-referrer and permissions-policy headers. The admin page uses a restrictive same-origin script CSP and a separate admin.js controller.
-- D1 migration `0002_security_rate_limits.sql` creates the rate-limit table and cleanup index. It has been applied to the production D1 database; the table was empty at verification.
+- API responses include HSTS, frame denial, content-type protection, no-referrer and permissions-policy headers. Customer/admin pages use a restrictive same-origin script CSP and external browser controllers.
+- D1 migration `0002_security_rate_limits.sql` provides per-scope rate-limit counters.
 - Cloudflare Worker observability is enabled with 10% sampled logs, 5% sampled traces and query-string redaction.
+- First-administrator creation uses a single conditional database insert so concurrent bootstrap requests cannot create multiple initial administrators.
 
 ## Remaining release blockers
 
@@ -124,7 +126,7 @@ This branch has not been merged or deployed. Migration 0006 has not been applied
 
 1. Pass the isolated Worker typecheck, unit tests, portal security tests and Wrangler dry run.
 2. Apply migration 0006 to the existing production D1 database after explicit approval.
-3. Deploy only with `wrangler.11investor.toml`, keeping root `wrangler.toml` and the 1investor site untouched.
+3. Deploy only with `wrangler.11investor.toml`; the repository intentionally has no generic Wrangler configuration.
 4. Run the administrator-only Mainnet RPC test and confirm the provider reports chain `main`, the current tip, block hash and verbosity-2 block data.
 5. Register an externally generated address from the operator's approved custody process, then verify a controlled Mainnet transaction and confirmation/reorg behavior.
 6. Keep customer crediting disabled until independent deposit reconciliation, ledger posting/reversal tests, and a separately configured custody/signing and payout process are completed.
