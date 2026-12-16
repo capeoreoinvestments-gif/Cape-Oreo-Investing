@@ -3,6 +3,15 @@ import unittest
 
 
 class PublicAccountFlowCopyTests(unittest.TestCase):
+    def test_session_restore_has_a_three_second_render_fallback(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("let restoreFallback=window.setTimeout(()=>cv(!0),3000)", bundle)
+        self.assertIn("window.clearTimeout(restoreFallback)", bundle)
+
+    def test_in_app_navigation_resets_the_viewport_to_the_top(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('window.scrollTo({top:0,behavior:"instant"})', bundle)
+
     def test_no_sample_or_illustrative_financial_mockups_are_public(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
