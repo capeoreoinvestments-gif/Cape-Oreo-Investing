@@ -151,6 +151,9 @@ async function getTip(env: EthereumMonitorEnv): Promise<number> {
   if (parseEthereumQuantity(chainId) !== 1) throw new Error("ethereum_rpc_wrong_network");
   return parseEthereumQuantity(await rpcRequest(env, "eth_blockNumber"));
 }
+export async function getEthereumTipHeight(env: EthereumMonitorEnv): Promise<number> {
+  return getTip(env);
+}
 
 async function getLogs(env: EthereumMonitorEnv, height: number, recipients: string[]): Promise<EthereumLog[]> {
   if (!recipients.length) return [];
