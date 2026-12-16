@@ -163,3 +163,12 @@ This section supersedes older deployment-status statements above where they conf
 ### Source-of-truth release decision
 
 **API deployment: successful. Portal source alignment: blocked. Overall product: NOT READY for real customer funds or broad real-identity collection.** Outstanding controls include browser-based end-to-end tests, malware scanning and KYC retention/privacy controls, administrator MFA, verified production blockchain reconciliation, custody/signing controls, payout limits and operational incident/backup procedures.
+
+
+## Release and hosting follow-up — 2026-12-16 16:55 UTC
+
+- GitHub Actions run `49851791370` for commit `2fc74a219206d06e381ccb99d495766c49aba02a` completed successfully. All workflow steps passed, including dependency installation, typecheck, unit tests, Python security/migration tests, browser JavaScript syntax checks, exclusive `11investor` target validation, Bitcoin Mainnet gating, Wrangler bundle validation, deployment to `11investor`, and the production health/safety smoke test.
+- The customer portal now hides TRC20 from the customer network selector while TRON is disabled and clearly warns that customer deposits are not approved for production crediting. This is a customer-safety disclosure, not activation of deposit support.
+- The correct Render workspace has been confirmed as **Cape Oreo Infrastructure** (workspace ID `tea-dcf8u60m7kps73djlcd0`). The existing static site `cape-oreo-securities-crypto` is in that workspace and remains configured to deploy from Git branch `main`, root directory `public`.
+- The workspace also contains a separate paused Blueprint named `Cape Oreo KYC Portal` using branch `fix/kyc-render-rootdir-isolation`. It is not the active static site and has not been modified.
+- The Render static site's configured Git branch still does not contain the integrated portal's `public/` directory. The portal deployment remains blocked pending a supported update of that existing service's branch configuration to the branch containing the integrated portal. No new Render service was created, no paused Blueprint was resumed, and no unrelated project was changed.
