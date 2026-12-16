@@ -284,6 +284,21 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
                 self.assertTrue(any(x.lower().startswith("cache-control:") and "no-store" in x.lower() for x in rules))
                 self.assertTrue(any(x.lower() == "x-robots-tag: noindex, nofollow" for x in rules))
 
+    def test_private_asset_headers_explicitly_override_cloudflare_defaults(self):
+        raw = Path("site/_headers").read_text(encoding="utf-8")
+        for route in ("/editor.html", "/owner.html", "/owner.js"):
+            with self.subTest(route=route):
+                start = raw.index(route + "\\n")
+                next_route = raw.find("\\n/", start + len(route))
+                block = raw[start:next_route if next_route >= 0 else len(raw)]
+                self.assertIn("! Cache-Control", block)
+        for route in ("/editor.html", "/owner.html"):
+            with self.subTest(route=route):
+                start = raw.index(route + "\\n")
+                next_route = raw.find("\\n/", start + len(route))
+                block = raw[start:next_route if next_route >= 0 else len(raw)]
+                self.assertIn("! X-Frame-Options", block)
+
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("const CACHE = 'cape-oreo-v33-shell';", worker)
