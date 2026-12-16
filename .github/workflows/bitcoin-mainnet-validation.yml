@@ -91,3 +91,20 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx wrangler deploy --config wrangler.11investor.toml
+
+      - name: Production health smoke test (no credentials)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/fix/alchemy-bitcoin-rpc-diagnostics'
+        run: |
+          response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors https://11investor.capeoreoinvestments.workers.dev/health)"
+          printf '%s' "$response" | node -e '
+            let data = "";
+            process.stdin.on("data", chunk => data += chunk);
+            process.stdin.on("end", () => {
+              const health = JSON.parse(data);
+              if (health.service !== "cape-oreo-securities-and-crypto-api" || health.status !== "ok") process.exit(1);
+              if (health.capabilities?.automatedSigning !== false || health.capabilities?.chainCredit !== "disabled_until_mainnet_reconciliation") process.exit(1);
+              if (health.capabilities?.bitcoinMainnetMonitorConfigured !== false) process.exit(1);
+              if (health.capabilities?.ethereumMonitorEnabled !== true || health.capabilities?.tronMonitorEnabled !== false) process.exit(1);
+              console.log("Production health and settlement safety checks passed.");
+            });
+          '
