@@ -48,12 +48,14 @@ jobs:
               if not body:
                   raise RuntimeError(f"{path} returned an empty response")
               if path in ("/editor.html", "/owner.html", "/owner.js"):
-                  if headers.get("Cache-Control") != "no-store":
-                      raise RuntimeError(f"{path} must be no-store")
-                  if headers.get("X-Robots-Tag") != "noindex, nofollow":
-                      raise RuntimeError(f"{path} must be noindex, nofollow")
-                  if path != "/owner.js" and headers.get("X-Frame-Options") != "DENY":
-                      raise RuntimeError(f"{path} must deny framing")
+                  cache_control = (headers.get("Cache-Control") or "").lower().replace(" ", "")
+                  robots = (headers.get("X-Robots-Tag") or "").lower().replace(" ", "")
+                  if "no-store" not in cache_control:
+                      raise RuntimeError(f"{path} must include Cache-Control no-store; got {headers.get('Cache-Control')!r}")
+                  if robots != "noindex,nofollow":
+                      raise RuntimeError(f"{path} must be noindex, nofollow; got {headers.get('X-Robots-Tag')!r}")
+                  if path != "/owner.js" and (headers.get("X-Frame-Options") or "").upper() != "DENY":
+                      raise RuntimeError(f"{path} must deny framing; got {headers.get('X-Frame-Options')!r}")
               print(f"PASS {path} ({len(body)} bytes; {headers.get('Content-Type', 'unknown')})")
 
           home = get(base + "/")[1].decode("utf-8", "replace")
