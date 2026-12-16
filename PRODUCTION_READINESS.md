@@ -79,7 +79,7 @@ To enable deposits, the operator must provision a private monitor that verifies 
 - CI regression coverage now passes 10 tests across Bitcoin address/height/value validation and bounded multipart parsing, including oversized requests without a Content-Length header.
 - The KYC customer portal and administrator bootstrap page now load same-origin external scripts under a strict script CSP; inline script blocks and inline event-handler attributes were removed from those pages.
 - The KYC multipart parser now enforces the 22 MiB request limit while consuming the request stream, even when Content-Length is missing. Existing 5 MiB per-file and MIME/signature checks remain in place.
-- These source and portal changes are still under review in PR #9 and have not yet been deployed. Live Worker version 46d97a58-8d61-4a37-8395-7fa56923f843 remains at 100% until a separate deployment using wrangler.11investor.toml is approved and verified.
+- The December 15 KYC hardening release is already present in the production Worker and portal. The current Bitcoin Mainnet monitor work is a separate draft change in PR #30; it has passed CI but has not been merged, deployed, or migrated into production D1.
 - Email verification, MFA, login throttling, security monitoring, incident response, and operational runbooks need further completion.
 - KYC malware scanning, retention/deletion automation, privacy and data-residency review are outstanding.
 
