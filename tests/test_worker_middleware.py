@@ -12,9 +12,12 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
 
     def test_private_pages_are_not_cached_or_indexed(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
-        self.assertIn('"/editor.html"', worker)
-        self.assertIn('"/owner.html"', worker)
-        self.assertIn('"/owner.js"', worker)
+        self.assertIn('["/editor", "/editor.html"]', worker)
+        self.assertIn('["/editor.html", "/editor.html"]', worker)
+        self.assertIn('["/owner", "/owner.html"]', worker)
+        self.assertIn('["/owner.html", "/owner.html"]', worker)
+        self.assertIn('["/owner.js", "/owner.js"]', worker)
+        self.assertIn("PRIVATE_PATHS.get(normalizedPath)", worker)
         self.assertIn('headers.set("X-Cape-Oreo-Worker", "active")', worker)
         self.assertIn('headers.set("Cache-Control", "no-store")', worker)
         self.assertIn('headers.set("X-Robots-Tag", "noindex, nofollow")', worker)
