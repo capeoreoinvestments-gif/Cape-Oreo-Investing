@@ -190,5 +190,24 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('"/api/account/delete"', handler)
 
 
+    def test_registration_notice_reflects_email_delivery_and_clears_after_signin(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('bc(emailSent?"Account created. Verify your email before signing in.":', bundle)
+        self.assertIn('In(HA),bc(""),Ml(HA.name)', bundle)
+        self.assertNotIn('bc("Registration request received.', bundle)
+
+    def test_public_page_renders_after_bounded_session_restore_wait(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('let restoreFallback=window.setTimeout(()=>cv(!0),3000)', bundle)
+        self.assertIn('f2().catch(()=>{}).finally(()=>window.clearTimeout(restoreFallback))', bundle)
+
+    def test_crypto_quotes_have_binance_fallback_when_primary_market_feed_is_missing(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('const binanceSymbols={btc:"BTCUSDT"', bundle)
+        self.assertIn('/api/market/binance/ticker/24hr?symbols=', bundle)
+        self.assertIn('JSON.stringify(Object.values(binanceSymbols))', bundle)
+        self.assertIn('if(priceMap.usdt==null)priceMap.usdt=1', bundle)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,112 @@
+name: 1investor live read-only smoke checks
+
+on:
+  pull_request:
+    paths:
+      - "site/**"
+      - ".github/workflows/live-smoke.yml"
+  workflow_dispatch:
+
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check the public website and account-flow pages
+        run: |
+          python3 - <<'PY'
+          import time
+          import urllib.request
+          from urllib.error import URLError, HTTPError
+
+          base = "https://1investor.capeoreoinvestments.workers.dev"
+          paths = ["/", "/verify-email.html", "/reset-password.html", "/js/cape-inline-0.js", "/js/cape-inline-1.js", "/js/verify-email.js", "/js/reset-password.js"]
+
+          def get(url, attempts=6):
+              last = None
+              for attempt in range(attempts):
+                  try:
+                      request = urllib.request.Request(url, headers={"User-Agent": "CapeOreo-Live-Smoke/1.0", "Cache-Control": "no-cache"})
+                      with urllib.request.urlopen(request, timeout=25) as response:
+                          body = response.read()
+                          if response.status != 200:
+                              raise RuntimeError(f"{url} returned HTTP {response.status}")
+                          return response.headers, body
+                  except Exception as exc:
+                      last = exc
+                      if attempt + 1 < attempts:
+                          time.sleep(12)
+              raise RuntimeError(f"{url} failed after retries: {last}")
+
+          for path in paths:
+              headers, body = get(base + path)
+              if not body:
+                  raise RuntimeError(f"{path} returned an empty response")
+              print(f"PASS {path} ({len(body)} bytes; {headers.get('Content-Type', 'unknown')})")
+
+          home = get(base + "/")[1].decode("utf-8", "replace")
+          if "Cape Oreo" not in home:
+              raise RuntimeError("Homepage brand marker missing")
+          print("PASS public site entry and account-flow assets")
+          PY
+
+      - name: Check backend health, capabilities and market data
+        run: |
+          python3 - <<'PY'
+          import json
+          import time
+          import urllib.parse
+          import urllib.request
+
+          base = "https://cape-oreo-backend-3.onrender.com"
+
+          def get_json(path, attempts=6):
+              last = None
+              for attempt in range(attempts):
+                  try:
+                      request = urllib.request.Request(base + path, headers={"User-Agent": "CapeOreo-Live-Smoke/1.0", "Cache-Control": "no-cache"})
+                      with urllib.request.urlopen(request, timeout=30) as response:
+                          payload = json.loads(response.read().decode("utf-8"))
+                          if response.status != 200:
+                              raise RuntimeError(f"{path} returned HTTP {response.status}")
+                          return payload
+                  except Exception as exc:
+                      last = exc
+                      if attempt + 1 < attempts:
+                          time.sleep(12)
+              raise RuntimeError(f"{path} failed after retries: {last}")
+
+          health = get_json("/api/health")
+          if not health.get("ok") or health.get("database") != "postgresql":
+              raise RuntimeError(f"Backend health/database check failed: {health}")
+          print("PASS backend health and PostgreSQL")
+
+          capabilities = get_json("/api/capabilities")
+          for key in ("deposits_enabled", "withdrawals_enabled", "trading_enabled", "identity_verification_enabled"):
+              if capabilities.get(key) is not False:
+                  raise RuntimeError(f"Expected {key}=false for this deployment; got {capabilities.get(key)!r}")
+          print("PASS financial features remain disabled until integrations are approved")
+
+          market_status = get_json("/api/market/status")
+          if market_status.get("cache_ttl_seconds") != 60:
+              raise RuntimeError("Market cache status is missing or unexpected")
+          print("PASS market cache status")
+
+          symbols = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT"]
+          query = urllib.parse.urlencode({"symbols": json.dumps(symbols, separators=(",", ":"))})
+          quotes = get_json("/api/market/binance/ticker/24hr?" + query)
+          if isinstance(quotes, dict) and quotes.get("stale"):
+              quotes = quotes.get("data")
+          if not isinstance(quotes, list):
+              raise RuntimeError(f"Binance quote response is not an array: {quotes}")
+          found = {row.get("symbol"): row for row in quotes if isinstance(row, dict)}
+          for symbol in symbols[:2]:
+              row = found.get(symbol)
+              try:
+                  price = float(row.get("lastPrice")) if row else 0
+              except (TypeError, ValueError):
+                  price = 0
+              if price <= 0:
+                  raise RuntimeError(f"Missing positive quote for {symbol}")
+          print("PASS public crypto quote proxy (BTC and ETH)")
+          PY
