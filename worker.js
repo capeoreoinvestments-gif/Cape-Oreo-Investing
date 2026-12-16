@@ -41,6 +41,7 @@ function resolvePrivatePath(pathname) {
 
 function addPrivateHeaders(response, pathname) {
   const headers = new Headers(response.headers);
+  headers.set("X-Cape-Oreo-Worker", "active");
   headers.set("Cache-Control", "no-store");
   headers.set("X-Robots-Tag", "noindex, nofollow");
   headers.set("X-Frame-Options", "DENY");
@@ -73,7 +74,14 @@ export default {
 
     const privatePath = resolvePrivatePath(pathname);
     if (!privatePath) {
-      return env.ASSETS.fetch(request);
+      const assetResponse = await env.ASSETS.fetch(request);
+      const headers = new Headers(assetResponse.headers);
+      headers.set("X-Cape-Oreo-Worker", "active");
+      return new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers
+      });
     }
 
     if (request.method !== "GET" && request.method !== "HEAD") {
