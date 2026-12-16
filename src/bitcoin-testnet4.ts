@@ -64,6 +64,7 @@ export function parseBitcoinHeight(value: unknown): number {
   throw new Error("bitcoin_rpc_invalid_height");
 }
 
+// Convert provider errors into stable, non-sensitive codes; never surface raw RPC messages.
 export function bitcoinRpcErrorCode(error: unknown): string {
   if (!error || typeof error !== "object") return "bitcoin_rpc_provider_error";
   const code = (error as { code?: unknown }).code;
