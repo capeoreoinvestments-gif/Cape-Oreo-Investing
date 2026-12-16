@@ -35,7 +35,7 @@ const PRIVATE_PATHS = new Set([
 ]);
 
 function resolvePrivatePath(pathname) {
-  const normalizedPath = pathname.replace(/\\/+$/, "") || "/";
+  const normalizedPath = pathname.replace(/\/+$/, "") || "/";
   return PRIVATE_PATHS.has(normalizedPath) ? normalizedPath : null;
 }
 
