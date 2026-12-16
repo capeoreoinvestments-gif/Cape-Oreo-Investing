@@ -322,6 +322,8 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
   if(!isBitcoinMainnetAddress(address)||!await validateBitcoinMainnetAddress(env,address))return fail("invalid_bitcoin_mainnet_address");
   const existing=await env.DB.prepare("SELECT wallet_account_id,chain FROM deposit_addresses WHERE network='BITCOIN' AND address=?").bind(address).first<{wallet_account_id:string,chain:string}>();
   if(existing&&(existing.wallet_account_id!==account.id||existing.chain!=="mainnet"))return fail("bitcoin_address_already_assigned",409);
+  const existingWatch=await env.DB.prepare("SELECT activation_height FROM bitcoin_mainnet_watchlist WHERE wallet_account_id=? AND address=? AND status='active'").bind(account.id,address).first<{activation_height:number}>();
+  if(existingWatch)return json({wallet_account_id:account.id,address,network:"BITCOIN",chain:"mainnet",activation_height:Number(existingWatch.activation_height),already_watched:true,ledger_crediting:"disabled"});
   const tip=parseBitcoinMainnetHeight(await bitcoinMainnetRpc(env,"getblockcount"));
   const activation=tip+1,addressId=id();
   try{
