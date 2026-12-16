@@ -34,6 +34,11 @@ const PRIVATE_PATHS = new Set([
   "/owner.js"
 ]);
 
+function resolvePrivatePath(pathname) {
+  const normalizedPath = pathname.replace(/\\/+$/, "") || "/";
+  return PRIVATE_PATHS.has(normalizedPath) ? normalizedPath : null;
+}
+
 function addPrivateHeaders(response, pathname) {
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "no-store");
@@ -66,7 +71,8 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
 
-    if (!PRIVATE_PATHS.has(pathname)) {
+    const privatePath = resolvePrivatePath(pathname);
+    if (!privatePath) {
       return env.ASSETS.fetch(request);
     }
 
@@ -81,7 +87,10 @@ export default {
       });
     }
 
-    const assetResponse = await env.ASSETS.fetch(request);
-    return addPrivateHeaders(assetResponse, pathname);
+    const assetUrl = new URL(request.url);
+    assetUrl.pathname = privatePath;
+    const assetRequest = pathname === privatePath ? request : new Request(assetUrl, request);
+    const assetResponse = await env.ASSETS.fetch(assetRequest);
+    return addPrivateHeaders(assetResponse, privatePath);
   }
 };
