@@ -7,7 +7,19 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
         config = Path("wrangler.toml").read_text(encoding="utf-8")
         self.assertIn('main = "worker.js"', config)
         self.assertIn('binding = "ASSETS"', config)
-        self.assertIn('run_worker_first = ["/editor.html*", "/owner.html*", "/owner.js*"]', config)
+        for route in (
+            '"/editor.html"',
+            '"/editor.html/*"',
+            '"/owner.html"',
+            '"/owner.html/*"',
+            '"/owner.js"',
+            '"/owner.js/*"',
+        ):
+            with self.subTest(route=route):
+                self.assertIn(route, config)
+        self.assertNotIn('"/editor.html*"', config)
+        self.assertNotIn('"/owner.html*"', config)
+        self.assertNotIn('"/owner.js*"', config)
 
     def test_private_pages_are_not_cached_or_indexed(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
@@ -21,7 +33,7 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
     def test_private_route_paths_are_normalized_before_asset_lookup(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
         self.assertIn('function resolvePrivatePath(pathname)', worker)
-        self.assertIn('pathname.replace(/\/+$/, "") || "/"', worker)
+        self.assertIn(r'pathname.replace(/\/+$/, "") || "/"', worker)
         self.assertIn('assetUrl.pathname = privatePath', worker)
         self.assertIn('new Request(assetUrl, request)', worker)
 
