@@ -12,7 +12,7 @@ on:
       - "tests/test_repository_scope.py"
       - ".github/workflows/security-syntax.yml"
   push:
-    branches: ["main", "security-hardening-2026-12", "1investor/recovery-mainline"]
+    branches: ["main", "security-hardening-2026-12", "1investor/recovery-mainline", "1investor/mainline"]
     paths:
       - "site/**"
       - "worker.js"
