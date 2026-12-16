@@ -47,8 +47,13 @@ export function isBitcoinMainnetAddress(address: string): boolean {
   return /^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(value);
 }
 
+export function normalizeBitcoinMainnetAddress(address: string): string {
+  const value = address.trim();
+  return /^bc1/i.test(value) ? value.toLowerCase() : value;
+}
+
 function bitcoinAddressKey(address: string): string {
-  return /^bc1/i.test(address) ? address.toLowerCase() : address;
+  return normalizeBitcoinMainnetAddress(address);
 }
 
 export function parseBitcoinHeight(value: unknown): number {
