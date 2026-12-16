@@ -1,4 +1,5 @@
 name: 1investor live read-only smoke checks
+# Priority 5 provider smoke re-run after Yahoo proxy compatibility update.
 
 on:
   pull_request:
