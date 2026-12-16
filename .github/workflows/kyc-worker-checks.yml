@@ -1,0 +1,55 @@
+name: 11investor KYC Worker checks
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "test/**"
+      - "tests/test_kyc_portal_security.py"
+      - "public/**"
+      - "migrations/**"
+      - "wrangler.11investor.toml"
+      - "package.json"
+      - "tsconfig.json"
+      - ".github/workflows/kyc-worker-checks.yml"
+  push:
+    branches:
+      - main
+      - build/11investor-bitcoin-mainnet-monitor
+    paths:
+      - "src/**"
+      - "test/**"
+      - "tests/test_kyc_portal_security.py"
+      - "public/**"
+      - "migrations/**"
+      - "wrangler.11investor.toml"
+      - "package.json"
+      - "tsconfig.json"
+      - ".github/workflows/kyc-worker-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  kyc-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned project dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Type-check Worker and tests
+        run: npm run typecheck
+      - name: Run Worker unit and integration tests
+        run: npm test
+      - name: Check KYC browser JavaScript
+        run: |
+          node --check public/admin.js
+          node --check public/app.js
+          node --check public/admin-setup.js
+      - name: Run KYC portal security regression tests
+        run: python3 -m unittest discover -s tests -p "test_kyc_portal_security.py" -v
+      - name: Build 11investor without deploying
+        run: npx wrangler deploy --config wrangler.11investor.toml --dry-run
