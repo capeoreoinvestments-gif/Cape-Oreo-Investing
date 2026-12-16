@@ -34,6 +34,7 @@ jobs:
               "/verify-email.html": {"body": b"Verify", "csp": True},
               "/reset-password.html": {"body": b"Reset", "csp": True},
               "/editor.html": {"body": b"visual-editor-2026-12", "private": True, "editor": True},
+              "/editor.js": {"body": b"TRUSTED_API_ORIGIN", "private": True},
               "/owner.html": {"body": b"Owner Portal", "private": True, "csp": True},
               "/owner.js": {"body": b"X-Owner-Token", "private": True},
               "/sw.js": {"body": b"service", "service_worker": True},
