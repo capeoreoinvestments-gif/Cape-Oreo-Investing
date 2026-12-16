@@ -6,7 +6,8 @@ import {
   normalizeBitcoinMainnetAddress,
   parseBitcoinHeight,
   testBitcoinMainnetRpc,
-  validateBitcoinMainnetAddress
+  validateBitcoinMainnetAddress,
+  validateBitcoinBlockLink
 } from "../src/bitcoin-mainnet";
 
 const env = { DB: {} as D1Database, BITCOIN_ALCHEMY_API_KEY: "test-key" };
@@ -31,6 +32,15 @@ describe("Bitcoin Mainnet validation", () => {
     expect(normalizeBitcoinMainnetAddress(lower.toUpperCase())).toBe(lower);
     expect(normalizeBitcoinMainnetAddress("1BoatSLRHtKNngkdXEeobR76b53LETtpyT")).toBe("1BoatSLRHtKNngkdXEeobR76b53LETtpyT");
     expect(isBitcoinMainnetAddress("bc1q" + "a".repeat(8) + "B" + "a".repeat(21))).toBe(false);
+  });
+
+  it("requires each scanned block to extend the previously verified block", () => {
+    const previous = "1".repeat(64);
+    const current = "2".repeat(64);
+    expect(validateBitcoinBlockLink({ height: 101, hash: current, previousblockhash: previous }, 101, current, previous)).toBe(true);
+    expect(validateBitcoinBlockLink({ height: 101, hash: current, previousblockhash: "3".repeat(64) }, 101, current, previous)).toBe(false);
+    expect(validateBitcoinBlockLink({ height: 101, hash: "4".repeat(64), previousblockhash: previous }, 101, current, previous)).toBe(false);
+    expect(validateBitcoinBlockLink({ height: 0, hash: current }, 0, current, "0".repeat(64))).toBe(true);
   });
 
   it("parses safe decimal and hexadecimal block heights", () => {
