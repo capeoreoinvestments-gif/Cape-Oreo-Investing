@@ -1,0 +1,95 @@
+name: 1investor frontend-only production smoke
+
+on:
+  push:
+    branches: ["1investor/mainline"]
+    paths:
+      - "site/**"
+      - "worker.js"
+      - "wrangler.toml"
+      - ".github/workflows/frontend-production-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-production-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify production pages and security headers (frontend only)
+        env:
+          BASE_URL: https://1investor.capeoreoinvestments.workers.dev
+        run: |
+          python3 - <<'PY'
+          import os
+          import time
+          import urllib.request
+
+          base = os.environ["BASE_URL"].rstrip("/")
+          cases = {
+              "/": {"body": b"Cape Oreo", "csp": True},
+              "/index.html": {"body": b"Cape Oreo", "csp": True},
+              "/verify-email.html": {"body": b"Verify", "csp": True},
+              "/reset-password.html": {"body": b"Reset", "csp": True},
+              "/editor.html": {"body": b"visual-editor-2026-12", "private": True, "editor": True},
+              "/owner.html": {"body": b"Owner Portal", "private": True, "csp": True},
+              "/owner.js": {"body": b"X-Owner-Token", "private": True},
+              "/sw.js": {"body": b"service", "service_worker": True},
+          }
+
+          def fetch(path):
+              request = urllib.request.Request(
+                  base + path,
+                  headers={"User-Agent": "CapeOreo-Frontend-Smoke/1.0", "Cache-Control": "no-cache"},
+              )
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  return response.status, response.headers, response.read()
+
+          for path, expected in cases.items():
+              last_error = None
+              for attempt in range(5):
+                  try:
+                      status, headers, body = fetch(path)
+                      if status != 200:
+                          raise AssertionError(f"HTTP {status}")
+                      if not body:
+                          raise AssertionError("empty body")
+                      if expected["body"].lower() not in body.lower():
+                          raise AssertionError(f"expected content marker missing: {expected['body']!r}")
+                      if expected.get("private"):
+                          cache = (headers.get("Cache-Control") or "").lower().replace(" ", "")
+                          robots = (headers.get("X-Robots-Tag") or "").lower().replace(" ", "")
+                          if "no-store" not in cache:
+                              raise AssertionError(f"private asset lacks no-store: {cache!r}")
+                          if robots != "noindex,nofollow":
+                              raise AssertionError(f"private asset robots header invalid: {robots!r}")
+                          if path != "/owner.js" and (headers.get("X-Frame-Options") or "").upper() != "DENY":
+                              raise AssertionError("private HTML does not deny framing")
+                      if expected.get("csp"):
+                          policy = headers.get("Content-Security-Policy") or ""
+                          for directive in ("script-src 'self'", "script-src-attr 'none'", "frame-ancestors 'none'"):
+                              if directive not in policy:
+                                  raise AssertionError(f"missing CSP directive {directive!r}")
+                      if expected.get("editor"):
+                          policy = headers.get("Content-Security-Policy") or ""
+                          if "script-src 'self' 'unsafe-inline'" not in policy:
+                              raise AssertionError("editor's temporary inline-script allowance changed unexpectedly")
+                          if "frame-ancestors 'none'" not in policy:
+                              raise AssertionError("editor framing protection missing")
+                      if expected.get("service_worker"):
+                          cache = (headers.get("Cache-Control") or "").lower().replace(" ", "")
+                          if "no-store" not in cache:
+                              raise AssertionError("service worker must not be cached")
+                      print(f"PASS {path}: {len(body)} bytes; {headers.get('Content-Type', 'unknown')}")
+                      break
+                  except Exception as exc:
+                      last_error = exc
+                      if attempt < 4:
+                          time.sleep(10)
+              else:
+                  raise SystemExit(f"FAIL {path}: {last_error}")
+
+          print("PASS frontend production smoke checks; no backend endpoints were called")
+          PY
