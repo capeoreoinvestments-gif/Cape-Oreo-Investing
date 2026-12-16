@@ -1,0 +1,11 @@
+name = "1investor"
+compatibility_date = "2026-12-12"
+main = "worker.js"
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+# Run the Worker first so private-route response headers cannot be bypassed by static serving.
+# worker.js passes every non-private request directly to ASSETS.fetch(request).
+run_worker_first = true
+not_found_handling = "single-page-application"
