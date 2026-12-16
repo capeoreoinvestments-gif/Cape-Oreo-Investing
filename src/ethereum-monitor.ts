@@ -140,7 +140,7 @@ export const ethereumRpc = rpcRequest;
 
 async function getBlock(env: EthereumMonitorEnv, height: number, full: boolean): Promise<EthereumBlock> {
   const block = await rpcRequest(env, "eth_getBlockByNumber", [quantity(height), full]) as EthereumBlock | null;
-  if (!block || parseEthereumQuantity(block.number) !== height || !validHash(block.hash)) {
+  if (!block || parseEthereumQuantity(block.number) !== height || !validHash(block.hash) || (full && !Array.isArray(block.transactions))) {
     throw new Error("ethereum_rpc_unexpected_block_shape");
   }
   return block;
