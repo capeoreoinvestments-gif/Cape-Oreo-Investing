@@ -132,3 +132,34 @@ This branch has not been merged or deployed. Migration 0006 has not been applied
 6. Keep customer crediting disabled until independent deposit reconciliation, ledger posting/reversal tests, and a separately configured custody/signing and payout process are completed.
 
 Alchemy's standard Bitcoin JSON-RPC methods used here are separate from its indexed UTXO API add-on. This build does not depend on the paid indexed UTXO endpoints.
+
+
+## Verified release snapshot — 2026-12-16 16:40 UTC
+
+This section supersedes older deployment-status statements above where they conflict with the verified state below.
+
+### API deployment and automated validation
+
+- The integrated application API is deployed to Cloudflare Worker `11investor`, production version 74 (version ID `a706ec0c-bc41-4ede-8bad-7b5bfd4c68de`), at 100% traffic allocation.
+- The deployed source is commit `99375219840924a1e89bfe92a6370c648b695464` on `fix/alchemy-bitcoin-rpc-diagnostics`.
+- GitHub Actions run `49848723532` completed successfully. It passed dependency installation, TypeScript typecheck, unit tests, Python migration/security regression tests, browser JavaScript syntax checks, target isolation checks, Bitcoin Mainnet gating checks, Wrangler dry-run bundle validation, deployment to `11investor`, and the production health/safety smoke test.
+- The smoke test checked the production `/health` response and verified: API status is `ok`; automated signing is false; chain crediting remains disabled pending Mainnet reconciliation; Bitcoin Mainnet monitor is not configured/enabled; Ethereum monitor flag is true; TRON monitor flag is false.
+- Cloudflare version metadata confirms the existing D1 binding and secret bindings remain present. No secret values are included in this repository or this report.
+
+### Network and settlement boundary
+
+- Bitcoin Mainnet monitoring remains disabled. Do not enable it solely because scanner code or a migration exists; the RPC probe, chain identity, watchlist, block continuity, confirmation/reorg handling and operational monitoring must be independently reviewed.
+- Ethereum monitoring is configured on, but this does not establish that deposits are safely credited or that Ethereum settlement is production-approved.
+- TRON monitoring remains disabled.
+- Automated signing and customer ledger crediting remain disabled. Manual withdrawal approval is not signing or broadcasting.
+- The production health check proves the reported API health and safety flags, not end-to-end chain correctness, custody safety, or customer-funds readiness.
+
+### Portal deployment status
+
+- The Render static portal service is `cape-oreo-securities-crypto`, configured to deploy branch `main` with root directory `public`.
+- The latest Render deployment attempt failed because `public/` does not exist on the configured `main` branch. The previously live portal deployment remains in place; it has not been overwritten by the failed attempt.
+- The integrated portal exists on development branch `fix/alchemy-bitcoin-rpc-diagnostics`. The Render branch mismatch must be corrected through a supported Render service configuration change before the current portal source can be deployed. No speculative service recreation or unsafe branch merge was performed.
+
+### Source-of-truth release decision
+
+**API deployment: successful. Portal source alignment: blocked. Overall product: NOT READY for real customer funds or broad real-identity collection.** Outstanding controls include browser-based end-to-end tests, malware scanning and KYC retention/privacy controls, administrator MFA, verified production blockchain reconciliation, custody/signing controls, payout limits and operational incident/backup procedures.
