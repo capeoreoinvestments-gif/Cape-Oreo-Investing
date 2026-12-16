@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bitcoinRpcErrorCode,
   bitcoinSats,
   isBitcoinTestnet4Address,
   parseBitcoinHeight
@@ -41,5 +42,19 @@ describe("Bitcoin Testnet4 input validation", () => {
     for (const value of [-0.1, Number.NaN, Number.POSITIVE_INFINITY, "1"] as unknown[]) {
       expect(() => bitcoinSats(value)).toThrow();
     }
+  });
+});
+
+describe("Bitcoin Testnet4 RPC diagnostics", () => {
+  it("maps standard JSON-RPC errors to stable diagnostic codes", () => {
+    expect(bitcoinRpcErrorCode({ code: -32601, message: "private provider message" })).toBe("bitcoin_rpc_method_not_found");
+    expect(bitcoinRpcErrorCode({ code: -32602, message: "private provider message" })).toBe("bitcoin_rpc_invalid_params");
+    expect(bitcoinRpcErrorCode({ code: -32603 })).toBe("bitcoin_rpc_internal_error");
+  });
+
+  it("preserves unknown numeric provider codes without exposing raw messages", () => {
+    expect(bitcoinRpcErrorCode({ code: -32000, message: "contains account details" })).toBe("bitcoin_rpc_provider_error_-32000");
+    expect(bitcoinRpcErrorCode({ message: "unstructured provider detail" })).toBe("bitcoin_rpc_provider_error");
+    expect(bitcoinRpcErrorCode(null)).toBe("bitcoin_rpc_provider_error");
   });
 });
