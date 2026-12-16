@@ -137,6 +137,7 @@ jobs:
           python3 - <<'PY'
           import json
           import time
+          import urllib.error
           import urllib.parse
           import urllib.request
 
