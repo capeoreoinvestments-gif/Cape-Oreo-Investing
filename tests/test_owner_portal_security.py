@@ -34,5 +34,12 @@ class OwnerPortalSecurityTests(unittest.TestCase):
         self.assertNotIn("only the session hash is held in sessionStorage", source)
 
 
+
+    def test_owner_portal_html_escape_encodes_single_quotes(self):
+        source = Path("site/owner.js").read_text(encoding="utf-8")
+        self.assertIn('replace(/\\'/g,"&#39;")', source)
+        self.assertIn("data-email=", source)
+        self.assertIn("esc(email)", source)
+
 if __name__ == "__main__":
     unittest.main()
