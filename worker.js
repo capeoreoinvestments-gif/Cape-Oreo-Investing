@@ -77,6 +77,7 @@ export default {
       const assetResponse = await env.ASSETS.fetch(request);
       const headers = new Headers(assetResponse.headers);
       headers.set("X-Cape-Oreo-Worker", "active");
+      headers.set("X-Cape-Oreo-Route-Debug", `${pathname}|${privatePath || "public"}`);
       return new Response(assetResponse.body, {
         status: assetResponse.status,
         statusText: assetResponse.statusText,
@@ -99,6 +100,13 @@ export default {
     assetUrl.pathname = privatePath;
     const assetRequest = pathname === privatePath ? request : new Request(assetUrl, request);
     const assetResponse = await env.ASSETS.fetch(assetRequest);
-    return addPrivateHeaders(assetResponse, privatePath);
+    const privateResponse = addPrivateHeaders(assetResponse, privatePath);
+    const privateHeaders = new Headers(privateResponse.headers);
+    privateHeaders.set("X-Cape-Oreo-Route-Debug", `${pathname}|${privatePath}`);
+    return new Response(privateResponse.body, {
+      status: privateResponse.status,
+      statusText: privateResponse.statusText,
+      headers: privateHeaders
+    });
   }
 };
