@@ -64,6 +64,21 @@ export function parseBitcoinHeight(value: unknown): number {
   throw new Error("bitcoin_rpc_invalid_height");
 }
 
+export function bitcoinRpcErrorCode(error: unknown): string {
+  if (!error || typeof error !== "object") return "bitcoin_rpc_provider_error";
+  const code = (error as { code?: unknown }).code;
+  if (typeof code !== "number" || !Number.isInteger(code) || !Number.isSafeInteger(code)) {
+    return "bitcoin_rpc_provider_error";
+  }
+  if (code === -32600) return "bitcoin_rpc_invalid_request";
+  if (code === -32601) return "bitcoin_rpc_method_not_found";
+  if (code === -32602) return "bitcoin_rpc_invalid_params";
+  if (code === -32603) return "bitcoin_rpc_internal_error";
+  // Keep provider-specific numeric codes useful for diagnosis without ever
+  // logging the provider's raw message, which can contain account details.
+  return `bitcoin_rpc_provider_error_${code}`;
+}
+
 export async function bitcoinRpc(
   env: BitcoinMonitorEnv,
   method: string,
@@ -91,7 +106,7 @@ export async function bitcoinRpc(
   } catch {
     throw new Error("bitcoin_rpc_invalid_json");
   }
-  if (payload.error) throw new Error("bitcoin_rpc_method_or_provider_error");
+  if (payload.error) throw new Error(bitcoinRpcErrorCode(payload.error));
   return payload.result;
 }
 
