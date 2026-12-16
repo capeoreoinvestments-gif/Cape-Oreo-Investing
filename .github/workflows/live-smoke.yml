@@ -61,7 +61,9 @@ jobs:
                   raise RuntimeError(f"{path} returned an empty response")
               # Cloudflare Workers Builds deploys asynchronously after the GitHub push.
               # Poll for the expected headers instead of failing against the previous live version.
-              if event in ("push", "pull_request"):
+              # Worker-first private-route headers are verified only after main deployment.
+              # Branch version previews still serve assets before applying this routing configuration.
+              if event == "push":
                   for _ in range(12):
                       cache_ok = path not in ("/editor.html", "/owner.html", "/owner.js") or "no-store" in (headers.get("Cache-Control") or "").lower()
                       csp_ok = path not in ("/index.html", "/verify-email.html", "/reset-password.html", "/owner.html") or bool(headers.get("Content-Security-Policy"))
@@ -73,7 +75,7 @@ jobs:
                   else:
                       raise RuntimeError(f"{path} headers did not reach the new deployment: Cache-Control={headers.get('Cache-Control')!r}, CSP={headers.get('Content-Security-Policy')!r}")
               # Private-page headers are asserted against production after main deploys.
-              if event in ("push", "pull_request") and path in ("/editor.html", "/owner.html", "/owner.js"):
+              if event == "push" and path in ("/editor.html", "/owner.html", "/owner.js"):
                   cache_control = (headers.get("Cache-Control") or "").lower().replace(" ", "")
                   robots = (headers.get("X-Robots-Tag") or "").lower().replace(" ", "")
                   if "no-store" not in cache_control:
@@ -96,7 +98,7 @@ jobs:
                       raise RuntimeError(f"{path} must block inline event handlers; got {policy!r}")
                   if directives.get("frame-ancestors") != "'none'":
                       raise RuntimeError(f"{path} must block framing; got {policy!r}")
-              if event in ("push", "pull_request") and path == "/editor.html":
+              if event == "push" and path == "/editor.html":
                   policy = headers.get("Content-Security-Policy") or ""
                   if "script-src 'self' 'unsafe-inline'" not in policy:
                       raise RuntimeError(f"Legacy Visual Editor needs its explicitly relaxed policy until refactored; got {policy!r}")
