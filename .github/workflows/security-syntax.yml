@@ -15,6 +15,9 @@ on:
     branches: ["main", "security-hardening-2026-12"]
     paths:
       - "site/**"
+      - "worker.mjs"
+      - "wrangler.toml"
+      - "tests/worker-middleware.test.mjs"
       - "tests/test_owner_portal_security.py"
       - "tests/test_public_site_account_flow.py"
       - "tests/test_repository_scope.py"
