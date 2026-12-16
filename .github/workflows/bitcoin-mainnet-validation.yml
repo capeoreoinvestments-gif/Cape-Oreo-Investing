@@ -1,0 +1,64 @@
+name: 11investor Bitcoin Mainnet validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "test/**"
+      - "migrations/**"
+      - "wrangler.11investor.toml"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/bitcoin-mainnet-validation.yml"
+  push:
+    branches:
+      - "fix/alchemy-bitcoin-rpc-diagnostics"
+    paths:
+      - "src/**"
+      - "test/**"
+      - "migrations/**"
+      - "wrangler.11investor.toml"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/bitcoin-mainnet-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 11investor-bitcoin-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Verify Bitcoin Mainnet remains gated
+        run: |
+          grep -Eq '^BITCOIN_MAINNET_MONITOR_ENABLED = "false"$' wrangler.11investor.toml
+          ! grep -Eq 'BITCOIN_MAINNET_MONITOR_ENABLED = "true"' wrangler.11investor.toml
+
+      - name: Validate 11investor Worker bundle (no deploy)
+        run: npx wrangler deploy --dry-run --config wrangler.11investor.toml
