@@ -9,13 +9,15 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("TRON monitor address and height validation", () => {
   it("recognizes the mainnet USDT contract and decodes its payload", () => {
-    expect(isTronAddress(TRON_USDT_DEFAULT)).toBe(true);
+    expect(await isTronAddress(TRON_USDT_DEFAULT)).toBe(true);
     expect(tronAddressHex(TRON_USDT_DEFAULT)).toMatch(/^[0-9a-f]{40}$/);
   });
-  it("rejects malformed TRON addresses", () => {
-    expect(isTronAddress("")).toBe(false);
-    expect(isTronAddress("T" + "0".repeat(33))).toBe(false);
+  it("rejects malformed and checksum-invalid TRON addresses", async () => {
+    expect(await isTronAddress("")).toBe(false);
+    expect(await isTronAddress("T" + "0".repeat(33))).toBe(false);
     expect(tronAddressHex("T" + "1".repeat(33))).toBeNull();
+    const alteredChecksum = TRON_USDT_DEFAULT.slice(0, -1) + (TRON_USDT_DEFAULT.endsWith("1") ? "2" : "1");
+    expect(await isTronAddress(alteredChecksum)).toBe(false);
   });
   it("parses non-negative safe block heights", () => {
     expect(parseTronHeight(100)).toBe(100);
