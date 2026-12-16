@@ -3,6 +3,7 @@ import {
   bitcoinRpc,
   bitcoinSats,
   isBitcoinMainnetAddress,
+  normalizeBitcoinMainnetAddress,
   parseBitcoinHeight,
   testBitcoinMainnetRpc,
   validateBitcoinMainnetAddress
@@ -24,9 +25,11 @@ describe("Bitcoin Mainnet validation", () => {
     expect(isBitcoinMainnetAddress("")).toBe(false);
   });
 
-  it("normalizes uppercase bech32 but rejects mixed case", () => {
+  it("normalizes uppercase bech32 to one canonical stored address", () => {
     const lower = "bc1q" + "a".repeat(30);
     expect(isBitcoinMainnetAddress(lower.toUpperCase())).toBe(true);
+    expect(normalizeBitcoinMainnetAddress(lower.toUpperCase())).toBe(lower);
+    expect(normalizeBitcoinMainnetAddress("1BoatSLRHtKNngkdXEeobR76b53LETtpyT")).toBe("1BoatSLRHtKNngkdXEeobR76b53LETtpyT");
     expect(isBitcoinMainnetAddress("bc1q" + "a".repeat(8) + "B" + "a".repeat(21))).toBe(false);
   });
 
