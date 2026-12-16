@@ -24,11 +24,12 @@ CREATE TABLE IF NOT EXISTS bitcoin_mainnet_scanned_blocks (
 );
 
 CREATE TABLE IF NOT EXISTS bitcoin_mainnet_watchlist (
-  wallet_account_id TEXT PRIMARY KEY REFERENCES wallet_accounts(id),
+  wallet_account_id TEXT NOT NULL REFERENCES wallet_accounts(id),
   address TEXT NOT NULL UNIQUE,
   activation_height INTEGER NOT NULL CHECK (activation_height >= 0),
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','disabled')),
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (wallet_account_id, address)
 );
 
 CREATE TABLE IF NOT EXISTS bitcoin_mainnet_outputs (
