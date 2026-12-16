@@ -1,5 +1,5 @@
 import { bitcoinRpc, isBitcoinTestnet4Address, parseBitcoinHeight, scanBitcoinTestnet4 } from "./bitcoin-testnet4";
-import { bitcoinMainnetRpc, isBitcoinMainnetAddress, parseBitcoinMainnetHeight, scanBitcoinMainnet, testBitcoinMainnetRpc, validateBitcoinMainnetAddress } from "./bitcoin-mainnet";
+import { bitcoinMainnetRpc, isBitcoinMainnetAddress, normalizeBitcoinMainnetAddress, parseBitcoinMainnetHeight, scanBitcoinMainnet, testBitcoinMainnetRpc, validateBitcoinMainnetAddress } from "./bitcoin-mainnet";
 import { boundedFormData } from "./bounded-form-data";
 export interface Env {
   DB: D1Database;
@@ -318,7 +318,7 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
   if(!b||typeof b.wallet_account_id!=="string"||typeof b.address!=="string")return fail("wallet_account_id_and_bitcoin_address_required");
   const account=await env.DB.prepare("SELECT id FROM wallet_accounts WHERE id=? AND asset='BTC' AND network='BITCOIN'").bind(b.wallet_account_id).first<{id:string}>();
   if(!account)return fail("bitcoin_wallet_account_not_found",404);
-  const address=b.address.trim();
+  const address=normalizeBitcoinMainnetAddress(b.address);
   if(!isBitcoinMainnetAddress(address)||!await validateBitcoinMainnetAddress(env,address))return fail("invalid_bitcoin_mainnet_address");
   const existing=await env.DB.prepare("SELECT wallet_account_id,chain FROM deposit_addresses WHERE network='BITCOIN' AND address=?").bind(address).first<{wallet_account_id:string,chain:string}>();
   if(existing&&(existing.wallet_account_id!==account.id||existing.chain!=="mainnet"))return fail("bitcoin_address_already_assigned",409);
