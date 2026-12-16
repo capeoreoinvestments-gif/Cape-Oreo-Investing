@@ -3,6 +3,13 @@ import unittest
 
 
 class VisualEditorContractTests(unittest.TestCase):
+    def test_editor_api_origin_cannot_be_changed_to_exfiltrate_owner_session(self):
+        source = Path("site/editor.html").read_text(encoding="utf-8")
+        self.assertIn('const TRUSTED_API_ORIGIN="https://cape-oreo-backend-3.onrender.com"', source)
+        self.assertIn("function backend(){return TRUSTED_API_ORIGIN;}", source)
+        self.assertIn('id="backendUrl" value="https://cape-oreo-backend-3.onrender.com" readonly', source)
+        self.assertNotIn('function backend(){return document.getElementById("backendUrl")', source)
+
     def test_published_editor_uses_signed_owner_session(self):
         source = Path("site/editor.html").read_text(encoding="utf-8")
         self.assertIn('"X-Owner-Token":ownerToken', source)
