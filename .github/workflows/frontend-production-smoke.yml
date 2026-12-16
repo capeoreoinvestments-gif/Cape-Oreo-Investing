@@ -74,6 +74,10 @@ jobs:
                                   raise AssertionError(f"missing CSP directive {directive!r}")
                       if expected.get("editor"):
                           policy = headers.get("Content-Security-Policy") or ""
+                          if b'const TRUSTED_API_ORIGIN="https://cape-oreo-backend-3.onrender.com"' not in body:
+                              raise AssertionError("editor trusted API origin missing")
+                          if b'id="backendUrl" value="https://cape-oreo-backend-3.onrender.com" readonly' not in body:
+                              raise AssertionError("editor backend origin is not locked read-only")
                           if "script-src 'self' 'unsafe-inline'" not in policy:
                               raise AssertionError("editor's temporary inline-script allowance changed unexpectedly")
                           if "frame-ancestors 'none'" not in policy:
