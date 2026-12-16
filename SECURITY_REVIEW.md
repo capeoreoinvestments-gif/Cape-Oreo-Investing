@@ -37,3 +37,10 @@
 ## Review scope and limitations
 
 This is a source/configuration review and release-readiness snapshot, not a penetration test, legal opinion, compliance certification, custody audit or proof of live RPC connectivity. Runtime statements must be re-verified after each deployment.
+
+
+## Verified deployment correction — 2026-12-16 16:40 UTC
+
+The earlier statement above that the Bitcoin Mainnet monitor code is not deployed is stale. The current integrated Worker deployment is version 74 on Worker `11investor`; its production configuration explicitly keeps `BITCOIN_MAINNET_MONITOR_ENABLED=false`. GitHub Actions run `49848723532` passed the post-deployment health/safety smoke test. The D1 binding and seven secret bindings were retained in the deployed version metadata.
+
+This correction does not change the release decision: Bitcoin Mainnet monitoring remains off; Ethereum monitoring is configured on; TRON remains off; automated signing and customer balance crediting remain disabled. A successful API health check is not a chain reconciliation, custody audit, penetration test, legal review, or approval to accept customer funds. The Render portal deployment is still blocked by its configured `main` branch lacking the configured `public/` root directory.
