@@ -44,6 +44,44 @@ jobs:
                           time.sleep(12)
               raise RuntimeError(f"{url} failed after retries: {last}")
 
+          def csp_directives(headers):
+              policy = headers.get("Content-Security-Policy") or ""
+              directives = {}
+              for item in policy.split(";"):
+                  parts = item.strip().split(None, 1)
+                  if parts:
+                      directives[parts[0]] = parts[1] if len(parts) > 1 else ""
+              return directives
+
+          # GitHub push checks can start before the Cloudflare main build is live.
+          # Wait for the deployed CSP, editor exception, and v33 service worker before asserting production.
+          if os.getenv("GITHUB_EVENT_NAME") == "push":
+              release_ready = False
+              for attempt in range(24):
+                  try:
+                      root_headers, _ = get(base + "/")
+                      editor_headers, _ = get(base + "/editor.html")
+                      sw_body = get(base + "/sw.js")[1].decode("utf-8", "replace")
+                      root_csp = csp_directives(root_headers)
+                      editor_csp = csp_directives(editor_headers)
+                      release_ready = (
+                          root_csp.get("script-src") == "'self'"
+                          and root_csp.get("script-src-attr") == "'none'"
+                          and root_csp.get("frame-ancestors") == "'none'"
+                          and editor_csp.get("script-src") == "'self' 'unsafe-inline'"
+                          and editor_csp.get("frame-ancestors") == "'none'"
+                          and "no-store" in (editor_headers.get("Cache-Control") or "").lower()
+                          and "cape-oreo-v33-shell" in sw_body
+                      )
+                  except Exception:
+                      release_ready = False
+                  if release_ready:
+                      print("PASS production release is live with strict root CSP, safe editor exception and v33 cache")
+                      break
+                  time.sleep(10)
+              if not release_ready:
+                  raise RuntimeError("Timed out waiting for the deployed CSP, private editor headers and v33 service-worker release")
+
           for path in paths:
               headers, body = get(base + path)
               if not body:
@@ -61,11 +99,7 @@ jobs:
               # Production CSP is checked after a main-branch deploy; PRs use static config tests.
               if os.getenv("GITHUB_EVENT_NAME") == "push" and path in ("/", "/verify-email.html", "/reset-password.html", "/owner.html"):
                   policy = headers.get("Content-Security-Policy") or ""
-                  directives = {}
-                  for item in policy.split(";"):
-                      parts = item.strip().split(None, 1)
-                      if parts:
-                          directives[parts[0]] = parts[1] if len(parts) > 1 else ""
+                  directives = csp_directives(headers)
                   if directives.get("script-src") != "'self'":
                       raise RuntimeError(f"{path} must enforce same-origin scripts; got {policy!r}")
                   if directives.get("script-src-attr") != "'none'":
