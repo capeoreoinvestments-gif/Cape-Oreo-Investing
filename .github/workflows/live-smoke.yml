@@ -5,6 +5,11 @@ on:
     paths:
       - "site/**"
       - ".github/workflows/live-smoke.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "site/**"
+      - ".github/workflows/live-smoke.yml"
   workflow_dispatch:
 
 jobs:
