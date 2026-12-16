@@ -80,6 +80,12 @@ jobs:
                               raise AssertionError("editor backend origin is not locked read-only")
                           if "script-src 'self' 'unsafe-inline'" not in policy:
                               raise AssertionError("editor's temporary inline-script allowance changed unexpectedly")
+                          if "connect-src 'self' https://cape-oreo-backend-3.onrender.com" not in policy:
+                              raise AssertionError("editor API connections are not restricted to the trusted origin")
+                          if "connect-src https:" in policy:
+                              raise AssertionError("editor allows connections to arbitrary HTTPS origins")
+                          if "frame-src 'self'" not in policy:
+                              raise AssertionError("editor preview framing is not restricted to same-origin content")
                           if "frame-ancestors 'none'" not in policy:
                               raise AssertionError("editor framing protection missing")
                       if expected.get("service_worker"):
