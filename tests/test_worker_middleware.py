@@ -18,7 +18,6 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
         self.assertIn('["/owner.html", "/owner.html"]', worker)
         self.assertIn('["/owner.js", "/owner.js"]', worker)
         self.assertIn("PRIVATE_PATHS.get(normalizedPath)", worker)
-        self.assertIn('headers.set("X-Cape-Oreo-Worker", "active")', worker)
         self.assertIn('headers.set("Cache-Control", "no-store")', worker)
         self.assertIn('headers.set("X-Robots-Tag", "noindex, nofollow")', worker)
         self.assertIn('headers.set("X-Frame-Options", "DENY")', worker)
@@ -41,8 +40,9 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
     def test_non_private_assets_use_static_asset_handler(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
         self.assertIn("if (!privatePath)", worker)
-        self.assertIn("const assetResponse = await env.ASSETS.fetch(request)", worker)
-        self.assertIn('headers.set("X-Cape-Oreo-Worker", "active")', worker)
+        self.assertIn("return env.ASSETS.fetch(request)", worker)
+        self.assertNotIn("X-Cape-Oreo-Worker", worker)
+        self.assertNotIn("X-Cape-Oreo-Route-Debug", worker)
 
 
 if __name__ == "__main__":
