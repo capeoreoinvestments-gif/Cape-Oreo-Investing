@@ -61,3 +61,9 @@ jobs:
 
       - name: Validate 11investor Worker bundle (no deploy)
         run: npx wrangler deploy --dry-run --config wrangler.11investor.toml
+
+      - name: Deploy validated commit to 11investor only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/fix/alchemy-bitcoin-rpc-diagnostics'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --config wrangler.11investor.toml
