@@ -249,7 +249,7 @@ export async function scanTronMainnet(env: TronMonitorEnv, maxBlocks = 2): Promi
       if (typeof receipt.id !== "string" || !blockTransactionIds.has(receipt.id.toLowerCase()) || !Array.isArray(receipt.log)) continue;
       if (receipt.blockNumber !== undefined && parseTronHeight(receipt.blockNumber) !== height) continue;
       const status = String(receipt.receipt?.result || receipt.result || "").toUpperCase();
-      if (["FAILED", "REVERT", "OUT_OF_ENERGY", "OUT_OF_TIME", "ILLEGAL_OPERATION"].includes(status)) continue;
+      if (status !== "SUCCESS") continue;
       for (let logIndex = 0; logIndex < receipt.log.length; logIndex++) {
         const log = receipt.log[logIndex];
         if (normalizeTronHexAddress(String(log.address || "")) !== contractHex || !Array.isArray(log.topics)) continue;
