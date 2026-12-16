@@ -1,6 +1,9 @@
 name = "1investor"
 compatibility_date = "2026-12-12"
+main = "worker.js"
 
 [assets]
 directory = "./site"
+binding = "ASSETS"
+run_worker_first = ["/editor.html", "/owner.html", "/owner.js"]
 not_found_handling = "single-page-application"
