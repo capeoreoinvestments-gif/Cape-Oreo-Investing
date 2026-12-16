@@ -47,7 +47,7 @@ describe("Bitcoin Mainnet validation", () => {
 
 describe("Bitcoin Mainnet RPC", () => {
   it("uses the Mainnet Alchemy endpoint and returns JSON-RPC results", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ result: 100 }), { status: 200 }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: 100 }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     await expect(bitcoinRpc(env, "getblockcount")).resolves.toBe(100);
     expect(fetchMock.mock.calls[0][0]).toBe("https://bitcoin-mainnet.g.alchemy.com/v2/test-key");
@@ -57,17 +57,29 @@ describe("Bitcoin Mainnet RPC", () => {
     await expect(bitcoinRpc({ DB: {} as D1Database }, "getblockcount")).rejects.toThrow("bitcoin_rpc_secret_not_configured");
   });
 
+  it("rejects malformed or mismatched JSON-RPC envelopes", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ jsonrpc: "2.0", id: 2, result: 100 }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(bitcoinRpc(env, "getblockcount")).rejects.toThrow("bitcoin_rpc_invalid_envelope");
+  });
+
+  it("rejects successful HTTP responses without a JSON-RPC result", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ jsonrpc: "2.0", id: 1 }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(bitcoinRpc(env, "getblockcount")).rejects.toThrow("bitcoin_rpc_missing_result");
+  });
+
   it("rejects a provider response from the wrong chain", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ result: { chain: "test" } }), { status: 200 }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { chain: "test" } }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     await expect(testBitcoinMainnetRpc(env)).rejects.toThrow("bitcoin_rpc_wrong_network");
   });
 
   it("checks Mainnet identity, tip hash and full block shape", async () => {
     const responses = [
-      { result: { chain: "main", blocks: 100, headers: 100, initialblockdownload: false } },
-      { result: hash },
-      { result: { height: 100, hash, tx: [{ txid: "abc", vout: [] }] } }
+      { jsonrpc: "2.0", id: 1, result: { chain: "main", blocks: 100, headers: 100, initialblockdownload: false } },
+      { jsonrpc: "2.0", id: 1, result: hash },
+      { jsonrpc: "2.0", id: 1, result: { height: 100, hash, tx: [{ txid: "abc", vout: [] }] } }
     ];
     const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify(responses.shift()), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -80,7 +92,7 @@ describe("Bitcoin Mainnet RPC", () => {
   });
 
   it("validates an address against the provider, not just a prefix", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ result: { isvalid: true } }), { status: 200 }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { isvalid: true } }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     expect(await validateBitcoinMainnetAddress(env, "bc1q" + "a".repeat(30))).toBe(true);
     expect(fetchMock.mock.calls[0][1].body).toContain('"method":"validateaddress"');
