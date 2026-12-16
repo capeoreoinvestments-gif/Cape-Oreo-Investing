@@ -49,6 +49,17 @@ class KycPortalSecurityTests(unittest.TestCase):
     def test_admin_console_has_external_script_and_strict_script_policy(self):
         self.inspect_page("admin.html", "/admin.js")
 
+    def test_registration_persists_and_displays_full_name(self):
+        app = (PUBLIC / "app.js").read_text(encoding="utf-8")
+        api = (Path("src") / "index.ts").read_text(encoding="utf-8")
+        migration = (Path("migrations") / "0007_user_full_name.sql").read_text(encoding="utf-8")
+        admin = (PUBLIC / "admin.js").read_text(encoding="utf-8")
+        self.assertIn("full_name:$('fullName').value.trim()", app)
+        self.assertIn("INSERT INTO users(id,email,full_name,password_hash)", api)
+        self.assertIn("SELECT u.id,u.email,u.full_name,u.role FROM auth_sessions", api)
+        self.assertIn("ALTER TABLE users ADD COLUMN full_name TEXT", migration)
+        self.assertIn("x.full_name||'—'", admin)
+
 
 if __name__ == "__main__":
     unittest.main()
