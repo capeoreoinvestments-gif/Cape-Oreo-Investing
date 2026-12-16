@@ -31,7 +31,9 @@
       "a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role=button]:focus-visible{outline:2px solid #00E5FF!important;outline-offset:3px!important}",
       "#co-capability-toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:10000;max-width:620px;margin:0 auto;padding:14px 18px;border:1px solid rgba(255,215,0,.55);border-radius:14px;background:#08111f;color:#fff;box-shadow:0 14px 48px rgba(0,0,0,.48);font:600 14px/1.5 system-ui,sans-serif}",
       "@media(max-width:767px){header{position:relative;z-index:60}header nav:not(.co-menu-open){display:none!important}header nav.co-menu-open{position:absolute!important;top:calc(100% + 8px)!important;left:12px!important;right:12px!important;z-index:100!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;max-height:calc(100dvh - 110px)!important;overflow-y:auto!important;padding:14px!important;border:1px solid rgba(0,229,255,.28)!important;border-radius:16px!important;background:rgba(3,10,24,.98)!important;box-shadow:0 18px 55px rgba(0,0,0,.55)!important;backdrop-filter:blur(18px)}header nav.co-menu-open a,header nav.co-menu-open button{width:100%!important;min-height:44px!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;padding:11px 13px!important;text-align:left!important;border-radius:10px!important}#section-plans .tilt{height:100%}#section-plans article{min-height:100%}}",
-      "@media(prefers-reduced-motion:reduce){html:focus-within{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}"
+      "@media(prefers-reduced-motion:reduce){html:focus-within{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}",
+      "@media(max-width:1023px){#co-dashboard-mobile-toggle{display:flex!important;width:100%;min-height:46px;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border:1px solid rgba(0,229,255,.35);border-radius:12px;background:#0b1830;color:#fff;font:700 14px/1.4 system-ui,sans-serif;text-align:left}#co-dashboard-section-nav{display:none!important;width:100%}#co-dashboard-section-nav.co-dashboard-nav-open{display:block!important}}",
+      "@media(min-width:1024px){#co-dashboard-mobile-toggle{display:none!important}}"
     ].join("\n");
     document.head.appendChild(style);
   }
@@ -149,13 +151,71 @@
         // Keep the static disclosure in place; never relabel or invent a zero balance on error.
       });
   }
+  function syncDashboardMobileNav(){
+    var aside=Array.prototype.slice.call(document.querySelectorAll("#root aside")).find(function(el){
+      var nav=el.querySelector("nav");
+      return nav && /overview/i.test(nav.textContent||"") && /portfolio/i.test(nav.textContent||"");
+    });
+    var toggle=document.getElementById("co-dashboard-mobile-toggle");
+    if(!aside){
+      if(toggle)toggle.remove();
+      return;
+    }
+    aside.id="co-dashboard-section-nav";
+    var nav=aside.querySelector("nav");
+    if(nav){
+      nav.setAttribute("aria-label","Dashboard sections");
+      Array.prototype.forEach.call(nav.querySelectorAll("button"),function(button){
+        var selected=String(button.className||"").indexOf("bg-[#FFD700]")!==-1;
+        if(selected)button.setAttribute("aria-current","page");
+        else button.removeAttribute("aria-current");
+      });
+    }
+    var parent=aside.parentElement;
+    if(!parent)return;
+    if(!toggle){
+      toggle=document.createElement("button");
+      toggle.id="co-dashboard-mobile-toggle";
+      toggle.type="button";
+      toggle.setAttribute("aria-controls","co-dashboard-section-nav");
+      toggle.setAttribute("aria-expanded","false");
+      toggle.textContent="Open dashboard sections";
+      parent.insertBefore(toggle,aside);
+    }else if(toggle.parentElement!==parent){
+      parent.insertBefore(toggle,aside);
+    }
+    var open=aside.classList.contains("co-dashboard-nav-open");
+    toggle.setAttribute("aria-expanded",open?"true":"false");
+    toggle.textContent=open?"Close dashboard sections":"Open dashboard sections";
+  }
   function start(){
-    installStyles();applyDisabledState(document);syncMenuState();updatePayoutSummary();
+    installStyles();applyDisabledState(document);syncMenuState();syncDashboardMobileNav();updatePayoutSummary();
+    document.addEventListener("click",function(event){
+      var toggle=event.target&&event.target.closest?event.target.closest("#co-dashboard-mobile-toggle"):null;
+      if(toggle){
+        var aside=document.getElementById("co-dashboard-section-nav");
+        if(aside){
+          var open=!aside.classList.contains("co-dashboard-nav-open");
+          aside.classList.toggle("co-dashboard-nav-open",open);
+          toggle.setAttribute("aria-expanded",open?"true":"false");
+          toggle.textContent=open?"Close dashboard sections":"Open dashboard sections";
+        }
+        return;
+      }
+      var item=event.target&&event.target.closest?event.target.closest("#co-dashboard-section-nav nav button"):null;
+      if(item){
+        var aside=document.getElementById("co-dashboard-section-nav");
+        var button=document.getElementById("co-dashboard-mobile-toggle");
+        if(aside)aside.classList.remove("co-dashboard-nav-open");
+        if(button){button.setAttribute("aria-expanded","false");button.textContent="Open dashboard sections";}
+      }
+    },true);
     var observer=new MutationObserver(function(records){
       records.forEach(function(record){
         if(record.type==="childList")record.addedNodes.forEach(function(node){if(node&&node.nodeType===1)applyDisabledState(node);});
       });
       syncMenuState();
+      syncDashboardMobileNav();
     });
     if(document.body)observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
     setTimeout(applyDisabledState,500);
