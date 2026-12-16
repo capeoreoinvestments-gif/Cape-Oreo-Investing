@@ -24,7 +24,7 @@ The root `wrangler.toml` is the production configuration. It serves `site/` as s
 - `site/_headers` — security and caching response headers.
 - `site/sw.js` — service-worker cache and offline shell behavior.
 - `tests/` — regression tests for the customer account flows, Owner Portal and repository scope.
-- `.github/workflows/` — 1investor security, syntax and live smoke checks.
+- `.github/workflows/` — 1investor security, syntax and frontend-only production smoke checks.
 
 ## Owner interfaces
 
