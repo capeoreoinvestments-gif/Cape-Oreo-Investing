@@ -208,29 +208,41 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('JSON.stringify(Object.values(binanceSymbols))', bundle)
         self.assertIn('if(priceMap.usdt==null)priceMap.usdt=1', bundle)
 
-    def test_enforced_csp_covers_public_auth_and_owner_pages(self):
+    def test_enforced_csp_covers_the_site_with_a_legacy_editor_exception(self):
         raw = Path("site/_headers").read_text(encoding="utf-8")
         sections = {}
         current = None
         for line in raw.splitlines():
             if line and not line[0].isspace() and line.startswith("/"):
                 current = line.strip()
-            elif current and line.strip().startswith("Content-Security-Policy:"):
-                sections[current] = line.split(":", 1)[1].strip()
+            elif current:
+                sections.setdefault(current, []).append(line.strip())
 
-        for route in ("/", "/index.html", "/verify-email.html", "/reset-password.html", "/owner.html"):
-            with self.subTest(route=route):
-                policy = sections.get(route, "")
-                self.assertTrue(policy, f"Missing enforced CSP for {route}")
-                directives = {}
-                for item in policy.split(";"):
-                    parts = item.strip().split(None, 1)
-                    if parts:
-                        directives[parts[0]] = parts[1] if len(parts) > 1 else ""
-                self.assertEqual(directives.get("script-src"), "'self'")
-                self.assertEqual(directives.get("script-src-attr"), "'none'")
-                self.assertEqual(directives.get("object-src"), "'none'")
-                self.assertEqual(directives.get("frame-ancestors"), "'none'")
+        global_policy = next(
+            (line.split(":", 1)[1].strip() for line in sections.get("/*", [])
+             if line.startswith("Content-Security-Policy:")),
+            ""
+        )
+        self.assertTrue(global_policy, "Missing enforced CSP for all static pages")
+        directives = {}
+        for item in global_policy.split(";"):
+            parts = item.strip().split(None, 1)
+            if parts:
+                directives[parts[0]] = parts[1] if len(parts) > 1 else ""
+        self.assertEqual(directives.get("script-src"), "'self'")
+        self.assertEqual(directives.get("script-src-attr"), "'none'")
+        self.assertEqual(directives.get("object-src"), "'none'")
+        self.assertEqual(directives.get("frame-ancestors"), "'none'")
+
+        editor_rules = sections.get("/editor.html", [])
+        self.assertIn("! Content-Security-Policy", editor_rules)
+        editor_policy = next(
+            (line.split(":", 1)[1].strip() for line in editor_rules
+             if line.startswith("Content-Security-Policy:")),
+            ""
+        )
+        self.assertIn("script-src 'self' 'unsafe-inline'", editor_policy)
+        self.assertIn("frame-ancestors 'none'", editor_policy)
 
     def test_csp_protected_pages_do_not_depend_on_inline_scripts_or_event_handlers(self):
         from html.parser import HTMLParser
