@@ -48,7 +48,7 @@ async function loadBitcoinMainnetOutputs(){
 $('testBitcoinMainnetRpc').addEventListener('click',async()=>{
  const btn=$('testBitcoinMainnetRpc'),status=$('bitcoinMainnetRpcStatus');btn.disabled=true;status.textContent='Checking Bitcoin Mainnet RPC and chain identity…';
  try{const d=await api('/api/v1/admin/chain/bitcoin-mainnet/rpc-test',{method:'POST'});status.textContent='Passed · '+d.provider+' · '+d.network+' · tip '+d.block_height+' · headers '+d.headers_height+' · '+d.transactions_in_tip_block+' transactions in tip block · initial block download '+d.initial_block_download;toast('Bitcoin Mainnet RPC test passed')}
- catch(e){const detail=e.message==='bitcoin_rpc_http_403'?'Alchemy returned HTTP 403. Check that Bitcoin Mainnet API access is enabled for this Alchemy app, that this is the matching API key, and that the key is active. Do not paste the key into chat.':e.message;status.textContent='Failed: '+detail;toast('Bitcoin Mainnet RPC test failed: '+e.message)}
+ catch(e){const detail=e.message==='bitcoin_rpc_http_403'?'Alchemy refused this request. In the Alchemy Dashboard, open this app’s Endpoints tab and enable Bitcoin (the Bitcoin-family API toggle), then retry. Confirm the app is using Bitcoin Mainnet. The existing key should work after access is enabled; do not rotate it just for this error or paste it into chat.':e.message;status.textContent='Failed: '+detail;toast('Bitcoin Mainnet RPC test failed: '+e.message)}
  finally{btn.disabled=false}
 });
 $('runBitcoinMainnetScan').addEventListener('click',async()=>{
