@@ -48,17 +48,17 @@ jobs:
               headers, body = get(base + path)
               if not body:
                   raise RuntimeError(f"{path} returned an empty response")
-              if os.getenv("GITHUB_EVENT_NAME") == "push" and path == "/editor.html":
-                  editor_html = body.decode("utf-8", "replace")
-                  if "<title>Cape Oreo — Visual Editor</title>" not in editor_html or "visual-editor-2026-12" not in editor_html:
-                      raise RuntimeError("Visual Editor route did not serve the deployed editor.html asset; it may be falling back to index.html")
               # Cloudflare Workers Builds deploys asynchronously after the GitHub push.
               # Poll for the expected headers instead of failing against the previous live version.
               if os.getenv("GITHUB_EVENT_NAME") == "push":
                   for _ in range(12):
                       cache_ok = path not in ("/editor.html", "/owner.html", "/owner.js") or "no-store" in (headers.get("Cache-Control") or "").lower()
                       csp_ok = path not in ("/index.html", "/verify-email.html", "/reset-password.html", "/owner.html") or bool(headers.get("Content-Security-Policy"))
-                      editor_ok = path != "/editor.html" or "script-src 'self' 'unsafe-inline'" in (headers.get("Content-Security-Policy") or "")
+                      editor_ok = path != "/editor.html" or (
+                          "script-src 'self' 'unsafe-inline'" in (headers.get("Content-Security-Policy") or "")
+                          and "<title>Cape Oreo — Visual Editor</title>" in body.decode("utf-8", "replace")
+                          and "visual-editor-2026-12" in body.decode("utf-8", "replace")
+                      )
                       if cache_ok and csp_ok and editor_ok:
                           break
                       time.sleep(10)
