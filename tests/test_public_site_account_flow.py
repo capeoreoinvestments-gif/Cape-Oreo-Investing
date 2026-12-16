@@ -208,6 +208,76 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('JSON.stringify(Object.values(binanceSymbols))', bundle)
         self.assertIn('if(priceMap.usdt==null)priceMap.usdt=1', bundle)
 
+    def test_enforced_csp_covers_public_auth_and_owner_pages(self):
+        raw = Path("site/_headers").read_text(encoding="utf-8")
+        sections = {}
+        current = None
+        for line in raw.splitlines():
+            if line and not line[0].isspace() and line.startswith("/"):
+                current = line.strip()
+            elif current and line.strip().startswith("Content-Security-Policy:"):
+                sections[current] = line.split(":", 1)[1].strip()
+
+        for route in ("/", "/index.html", "/verify-email.html", "/reset-password.html", "/owner.html"):
+            with self.subTest(route=route):
+                policy = sections.get(route, "")
+                self.assertTrue(policy, f"Missing enforced CSP for {route}")
+                directives = {}
+                for item in policy.split(";"):
+                    parts = item.strip().split(None, 1)
+                    if parts:
+                        directives[parts[0]] = parts[1] if len(parts) > 1 else ""
+                self.assertEqual(directives.get("script-src"), "'self'")
+                self.assertEqual(directives.get("script-src-attr"), "'none'")
+                self.assertEqual(directives.get("object-src"), "'none'")
+                self.assertEqual(directives.get("frame-ancestors"), "'none'")
+
+    def test_csp_protected_pages_do_not_depend_on_inline_scripts_or_event_handlers(self):
+        from html.parser import HTMLParser
+
+        class MarkupAudit(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.inline_scripts = []
+                self.inline_handlers = []
+
+            def handle_starttag(self, tag, attrs):
+                values = dict(attrs)
+                if tag.lower() == "script" and not values.get("src"):
+                    self.inline_scripts.append(tag)
+                for name, value in attrs:
+                    if name.lower().startswith("on"):
+                        self.inline_handlers.append((name, value))
+
+        for page in ("index.html", "verify-email.html", "reset-password.html", "owner.html"):
+            audit = MarkupAudit()
+            audit.feed(Path("site", page).read_text(encoding="utf-8"))
+            with self.subTest(page=page):
+                self.assertEqual(audit.inline_scripts, [])
+                self.assertEqual(audit.inline_handlers, [])
+
+    def test_owner_and_editor_routes_keep_private_response_headers(self):
+        raw = Path("site/_headers").read_text(encoding="utf-8")
+        sections = {}
+        current = None
+        for line in raw.splitlines():
+            if line and not line[0].isspace() and line.startswith("/"):
+                current = line.strip()
+            elif current:
+                sections.setdefault(current, []).append(line.strip())
+
+        for route in ("/editor.html", "/owner.html", "/owner.js"):
+            with self.subTest(route=route):
+                rules = sections.get(route, [])
+                self.assertTrue(any(x.lower().startswith("cache-control:") and "no-store" in x.lower() for x in rules))
+                self.assertTrue(any(x.lower() == "x-robots-tag: noindex, nofollow" for x in rules))
+
+    def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
+        worker = Path("site/sw.js").read_text(encoding="utf-8")
+        self.assertIn("const CACHE = 'cape-oreo-v33-shell';", worker)
+        self.assertNotIn("const CACHE = 'cape-oreo-v31-shell';", worker)
+        self.assertNotIn("const CACHE = 'cape-oreo-v32-shell';", worker)
+
 
 if __name__ == "__main__":
     unittest.main()
