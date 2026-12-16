@@ -6,7 +6,7 @@ on:
       - "site/**"
       - ".github/workflows/live-smoke.yml"
   push:
-    branches: ["main"]
+    branches: ["main", "quality/item-4-responsive-audit"]
     paths:
       - "site/**"
       - ".github/workflows/live-smoke.yml"
