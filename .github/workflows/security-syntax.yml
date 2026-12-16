@@ -6,6 +6,7 @@ on:
       - "site/**"
       - "tests/test_owner_portal_security.py"
       - "tests/test_public_site_account_flow.py"
+      - "tests/test_repository_scope.py"
       - ".github/workflows/security-syntax.yml"
   push:
     branches: ["main", "security-hardening-2026-12"]
@@ -67,3 +68,5 @@ jobs:
         run: python3 -m unittest discover -s tests -p "test_owner_portal_security.py" -v
       - name: Run 1investor public account-flow regression tests
         run: python3 -m unittest discover -s tests -p "test_public_site_account_flow.py" -v
+      - name: Verify repository contains only 1investor project files
+        run: python3 -m unittest discover -s tests -p "test_repository_scope.py" -v
