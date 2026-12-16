@@ -3,8 +3,13 @@
 -- No balances, ledger entries, deposits, or withdrawals are changed.
 
 ALTER TABLE deposit_addresses
-  ADD COLUMN chain TEXT NOT NULL DEFAULT 'testnet4'
-  CHECK (chain IN ('testnet4', 'mainnet'));
+  ADD COLUMN chain TEXT
+  CHECK (chain IS NULL OR chain IN ('testnet4', 'mainnet'));
+
+-- Only Bitcoin addresses are chain-labelled; TRON and EVM addresses stay NULL.
+UPDATE deposit_addresses
+SET chain = 'testnet4'
+WHERE network = 'BITCOIN';
 
 CREATE TABLE IF NOT EXISTS bitcoin_mainnet_monitor_state (
   id TEXT PRIMARY KEY CHECK (id = 'bitcoin-mainnet'),
