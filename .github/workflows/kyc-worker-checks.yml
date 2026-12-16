@@ -5,7 +5,7 @@ on:
     paths:
       - "src/**"
       - "test/**"
-      - "tests/test_kyc_portal_security.py"
+      - "tests/**"
       - "public/**"
       - "migrations/**"
       - "wrangler.11investor.toml"
@@ -51,5 +51,7 @@ jobs:
           node --check public/admin-setup.js
       - name: Run KYC portal security regression tests
         run: python3 -m unittest discover -s tests -p "test_kyc_portal_security.py" -v
+      - name: Test Bitcoin Mainnet migration in isolated SQLite
+        run: python3 -m unittest discover -s tests -p "test_bitcoin_mainnet_migration.py" -v
       - name: Build 11investor without deploying
         run: npx wrangler deploy --config wrangler.11investor.toml --dry-run
