@@ -27,7 +27,14 @@ jobs:
           import urllib.request
           from urllib.error import URLError, HTTPError
 
+          event = os.getenv("GITHUB_EVENT_NAME", "")
           base = "https://1investor.capeoreoinvestments.workers.dev"
+          if event == "pull_request":
+              preview_branch = os.getenv("GITHUB_HEAD_REF", "").replace("/", "-")
+              if not preview_branch:
+                  raise RuntimeError("PR preview branch name is unavailable")
+              base = f"https://{preview_branch}-1investor.capeoreoinvestments.workers.dev"
+          print(f"Testing deployed site: {base}")
           paths = ["/", "/index.html", "/verify-email.html", "/reset-password.html", "/editor.html", "/owner.html", "/owner.js", "/js/cape-inline-0.js", "/js/cape-inline-1.js", "/js/verify-email.js", "/js/reset-password.js"]
 
           def get(url, attempts=6):
@@ -52,7 +59,7 @@ jobs:
                   raise RuntimeError(f"{path} returned an empty response")
               # Cloudflare Workers Builds deploys asynchronously after the GitHub push.
               # Poll for the expected headers instead of failing against the previous live version.
-              if os.getenv("GITHUB_EVENT_NAME") == "push":
+              if event == "push":
                   for _ in range(12):
                       cache_ok = path not in ("/editor.html", "/owner.html", "/owner.js") or "no-store" in (headers.get("Cache-Control") or "").lower()
                       csp_ok = path not in ("/index.html", "/verify-email.html", "/reset-password.html", "/owner.html") or bool(headers.get("Content-Security-Policy"))
@@ -64,7 +71,7 @@ jobs:
                   else:
                       raise RuntimeError(f"{path} headers did not reach the new deployment: Cache-Control={headers.get('Cache-Control')!r}, CSP={headers.get('Content-Security-Policy')!r}")
               # Private-page headers are asserted against production after main deploys.
-              if os.getenv("GITHUB_EVENT_NAME") == "push" and path in ("/editor.html", "/owner.html", "/owner.js"):
+              if event == "push" and path in ("/editor.html", "/owner.html", "/owner.js"):
                   cache_control = (headers.get("Cache-Control") or "").lower().replace(" ", "")
                   robots = (headers.get("X-Robots-Tag") or "").lower().replace(" ", "")
                   if "no-store" not in cache_control:
@@ -87,7 +94,7 @@ jobs:
                       raise RuntimeError(f"{path} must block inline event handlers; got {policy!r}")
                   if directives.get("frame-ancestors") != "'none'":
                       raise RuntimeError(f"{path} must block framing; got {policy!r}")
-              if os.getenv("GITHUB_EVENT_NAME") == "push" and path == "/editor.html":
+              if event == "push" and path == "/editor.html":
                   policy = headers.get("Content-Security-Policy") or ""
                   if "script-src 'self' 'unsafe-inline'" not in policy:
                       raise RuntimeError(f"Legacy Visual Editor needs its explicitly relaxed policy until refactored; got {policy!r}")
