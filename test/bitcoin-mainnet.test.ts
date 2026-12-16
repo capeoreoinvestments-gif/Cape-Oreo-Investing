@@ -78,6 +78,43 @@ describe("Bitcoin Mainnet RPC", () => {
     await expect(bitcoinRpc(env, "getblockcount")).rejects.toThrow("bitcoin_rpc_invalid_api_key");
   });
 
+
+
+  it("caps provider error reads at 4096 bytes and cancels the remaining stream", async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(
+          '{"error":"Monthly capacity limit exceeded."}' + "x".repeat(4096)
+        ));
+      },
+      cancel() { cancelled = true; }
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(body, { status: 403 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(bitcoinRpc(env, "getblockcount")).rejects.toThrow("bitcoin_rpc_capacity_limit");
+    expect(cancelled).toBe(true);
+  });
+
+  it("falls back to a safe HTTP diagnostic when reading the provider error body fails", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.error(new Error("sensitive provider URL https://example.invalid/v2/private-key"));
+      }
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(body, { status: 403 }));
+    vi.stubGlobal("fetch", fetchMock);
+    let message = "";
+    try {
+      await bitcoinRpc(env, "getblockcount");
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toBe("bitcoin_rpc_http_403");
+    expect(message).not.toContain("example.invalid");
+    expect(message).not.toContain("private-key");
+  });
+
   it("rejects missing provider credentials", async () => {
     await expect(bitcoinRpc({ DB: {} as D1Database }, "getblockcount")).rejects.toThrow("bitcoin_rpc_secret_not_configured");
   });
