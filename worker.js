@@ -28,15 +28,19 @@ const EDITOR_POLICY = [
   "frame-ancestors 'none'"
 ].join("; ");
 
-const PRIVATE_PATHS = new Set([
-  "/editor.html",
-  "/owner.html",
-  "/owner.js"
+const PRIVATE_PATHS = new Map([
+  // Cloudflare's static-asset HTML handling can present /file.html to the
+  // Worker as /file. Match both URL forms and always fetch the canonical file.
+  ["/editor", "/editor.html"],
+  ["/editor.html", "/editor.html"],
+  ["/owner", "/owner.html"],
+  ["/owner.html", "/owner.html"],
+  ["/owner.js", "/owner.js"]
 ]);
 
 function resolvePrivatePath(pathname) {
   const normalizedPath = pathname.replace(/\/+$/, "") || "/";
-  return PRIVATE_PATHS.has(normalizedPath) ? normalizedPath : null;
+  return PRIVATE_PATHS.get(normalizedPath) || null;
 }
 
 function addPrivateHeaders(response, pathname) {
