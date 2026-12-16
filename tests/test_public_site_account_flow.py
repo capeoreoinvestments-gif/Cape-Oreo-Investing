@@ -309,5 +309,36 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn("const CACHE = 'cape-oreo-v32-shell';", worker)
 
 
+
+    def test_private_route_worker_middleware_uses_worker_first_for_three_paths(self):
+        config = Path("wrangler.toml").read_text(encoding="utf-8")
+        worker = Path("worker.mjs").read_text(encoding="utf-8")
+        self.assertIn('main = "worker.mjs"', config)
+        self.assertIn('binding = "ASSETS"', config)
+        self.assertIn('run_worker_first = ["/editor.html", "/owner.html", "/owner.js"]', config)
+        self.assertIn('const PRIVATE_PATHS = new Set([', worker)
+        for path in ("/editor.html", "/owner.html", "/owner.js"):
+            with self.subTest(path=path):
+                self.assertIn('"' + path + '"', worker)
+        for header, value in (
+            ("Cache-Control", "no-store"),
+            ("X-Robots-Tag", "noindex, nofollow"),
+            ("X-Frame-Options", "DENY"),
+            ("X-Content-Type-Options", "nosniff"),
+        ):
+            with self.subTest(header=header):
+                self.assertIn(f'headers.set("{header}", "{value}")', worker)
+
+    def test_owner_and_editor_get_separate_csp_policies(self):
+        worker = Path("worker.mjs").read_text(encoding="utf-8")
+        self.assertIn('headers.set("Content-Security-Policy", EDITOR_POLICY)', worker)
+        self.assertIn('headers.set("Content-Security-Policy", OWNER_POLICY)', worker)
+        self.assertIn('"script-src-attr \'unsafe-inline\'"', worker)
+        self.assertIn('"script-src-attr \'none\'"', worker)
+        self.assertIn('"frame-ancestors \'none\'"', worker)
+        self.assertIn('return env.ASSETS.fetch(request)', worker)
+        self.assertIn('return new Response("Method not allowed"', worker)
+
+
 if __name__ == "__main__":
     unittest.main()
