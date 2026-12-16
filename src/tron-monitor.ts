@@ -170,7 +170,7 @@ async function scanReceipts(env: TronMonitorEnv, height: number): Promise<TronRe
 }
 
 export async function scanTronMainnet(env: TronMonitorEnv, maxBlocks = 2): Promise<TronScanResult> {
-  if (!Number.isInteger(maxBlocks) || maxBlocks < 1 || maxBlocks > 10) throw new Error("tron_scan_block_limit_invalid");
+  if (!Number.isInteger(maxBlocks) || maxBlocks < 1 || maxBlocks > 50) throw new Error("tron_scan_block_limit_invalid");
   const tip = await getTip(env);
   const contractText = env.TRON_USDT_CONTRACT || TRON_USDT_DEFAULT;
   if (contractText.startsWith("T") && !await isTronAddress(contractText)) {
@@ -257,8 +257,9 @@ export async function scanTronMainnet(env: TronMonitorEnv, maxBlocks = 2): Promi
     for (const receipt of receiptsByBlock.get(height) || []) {
       if (typeof receipt.id !== "string" || !blockTransactionIds.has(receipt.id.toLowerCase()) || !Array.isArray(receipt.log)) continue;
       if (receipt.blockNumber !== undefined && parseTronHeight(receipt.blockNumber) !== height) continue;
-      const status = String(receipt.receipt?.result || receipt.result || "").toUpperCase();
-      if (status !== "SUCCESS") continue;
+      const transactionStatus = String(receipt.result || "").toUpperCase();
+      const contractStatus = String(receipt.receipt?.result || "").toUpperCase();
+      if (transactionStatus === "FAILED" || contractStatus !== "SUCCESS") continue;
       for (let logIndex = 0; logIndex < receipt.log.length; logIndex++) {
         const log = receipt.log[logIndex];
         if (normalizeTronHexAddress(String(log.address || "")) !== contractHex || !Array.isArray(log.topics)) continue;
