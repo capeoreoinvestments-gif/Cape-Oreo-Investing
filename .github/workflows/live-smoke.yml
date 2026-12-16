@@ -52,6 +52,17 @@ jobs:
           home = get(base + "/")[1].decode("utf-8", "replace")
           if "Cape Oreo" not in home:
               raise RuntimeError("Homepage brand marker missing")
+
+          bundle = get(base + "/js/cape-inline-1.js")[1].decode("utf-8", "replace")
+          required = (
+              'bc(emailSent?"Account created. Verify your email before signing in.":',
+              'restoreFallback=window.setTimeout(()=>cv(!0),3000)',
+              '/api/market/binance/ticker/24hr?symbols=',
+          )
+          missing = [marker for marker in required if marker not in bundle]
+          if missing:
+              raise RuntimeError(f"Deployed application bundle is missing release markers: {missing}")
+          print(f"PASS deployed application bundle contains registration, startup and market-fallback changes ({len(bundle)} characters)")
           print("PASS public site entry and account-flow assets")
           PY
 
