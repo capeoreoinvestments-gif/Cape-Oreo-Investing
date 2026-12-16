@@ -77,6 +77,15 @@ class BitcoinMainnetMigrationTests(unittest.TestCase):
                 "VALUES ('o2','btc1','tx1',0,'bc1qmain','1200',900001,'block1')"
             )
 
+    def test_empty_or_non_numeric_output_amounts_are_rejected(self):
+        for index, amount in enumerate(("", "1.5", "-1")):
+            with self.subTest(amount=amount):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    self.db.execute(
+                        "INSERT INTO bitcoin_mainnet_outputs(id,wallet_account_id,tx_hash,output_index,address,amount_sats,block_height,block_hash) VALUES (?,?,?,?,?,?,?,?)",
+                        (f"bad-{index}", "btc1", f"bad-{index}", 0, "bc1qmain", amount, 900001, "block1"),
+                    )
+
     def test_watchlist_allows_multiple_mainnet_addresses_for_one_wallet(self):
         self.db.execute(
             "INSERT INTO bitcoin_mainnet_watchlist(wallet_account_id,address,activation_height) "
