@@ -12,6 +12,7 @@ on:
       - "tests/test_public_site_account_flow.py"
       - "tests/test_repository_scope.py"
       - ".github/workflows/security-syntax.yml"
+      - ".github/workflows/frontend-production-smoke.yml"
   push:
     branches: ["main", "security-hardening-2026-12", "1investor/recovery-mainline", "1investor/mainline"]
     paths:
@@ -24,6 +25,7 @@ on:
       - "tests/test_public_site_account_flow.py"
       - "tests/test_repository_scope.py"
       - ".github/workflows/security-syntax.yml"
+      - ".github/workflows/frontend-production-smoke.yml"
 
 jobs:
   javascript:
