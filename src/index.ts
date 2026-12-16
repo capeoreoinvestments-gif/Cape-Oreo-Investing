@@ -223,10 +223,11 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
   const rows=await env.DB.prepare("SELECT cd.id,wa.asset,wa.network,cd.tx_hash,cd.output_reference,cd.amount_atomic,cd.confirmations,cd.status,cd.detected_at,cd.confirmed_at,cd.credited_at FROM chain_deposits cd JOIN wallet_accounts wa ON wa.id=cd.wallet_account_id WHERE wa.user_id=? ORDER BY cd.detected_at DESC LIMIT 100").bind(who.id).all<any>();
   return json({deposits:rows.results.map((r:any)=>({...r,amount:fromAtomicAmount(r.amount_atomic,assetDecimals[r.asset]??0)}))});
  }
- if(p==="/api/v1/wallet/address-requests"&&m==="POST"){const b=await bodyJson(req);if(!b||!assets[b.asset]?.includes(b.network))return fail("unsupported_asset_network");const kyc=await env.DB.prepare("SELECT status FROM kyc_submissions WHERE user_id=? ORDER BY submitted_at DESC LIMIT 1").bind(who.id).first<any>();if(kyc?.status!=="approved")return fail("kyc_approval_required",403);const rid=id();await env.DB.prepare("INSERT INTO wallet_address_requests(id,user_id,asset,network) VALUES(?,?,?,?)").bind(rid,who.id,b.asset,b.network).run();return json({request_id:rid,status:"pending"},201);}
+ if(p==="/api/v1/wallet/address-requests"&&m==="POST"){const b=await bodyJson(req);if(!b||!assets[b.asset]?.includes(b.network))return fail("unsupported_asset_network");if(b.network==="TRC20"&&(env.TRON_MAINNET_MONITOR_ENABLED!=="true"||!env.TRON_API_KEY))return fail("network_disabled",409);const kyc=await env.DB.prepare("SELECT status FROM kyc_submissions WHERE user_id=? ORDER BY submitted_at DESC LIMIT 1").bind(who.id).first<any>();if(kyc?.status!=="approved")return fail("kyc_approval_required",403);const rid=id();await env.DB.prepare("INSERT INTO wallet_address_requests(id,user_id,asset,network) VALUES(?,?,?,?)").bind(rid,who.id,b.asset,b.network).run();return json({request_id:rid,status:"pending"},201);}
  if(p==="/api/v1/withdrawals"&&m==="POST"){
   const b=await bodyJson(req);
   if(!b||!assets[b.asset]?.includes(b.network)||typeof b.destination_address!=="string"||!validDestination(b.network,b.destination_address.trim()))return fail("valid_asset_network_and_destination_address_required");
+  if(b.network==="TRC20"&&(env.TRON_MAINNET_MONITOR_ENABLED!=="true"||!env.TRON_API_KEY))return fail("network_disabled",409);
   const amountAtomic=typeof b.amount==="string"?toAtomicAmount(b.amount,assetDecimals[b.asset]):typeof b.amount_atomic==="string"&&/^[0-9]{1,78}$/.test(b.amount_atomic)?BigInt(b.amount_atomic).toString():null;
   if(!amountAtomic||BigInt(amountAtomic)<=0n)return fail("invalid_withdrawal_amount_or_precision");
   const kyc=await env.DB.prepare("SELECT status FROM kyc_submissions WHERE user_id=? ORDER BY submitted_at DESC LIMIT 1").bind(who.id).first<any>();
@@ -442,6 +443,7 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
  if(p==="/api/v1/admin/wallet/assign-address"&&m==="POST"){
   const b=await bodyJson(req);
   if(!b||typeof b.user_id!=="string"||!assets[b.asset]?.includes(b.network)||typeof b.address!=="string"||b.address.length<10)return fail("invalid_address_assignment");
+  if(b.network==="TRC20"&&(env.TRON_MAINNET_MONITOR_ENABLED!=="true"||!env.TRON_API_KEY))return fail("network_disabled",409);
   const address=b.address.trim();
   let activationHeight:number|null=null;
   if(b.asset==="BTC"&&b.network==="BITCOIN"){
