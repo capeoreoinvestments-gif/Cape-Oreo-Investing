@@ -48,6 +48,10 @@ jobs:
               headers, body = get(base + path)
               if not body:
                   raise RuntimeError(f"{path} returned an empty response")
+              if path == "/editor.html":
+                  editor_html = body.decode("utf-8", "replace")
+                  if "<title>Cape Oreo — Visual Editor</title>" not in editor_html or "visual-editor-2026-12" not in editor_html:
+                      raise RuntimeError("Visual Editor route did not serve the deployed editor.html asset; it may be falling back to index.html")
               # Cloudflare Workers Builds deploys asynchronously after the GitHub push.
               # Poll for the expected headers instead of failing against the previous live version.
               if os.getenv("GITHUB_EVENT_NAME") == "push":
