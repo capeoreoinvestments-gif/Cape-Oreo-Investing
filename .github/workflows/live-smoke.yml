@@ -25,7 +25,7 @@ jobs:
           from urllib.error import URLError, HTTPError
 
           base = "https://1investor.capeoreoinvestments.workers.dev"
-          paths = ["/", "/verify-email.html", "/reset-password.html", "/js/cape-inline-0.js", "/js/cape-inline-1.js", "/js/verify-email.js", "/js/reset-password.js"]
+          paths = ["/", "/verify-email.html", "/reset-password.html", "/editor.html", "/owner.html", "/owner.js", "/js/cape-inline-0.js", "/js/cape-inline-1.js", "/js/verify-email.js", "/js/reset-password.js"]
 
           def get(url, attempts=6):
               last = None
@@ -47,6 +47,13 @@ jobs:
               headers, body = get(base + path)
               if not body:
                   raise RuntimeError(f"{path} returned an empty response")
+              if path in ("/editor.html", "/owner.html", "/owner.js"):
+                  if headers.get("Cache-Control") != "no-store":
+                      raise RuntimeError(f"{path} must be no-store")
+                  if headers.get("X-Robots-Tag") != "noindex, nofollow":
+                      raise RuntimeError(f"{path} must be noindex, nofollow")
+                  if path != "/owner.js" and headers.get("X-Frame-Options") != "DENY":
+                      raise RuntimeError(f"{path} must deny framing")
               print(f"PASS {path} ({len(body)} bytes; {headers.get('Content-Type', 'unknown')})")
 
           home = get(base + "/")[1].decode("utf-8", "replace")
@@ -95,7 +102,9 @@ jobs:
           health = get_json("/api/health")
           if not health.get("ok") or health.get("database") != "postgresql":
               raise RuntimeError(f"Backend health/database check failed: {health}")
-          print("PASS backend health and PostgreSQL")
+          if health.get("email_configured") is not True:
+              raise RuntimeError("Backend email provider is not configured")
+          print("PASS backend health, PostgreSQL and configured email provider")
 
           capabilities = get_json("/api/capabilities")
           for key in ("deposits_enabled", "withdrawals_enabled", "trading_enabled", "identity_verification_enabled"):
@@ -107,6 +116,20 @@ jobs:
           if market_status.get("cache_ttl_seconds") != 60:
               raise RuntimeError("Market cache status is missing or unexpected")
           print("PASS market cache status")
+
+          fear_greed = get_json("/api/market/fng/?limit=1")
+          if isinstance(fear_greed, dict) and fear_greed.get("stale"):
+              fear_greed = fear_greed.get("data")
+          rows = fear_greed.get("data") if isinstance(fear_greed, dict) else None
+          if not isinstance(rows, list) or not rows:
+              raise RuntimeError(f"Fear & Greed response has no data: {fear_greed}")
+          try:
+              sentiment = int(rows[0].get("value"))
+          except (TypeError, ValueError, AttributeError):
+              sentiment = -1
+          if not 0 <= sentiment <= 100:
+              raise RuntimeError(f"Fear & Greed value is outside 0–100: {sentiment}")
+          print(f"PASS Fear & Greed feed (latest value {sentiment}/100)")
 
           symbols = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT"]
           query = urllib.parse.urlencode({"symbols": json.dumps(symbols, separators=(",", ":"))})
