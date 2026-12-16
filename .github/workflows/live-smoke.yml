@@ -58,13 +58,14 @@ jobs:
                   for _ in range(12):
                       cache_ok = path not in ("/editor.html", "/owner.html", "/owner.js") or "no-store" in (headers.get("Cache-Control") or "").lower()
                       csp_ok = path not in ("/index.html", "/verify-email.html", "/reset-password.html", "/owner.html") or bool(headers.get("Content-Security-Policy"))
+                      worker_ok = headers.get("X-Cape-Oreo-Worker") == "active"
                       editor_body = body.decode("utf-8", "replace")
                       editor_ok = path != "/editor.html" or (
                           "script-src 'self' 'unsafe-inline'" in (headers.get("Content-Security-Policy") or "")
                           and "<title>Cape Oreo — Visual Editor</title>" in editor_body
                           and "visual-editor-2026-12" in editor_body
                       )
-                      if cache_ok and csp_ok and editor_ok:
+                      if cache_ok and csp_ok and editor_ok and worker_ok:
                           break
                       time.sleep(10)
                       headers, body = get(base + path)
