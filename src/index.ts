@@ -1,4 +1,5 @@
 import { bitcoinRpc, isBitcoinTestnet4Address, parseBitcoinHeight, scanBitcoinTestnet4 } from "./bitcoin-testnet4";
+import { bitcoinMainnetRpc, isBitcoinMainnetAddress, parseBitcoinMainnetHeight, scanBitcoinMainnet, testBitcoinMainnetRpc, validateBitcoinMainnetAddress } from "./bitcoin-mainnet";
 import { boundedFormData } from "./bounded-form-data";
 export interface Env {
   DB: D1Database;
@@ -6,6 +7,7 @@ export interface Env {
   SUPABASE_S3_SECRET_ACCESS_KEY?: string;
   ADMIN_BOOTSTRAP_SECRET?: string;
   BITCOIN_ALCHEMY_API_KEY?: string;
+  BITCOIN_MAINNET_MONITOR_ENABLED?: string;
 }
 const cors={"access-control-allow-origin":"https://cape-oreo-securities-crypto.onrender.com","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"authorization, content-type, x-bootstrap-secret, x-chain-monitor-secret","access-control-max-age":"86400","vary":"Origin","strict-transport-security":"max-age=31536000","x-frame-options":"DENY","x-content-type-options":"nosniff","referrer-policy":"no-referrer","permissions-policy":"camera=(), microphone=(), geolocation=()"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","content-security-policy":"default-src 'none'; frame-ancestors 'none'",...cors}});
@@ -131,10 +133,21 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
     console.error("bitcoin_testnet4_monitor_failed",message);
     throw error;
   }
+  if(env.BITCOIN_MAINNET_MONITOR_ENABLED==="true"){
+    try{
+      const result=await scanBitcoinMainnet(env,2);
+      console.log("bitcoin_mainnet_monitor_ok",JSON.stringify(result));
+    }catch(error){
+      const message=String((error as Error)?.message||"bitcoin_mainnet_monitor_failed").replace(/[^A-Za-z0-9_]/g,"").slice(0,100);
+      try{await env.DB.prepare("UPDATE bitcoin_mainnet_monitor_state SET last_error=?,updated_at=CURRENT_TIMESTAMP WHERE id='bitcoin-mainnet'").bind(message).run();}catch{}
+      console.error("bitcoin_mainnet_monitor_failed",message);
+      throw error;
+    }
+  }
 },async fetch(req:Request,env:Env):Promise<Response>{
  const u=new URL(req.url),p=u.pathname,m=req.method;
  if(m==="OPTIONS")return new Response(null,{status:204,headers:cors});
- if(p==="/"||p==="/health")return json({service:"cape-oreo-securities-and-crypto-api",status:"ok",version:"0.3.0",capabilities:{databaseConfigured:Boolean(env.DB),privateDocumentStorageConfigured:storageReady(env),privateDocumentStorageProvider:"supabase_storage_s3",authentication:"enabled",kyc:storageReady(env)?"enabled":"awaiting_supabase_s3_credentials",depositAddressIssuance:"admin_controlled",chainCredit:"disabled_until_private_node_monitor",ledger:"double_entry_reserved_balance",withdrawals:"review_and_manual_signing",automatedSigning:false}});
+ if(p==="/"||p==="/health")return json({service:"cape-oreo-securities-and-crypto-api",status:"ok",version:"0.3.0",capabilities:{databaseConfigured:Boolean(env.DB),privateDocumentStorageConfigured:storageReady(env),privateDocumentStorageProvider:"supabase_storage_s3",authentication:"enabled",kyc:storageReady(env)?"enabled":"awaiting_supabase_s3_credentials",depositAddressIssuance:"admin_controlled",chainCredit:"disabled_until_mainnet_reconciliation",bitcoinMainnetMonitorConfigured:env.BITCOIN_MAINNET_MONITOR_ENABLED==="true"&&Boolean(env.BITCOIN_ALCHEMY_API_KEY),ledger:"double_entry_reserved_balance",withdrawals:"review_and_manual_signing",automatedSigning:false}});
  if(!env.DB)return fail("database_unavailable",503);
  if(p==="/api/v1/auth/register"&&m==="POST"){const b=await bodyJson(req);if(!b||typeof b.email!=="string"||typeof b.password!=="string"||b.password.length<12||b.password.length>200)return fail("valid_email_and_password_min_12_chars_required");const email=b.email.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail("invalid_email");const ip=clientIp(req);const wait=await rateLimitState(env,"register-ip",ip,5,3600);if(wait)return rateLimited(wait);await rateLimitState(env,"register-ip",ip,5,3600,true);const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first<{id:string}>();if(existing)return fail("account_already_exists",409);const uid=id();let pwdHash:string;try{pwdHash=await passwordHash(b.password);}catch(error){const diagnostic=String((error as Error)?.message||"unknown").replace(/[^A-Za-z0-9_]/g,"").slice(0,80);console.error("customer_password_hash_failed",diagnostic);return fail("password_hash_failed_"+diagnostic,500)}try{await env.DB.prepare("INSERT INTO users(id,email,password_hash) VALUES(?,?,?)").bind(uid,email,pwdHash).run();}catch(error){const message=String((error as Error)?.message||error);console.error("customer_user_insert_failed",message);if(/unique constraint failed:\s*users\.email/i.test(message))return fail("account_already_exists",409);return fail("user_record_insert_failed",500)}const token=randomToken();await env.DB.prepare("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),uid,await hash(token),new Date(Date.now()+7*86400000).toISOString()).run();return json({user:{id:uid,email,role:"customer"},token},201);}
  if(p==="/api/v1/auth/login"&&m==="POST"){const b=await bodyJson(req);if(!b||typeof b.email!=="string"||typeof b.password!=="string")return fail("email_and_password_required");const email=b.email.trim().toLowerCase(),ip=clientIp(req);const ipWait=await rateLimitState(env,"login-ip",ip,30,900),identityWait=await rateLimitState(env,"login-identity",ip+"|"+email,8,900);if(ipWait||identityWait)return rateLimited(Math.max(ipWait,identityWait));const user=await env.DB.prepare("SELECT id,email,password_hash,role FROM users WHERE email=?").bind(email).first<any>();const valid=await verifyPassword(b.password,user?.password_hash||DUMMY_PASSWORD_HASH);if(!user||!valid){await rateLimitState(env,"login-ip",ip,30,900,true);await rateLimitState(env,"login-identity",ip+"|"+email,8,900,true);return fail("invalid_credentials",401);}await env.DB.prepare("DELETE FROM security_rate_limits WHERE scope='login-identity' AND subject_hash=?").bind(await rateLimitKey(env,"login-identity",ip+"|"+email)).run();const token=randomToken(),ttl=user.role==="admin"?12*3600000:7*86400000;await env.DB.prepare("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),user.id,await hash(token),new Date(Date.now()+ttl).toISOString()).run();return json({user:{id:user.id,email:user.email,role:user.role},token});}
@@ -245,6 +258,71 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
   }
  }
 
+ if(p==="/api/v1/admin/chain/bitcoin-mainnet/rpc-test"&&m==="POST"){
+  try{
+   const result=await testBitcoinMainnetRpc(env);
+   await audit(env,who.id,"bitcoin_mainnet_rpc_test","chain_monitor","bitcoin-mainnet",result);
+   return json(result);
+  }catch(error){
+   const message=String((error as Error)?.message||"bitcoin_mainnet_rpc_test_failed").replace(/[^A-Za-z0-9_]/g,"").slice(0,100);
+   return fail(message||"bitcoin_mainnet_rpc_test_failed",502);
+  }
+ }
+ if(p==="/api/v1/admin/chain/bitcoin-mainnet/monitor"&&m==="GET"){
+  const tables=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('bitcoin_mainnet_monitor_state','bitcoin_mainnet_scanned_blocks','bitcoin_mainnet_watchlist','bitcoin_mainnet_outputs')").all<{name:string}>();
+  const columns=await env.DB.prepare("PRAGMA table_info(deposit_addresses)").all<{name:string}>();
+  const schemaReady=(tables.results||[]).length===4&&(columns.results||[]).some(x=>x.name==="chain");
+  if(!schemaReady)return json({schema_ready:false,monitor_enabled:env.BITCOIN_MAINNET_MONITOR_ENABLED==="true",rpc_configured:Boolean(env.BITCOIN_ALCHEMY_API_KEY),network:"Bitcoin Mainnet",ledger_crediting:"disabled",note:"Production D1 migration 0006 is not applied."});
+  const [state,watch,counts]=await Promise.all([
+   env.DB.prepare("SELECT last_scanned_height,last_scanned_hash,last_tip_height,last_success_at,last_error,updated_at FROM bitcoin_mainnet_monitor_state WHERE id='bitcoin-mainnet'").first<any>(),
+   env.DB.prepare("SELECT COUNT(*) AS total FROM bitcoin_mainnet_watchlist WHERE status='active'").first<{total:number}>(),
+   env.DB.prepare("SELECT status,COUNT(*) AS total FROM bitcoin_mainnet_outputs GROUP BY status").all<{status:string,total:number}>()
+  ]);
+  const outputs={detected:0,confirming:0,confirmed:0,orphaned:0};
+  for(const row of counts.results||[])if(row.status in outputs)outputs[row.status as keyof typeof outputs]=Number(row.total);
+  return json({schema_ready:true,monitor_enabled:env.BITCOIN_MAINNET_MONITOR_ENABLED==="true",rpc_configured:Boolean(env.BITCOIN_ALCHEMY_API_KEY),network:"Bitcoin Mainnet",state:state||null,watched_addresses:Number(watch?.total||0),outputs,ledger_crediting:"disabled"});
+ }
+ if(p==="/api/v1/admin/chain/bitcoin-mainnet/outputs"&&m==="GET"){
+  const table=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='bitcoin_mainnet_outputs'").first<{name:string}>();
+  if(!table)return fail("bitcoin_mainnet_schema_not_applied",503);
+  const rows=await env.DB.prepare("SELECT tx_hash,output_index,address,amount_sats,block_height,block_hash,confirmations,status,detected_at,confirmed_at FROM bitcoin_mainnet_outputs ORDER BY detected_at DESC LIMIT 100").all();
+  return json({network:"Bitcoin Mainnet",outputs:rows.results||[],ledger_crediting:"disabled"});
+ }
+ if(p==="/api/v1/admin/chain/bitcoin-mainnet/scan"&&m==="POST"){
+  if(env.BITCOIN_MAINNET_MONITOR_ENABLED!=="true")return fail("bitcoin_mainnet_monitor_disabled",409);
+  try{
+   const result=await scanBitcoinMainnet(env,2);
+   await audit(env,who.id,"bitcoin_mainnet_manual_scan","chain_monitor","bitcoin-mainnet",{tip_height:result.tip_height,last_scanned_height:result.last_scanned_height,blocks_scanned:result.blocks_scanned,outputs:result.outputs});
+   return json({...result,ledger_crediting:"disabled"});
+  }catch(error){
+   const message=String((error as Error)?.message||"bitcoin_mainnet_scan_failed").replace(/[^A-Za-z0-9_]/g,"").slice(0,100);
+   try{await env.DB.prepare("UPDATE bitcoin_mainnet_monitor_state SET last_error=?,updated_at=CURRENT_TIMESTAMP WHERE id='bitcoin-mainnet'").bind(message).run();}catch{}
+   return fail(message||"bitcoin_mainnet_scan_failed",502);
+  }
+ }
+ if(p==="/api/v1/admin/chain/bitcoin-mainnet/watch"&&m==="POST"){
+  if(env.BITCOIN_MAINNET_MONITOR_ENABLED!=="true")return fail("bitcoin_mainnet_monitor_disabled",409);
+  const b=await bodyJson(req);
+  if(!b||typeof b.wallet_account_id!=="string"||typeof b.address!=="string")return fail("wallet_account_id_and_bitcoin_address_required");
+  const account=await env.DB.prepare("SELECT id FROM wallet_accounts WHERE id=? AND asset='BTC' AND network='BITCOIN'").bind(b.wallet_account_id).first<{id:string}>();
+  if(!account)return fail("bitcoin_wallet_account_not_found",404);
+  const address=b.address.trim();
+  if(!isBitcoinMainnetAddress(address)||!await validateBitcoinMainnetAddress(env,address))return fail("invalid_bitcoin_mainnet_address");
+  const existing=await env.DB.prepare("SELECT wallet_account_id,chain FROM deposit_addresses WHERE network='BITCOIN' AND address=?").bind(address).first<{wallet_account_id:string,chain:string}>();
+  if(existing&&(existing.wallet_account_id!==account.id||existing.chain!=="mainnet"))return fail("bitcoin_address_already_assigned",409);
+  const tip=parseBitcoinMainnetHeight(await bitcoinMainnetRpc(env,"getblockcount"));
+  const activation=tip+1,addressId=id();
+  try{
+   const result=await env.DB.batch([
+    env.DB.prepare("INSERT OR IGNORE INTO deposit_addresses(id,wallet_account_id,network,address,chain) VALUES(?,?,'BITCOIN',?,'mainnet')").bind(addressId,account.id,address),
+    env.DB.prepare("INSERT INTO bitcoin_mainnet_watchlist(wallet_account_id,address,activation_height,status) SELECT ?,?,?, 'active' WHERE EXISTS(SELECT 1 FROM deposit_addresses WHERE wallet_account_id=? AND address=? AND chain='mainnet' AND status='active') ON CONFLICT(wallet_account_id) DO UPDATE SET address=excluded.address,activation_height=excluded.activation_height,status='active'").bind(account.id,address,activation,account.id,address)
+   ]);
+   if(!result[0]?.meta?.changes&&!existing)return fail("bitcoin_mainnet_address_assignment_failed",409);
+   if(!result[1]?.meta?.changes)return fail("bitcoin_mainnet_watch_registration_failed",409);
+  }catch(error){return fail("bitcoin_mainnet_address_assignment_conflict",409);}
+  await audit(env,who.id,"bitcoin_mainnet_address_watch_enabled","wallet_account",account.id,{address,activation_height:activation});
+  return json({wallet_account_id:account.id,address,network:"BITCOIN",chain:"mainnet",activation_height:activation,ledger_crediting:"disabled"},201);
+ }
  if(p==="/api/v1/admin/kyc/storage-test"&&m==="POST"){
   if(!storageReady(env))return fail("private_supabase_storage_not_configured",503);
   try{const result=await testKycStorage(env);await audit(env,who.id,"kyc_storage_self_test","storage_bucket",KYC_BUCKET,result);return json(result);}
