@@ -69,6 +69,15 @@ describe("Bitcoin Mainnet RPC", () => {
     await expect(bitcoinRpc(env, "getblockcount")).rejects.toThrow("bitcoin_rpc_missing_result");
   });
 
+  it("rejects oversized provider responses before parsing", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", {
+      status: 200,
+      headers: { "content-length": String(16 * 1024 * 1024 + 1) }
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(bitcoinRpc(env, "getblock")).rejects.toThrow("bitcoin_rpc_response_too_large");
+  });
+
   it("rejects a provider response from the wrong chain", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { chain: "test" } }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
