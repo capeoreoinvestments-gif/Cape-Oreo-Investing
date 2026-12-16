@@ -1,4 +1,5 @@
 name: 11investor Bitcoin Mainnet validation
+# Re-run validation and deploy the exact latest branch head after RPC diagnostics updates.
 
 on:
   pull_request:
