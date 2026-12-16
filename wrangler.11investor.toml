@@ -15,3 +15,5 @@ crons = ["*/1 * * * *"]
 
 [vars]
 BITCOIN_MAINNET_MONITOR_ENABLED = "false"
+ETHEREUM_MAINNET_MONITOR_ENABLED = "true"
+TRON_MAINNET_MONITOR_ENABLED = "false"
