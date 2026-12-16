@@ -302,6 +302,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             with self.subTest(route=route):
                 self.assertIn("! X-Frame-Options", sections.get(route, []))
 
+    def test_visual_editor_has_deployable_static_asset_marker(self):
+        editor = Path("site/editor.html").read_text(encoding="utf-8")
+        self.assertIn("visual-editor-2026-12", editor)
+        self.assertIn("<title>Cape Oreo — Visual Editor</title>", editor)
+
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("const CACHE = 'cape-oreo-v33-shell';", worker)
