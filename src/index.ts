@@ -327,7 +327,7 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
   try{
    const result=await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO deposit_addresses(id,wallet_account_id,network,address,chain) VALUES(?,?,'BITCOIN',?,'mainnet')").bind(addressId,account.id,address),
-    env.DB.prepare("INSERT INTO bitcoin_mainnet_watchlist(wallet_account_id,address,activation_height,status) SELECT ?,?,?, 'active' WHERE EXISTS(SELECT 1 FROM deposit_addresses WHERE wallet_account_id=? AND address=? AND chain='mainnet' AND status='active') ON CONFLICT(wallet_account_id) DO UPDATE SET address=excluded.address,activation_height=excluded.activation_height,status='active'").bind(account.id,address,activation,account.id,address)
+    env.DB.prepare("INSERT INTO bitcoin_mainnet_watchlist(wallet_account_id,address,activation_height,status) SELECT ?,?,?, 'active' WHERE EXISTS(SELECT 1 FROM deposit_addresses WHERE wallet_account_id=? AND address=? AND chain='mainnet' AND status='active') ON CONFLICT(wallet_account_id,address) DO UPDATE SET activation_height=excluded.activation_height,status='active'").bind(account.id,address,activation,account.id,address)
    ]);
    if(!result[0]?.meta?.changes&&!existing)return fail("bitcoin_mainnet_address_assignment_failed",409);
    if(!result[1]?.meta?.changes)return fail("bitcoin_mainnet_watch_registration_failed",409);
