@@ -56,6 +56,28 @@ describe("Bitcoin Mainnet RPC", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("https://bitcoin-mainnet.g.alchemy.com/v2/test-key");
   });
 
+  it("maps Alchemy capacity and inactive-app errors to safe diagnostics", async () => {
+    for (const [body, expected] of [
+      ['{"error":"Monthly capacity limit exceeded."}', "bitcoin_rpc_capacity_limit"],
+      ['{"error":"App is inactive."}', "bitcoin_rpc_app_inactive"],
+      ['{"error":"Unspecified origin not on whitelist"}', "bitcoin_rpc_origin_not_allowed"]
+    ]) {
+      const fetchMock = vi.fn().mockResolvedValue(new Response(body, { status: 403 }));
+      vi.stubGlobal("fetch", fetchMock);
+      await expect(bitcoinRpc(env, "getblockcount")).rejects.toThrow(expected);
+    }
+  });
+
+  it("identifies Bitcoin UTXO entitlement and invalid-key errors without exposing provider text", async () => {
+    const utxoFetch = vi.fn().mockResolvedValue(new Response('{"error":"UTXO requests are not allowed."}', { status: 401 }));
+    vi.stubGlobal("fetch", utxoFetch);
+    await expect(bitcoinRpc(env, "getblockcount")).rejects.toThrow("bitcoin_rpc_utxo_not_enabled");
+
+    const keyFetch = vi.fn().mockResolvedValue(new Response('{"error":"Invalid access key"}', { status: 401 }));
+    vi.stubGlobal("fetch", keyFetch);
+    await expect(bitcoinRpc(env, "getblockcount")).rejects.toThrow("bitcoin_rpc_invalid_api_key");
+  });
+
   it("rejects missing provider credentials", async () => {
     await expect(bitcoinRpc({ DB: {} as D1Database }, "getblockcount")).rejects.toThrow("bitcoin_rpc_secret_not_configured");
   });
