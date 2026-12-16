@@ -7,7 +7,7 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
         config = Path("wrangler.toml").read_text(encoding="utf-8")
         self.assertIn('main = "worker.js"', config)
         self.assertIn('binding = "ASSETS"', config)
-        self.assertIn('run_worker_first = ["/editor.html", "/owner.html", "/owner.js"]', config)
+        self.assertIn('run_worker_first = ["/editor.html*", "/owner.html*", "/owner.js*"]', config)
 
     def test_private_pages_are_not_cached_or_indexed(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
