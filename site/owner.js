@@ -8,7 +8,7 @@
   var API = "https://cape-oreo-backend-3.onrender.com";
   var root = document.getElementById("owner-root");
   if(!root) return;
-  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
   function money(n){ return "$" + Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
   async function sha256Hex(s){
     var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
