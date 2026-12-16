@@ -95,7 +95,7 @@ jobs:
           symbols = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT"]
           query = urllib.parse.urlencode({"symbols": json.dumps(symbols, separators=(",", ":"))})
           quotes = get_json("/api/market/binance/ticker/24hr?" + query)
-          if quotes.get("stale"):
+          if isinstance(quotes, dict) and quotes.get("stale"):
               quotes = quotes.get("data")
           if not isinstance(quotes, list):
               raise RuntimeError(f"Binance quote response is not an array: {quotes}")
