@@ -8,6 +8,7 @@ on:
       - "wrangler.toml"
       - "tests/test_worker_middleware.py"
       - "tests/test_owner_portal_security.py"
+      - "tests/test_visual_editor_contract.py"
       - "tests/test_public_site_account_flow.py"
       - "tests/test_repository_scope.py"
       - ".github/workflows/security-syntax.yml"
@@ -77,6 +78,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p "test_worker_middleware.py" -v
       - name: Run 1investor owner portal security regression tests
         run: python3 -m unittest discover -s tests -p "test_owner_portal_security.py" -v
+      - name: Run 1investor visual editor regression tests
+        run: python3 -m unittest discover -s tests -p "test_visual_editor_contract.py" -v
       - name: Run 1investor public account-flow regression tests
         run: python3 -m unittest discover -s tests -p "test_public_site_account_flow.py" -v
       - name: Verify repository contains only 1investor project files
