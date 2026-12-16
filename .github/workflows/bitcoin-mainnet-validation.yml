@@ -7,6 +7,8 @@ on:
     paths:
       - "src/**"
       - "test/**"
+      - "tests/**"
+      - "public/**"
       - "migrations/**"
       - "wrangler.11investor.toml"
       - "package.json"
@@ -54,6 +56,45 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Python migration and security regression tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Check customer and administrator browser JavaScript
+        run: |
+          find public -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --check "$file"
+          done
+
+      - name: Verify deployment target is exclusively 11investor
+        run: |
+          grep -Eq '^name = "11investor"        run: |
+          grep -Eq '^BITCOIN_MAINNET_MONITOR_ENABLED = "false"$' wrangler.11investor.toml
+          ! grep -Eq 'BITCOIN_MAINNET_MONITOR_ENABLED = "true"' wrangler.11investor.toml
+
+      - name: Validate 11investor Worker bundle (no deploy)
+        run: npx wrangler deploy --dry-run --config wrangler.11investor.toml
+
+      - name: Deploy validated commit to 11investor only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/fix/alchemy-bitcoin-rpc-diagnostics'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --config wrangler.11investor.toml
+ wrangler.11investor.toml
+          grep -Eq '^main = "src/index.ts"        run: |
+          grep -Eq '^BITCOIN_MAINNET_MONITOR_ENABLED = "false"$' wrangler.11investor.toml
+          ! grep -Eq 'BITCOIN_MAINNET_MONITOR_ENABLED = "true"' wrangler.11investor.toml
+
+      - name: Validate 11investor Worker bundle (no deploy)
+        run: npx wrangler deploy --dry-run --config wrangler.11investor.toml
+
+      - name: Deploy validated commit to 11investor only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/fix/alchemy-bitcoin-rpc-diagnostics'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --config wrangler.11investor.toml
+ wrangler.11investor.toml
+          test ! -f wrangler.toml
 
       - name: Verify Bitcoin Mainnet remains gated
         run: |
