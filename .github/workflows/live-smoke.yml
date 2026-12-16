@@ -48,7 +48,8 @@ jobs:
               headers, body = get(base + path)
               if not body:
                   raise RuntimeError(f"{path} returned an empty response")
-              if path in ("/editor.html", "/owner.html", "/owner.js"):
+              # Private-page headers are asserted against production after main deploys.
+              if os.getenv("GITHUB_EVENT_NAME") == "push" and path in ("/editor.html", "/owner.html", "/owner.js"):
                   cache_control = (headers.get("Cache-Control") or "").lower().replace(" ", "")
                   robots = (headers.get("X-Robots-Tag") or "").lower().replace(" ", "")
                   if "no-store" not in cache_control:
