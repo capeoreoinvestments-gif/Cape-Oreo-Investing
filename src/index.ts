@@ -165,7 +165,7 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
   }
   if(env.TRON_MAINNET_MONITOR_ENABLED==="true"){
     try{
-      const result=await scanTronMainnet(env,2);
+      const result=await scanTronMainnet(env,25);
       console.log("tron_mainnet_monitor_ok",JSON.stringify(result));
     }catch(error){
       const message=String((error as Error)?.message||"tron_mainnet_monitor_failed").replace(/[^A-Za-z0-9_]/g,"").slice(0,100);
@@ -297,7 +297,7 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
  }
  if(p==="/api/v1/admin/chain/tron-scan"&&m==="POST"){
   try{
-   const result=await scanTronMainnet(env,2);
+   const result=await scanTronMainnet(env,25);
    await audit(env,who.id,"tron_mainnet_manual_scan","chain_monitor","tron-mainnet",{tip_height:result.tip_height,last_scanned_height:result.last_scanned_height,blocks_scanned:result.blocks_scanned,transfers:result.transfers});
    return json({...result,ledger_crediting:"disabled"});
   }catch(error){
