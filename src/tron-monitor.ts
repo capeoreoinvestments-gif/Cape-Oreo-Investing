@@ -149,7 +149,7 @@ export const tronRpc = tronPost;
 
 async function getSolidifiedBlock(env: TronMonitorEnv, height: number): Promise<TronBlock> {
   const block = await tronPost(env, "walletsolidity/getblockbynum", { num: height, visible: true }) as TronBlock;
-  if (!block || blockHeight(block) !== height || !Array.isArray(block.transactions)) throw new Error("tron_rpc_unexpected_block_shape");
+  if (!block || blockHeight(block) !== height || (block.transactions !== undefined && !Array.isArray(block.transactions))) throw new Error("tron_rpc_unexpected_block_shape");
   blockHash(block);
   return block;
 }
