@@ -5,13 +5,7 @@ main = "worker.js"
 [assets]
 directory = "./site"
 binding = "ASSETS"
-# Match the bare private routes explicitly; the nested patterns cover slash suffixes.
-run_worker_first = [
-  "/editor.html",
-  "/editor.html/*",
-  "/owner.html",
-  "/owner.html/*",
-  "/owner.js",
-  "/owner.js/*"
-]
+# Run the Worker first so private-route response headers cannot be bypassed by static serving.
+# worker.js passes every non-private request directly to ASSETS.fetch(request).
+run_worker_first = true
 not_found_handling = "single-page-application"
