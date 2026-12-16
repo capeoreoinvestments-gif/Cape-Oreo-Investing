@@ -19,7 +19,7 @@ on:
     paths:
       - "src/**"
       - "test/**"
-      - "tests/test_kyc_portal_security.py"
+      - "tests/**"
       - "public/**"
       - "migrations/**"
       - "wrangler.11investor.toml"
