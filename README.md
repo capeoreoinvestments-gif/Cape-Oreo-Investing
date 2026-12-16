@@ -1,46 +1,44 @@
 # Cape Oreo Investing — 1investor
 
-This repository is the customer-facing **1investor / Cape Oreo Investing** website. It is a separate project from Cape Oreo Securities and Crypto.
+This repository contains the customer-facing Cape Oreo Investing website and its Cloudflare static-assets Worker.
 
-## Production deployment
+## Production
 
-- Customer website: https://1investor.capeoreoinvestments.workers.dev/
+- Website: https://1investor.capeoreoinvestments.workers.dev/
 - Cloudflare Worker: `1investor`
-- Worker configuration: `wrangler.toml`
-- Static assets: `site/`
-- Frontend repository: `capeoreoinvestments-gif/Cape-Oreo-Investing`, branch `main`
+- Deployment configuration: `wrangler.toml`
+- Published site directory: `site/`
 - Backend API: https://cape-oreo-backend-3.onrender.com
-- Backend repository: `capeoreoinvestments-gif/Cape-oreo-backend`, branch `main`
+- Backend source repository: `capeoreoinvestments-gif/Cape-oreo-backend`
 - Render service: `Cape-oreo-backend-3`
 
-The Cloudflare Worker serves the website and its static owner-only pages. The Render service is the API backend; it is not the customer-facing website.
+The root `wrangler.toml` is the production configuration. It serves `site/` as static assets; do not repoint it to a different Worker entry point or database.
+
+## Site structure
+
+- `site/index.html` — public website and customer application shell.
+- `site/js/` — application modules, registration, sign-in, dashboard, account and market-data flows.
+- `site/verify-email.html` and `site/reset-password.html` — customer account verification and recovery.
+- `site/owner.html` and `site/owner.js` — private Owner Portal.
+- `site/editor.html` — private Visual Editor.
+- `site/_headers` — security and caching response headers.
+- `site/sw.js` — service-worker cache and offline shell behavior.
+- `tests/` — regression tests for the customer account flows, Owner Portal and repository scope.
+- `.github/workflows/` — 1investor security, syntax and live smoke checks.
 
 ## Owner interfaces
 
-Both owner interfaces are separate, unlinked pages served by the same Cloudflare Worker:
+- Full Owner Portal: https://1investor.capeoreoinvestments.workers.dev/owner.html
+- Visual Editor: https://1investor.capeoreoinvestments.workers.dev/editor.html
 
-- **Full Owner Portal:** https://1investor.capeoreoinvestments.workers.dev/owner.html
-  - Files: `site/owner.html`, `site/owner.js`
-  - Includes administrative areas such as users, deposits, withdrawals, KYC, tickets, settings, audit and security.
-- **Visual Editor:** https://1investor.capeoreoinvestments.workers.dev/editor.html
-  - File: `site/editor.html`
-  - Used for visual site content, plans, wallets and editor publishing.
+Both interfaces require owner authentication and must not be linked from the public homepage.
 
-Both interfaces call the Render API at `https://cape-oreo-backend-3.onrender.com` and require owner authentication. Do not link either page from the public homepage.
+## Platform safeguards
 
-## Platform scope and safeguards
+Customer registration is self-service and does not require owner approval. Email verification is required before sign-in.
 
-Cape Oreo Investing is the investing-platform project, with market information, account tools, plans, dashboard experiences and risk disclosures. It is not the separate crypto-only KYC transaction-processing project.
+Deposits, withdrawals, trading, custody, asset transfers and identity-verification workflows must remain disabled unless their required providers, controls, compliance reviews and end-to-end tests are independently completed. Never display an unposted request as a completed transaction or present unavailable asset holdings as real customer assets.
 
-Deposits and withdrawals are controlled by backend feature flags and must remain disabled until the relevant receiving, custody, settlement and payout workflows have been independently reviewed and approved. Do not represent a pending request as a completed blockchain transfer.
+## Repository scope
 
-## Project separation — important
-
-The following belong to a different project and must not be configured, deployed or documented as 1investor:
-
-- Cape Oreo Securities and Crypto
-- Cloudflare Worker `11investor`
-- Its separate Render customer/admin portal
-- Its dedicated KYC transaction-processing database, secrets and deployment
-
-Keep repositories, Workers, services, domains, secrets, databases and deployment changes scoped to the correct project.
+This repository is dedicated to 1investor. Keep only its website, owner interfaces, site assets, backend integration documentation, tests and deployment/security configuration here.
