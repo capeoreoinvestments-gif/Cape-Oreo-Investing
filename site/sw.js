@@ -5,7 +5,7 @@ Fixes in v12 vs v11:
 - v9 checked supabase/coingecko but NOT Render backend, Binance, Tronscan, Alternative.me, Frankfurter, Yahoo. v10 never caches any of those.
 - v9 had no version bump path. v10 uses CACHE name v10.
 */
-const CACHE = 'cape-oreo-v31-shell';
+const CACHE = 'cape-oreo-v32-shell';
 const SHELL = ['./', './index.html', './upgrades.js', './button-fix.js', './live-fix-v2.js', './quality-pass.js'];
 const NEVER_CACHE = ['/api/', 'onrender.com', 'coingecko', 'binance', 'tronscan', 'alternative.me', 'frankfurter', 'yahoo', 'supabase.co', '/rest/', '/auth/', 'owner.html', 'owner.js', 'editor.html', 'editor.js'];
 self.addEventListener('install', (event) => {
