@@ -284,6 +284,29 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
                 self.assertTrue(any(x.lower().startswith("cache-control:") and "no-store" in x.lower() for x in rules))
                 self.assertTrue(any(x.lower() == "x-robots-tag: noindex, nofollow" for x in rules))
 
+    def test_private_by_default_cache_policy_has_explicit_public_exceptions(self):
+        raw = Path("site/_headers").read_text(encoding="utf-8")
+        sections = {}
+        current = None
+        for line in raw.splitlines():
+            if line and not line[0].isspace() and line.startswith("/"):
+                current = line.strip()
+            elif current:
+                sections.setdefault(current, []).append(line.strip())
+
+        self.assertIn("Cache-Control: no-store", sections.get("/*", []))
+        for route in ("/editor.html", "/owner.html", "/owner.js"):
+            with self.subTest(private_route=route):
+                rules = sections.get(route, [])
+                self.assertIn("! Cache-Control", rules)
+                self.assertIn("Cache-Control: no-store", rules)
+
+        for route in ("/index.html", "/verify-email.html", "/reset-password.html", "/sw.js", "/*.js", "/assets/*", "/sitemap.xml"):
+            with self.subTest(public_route=route):
+                rules = sections.get(route, [])
+                self.assertIn("! Cache-Control", rules)
+                self.assertTrue(any(line.startswith("Cache-Control:") for line in rules))
+
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("const CACHE = 'cape-oreo-v33-shell';", worker)
