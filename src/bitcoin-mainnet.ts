@@ -48,7 +48,7 @@ export function isBitcoinMainnetAddress(address: string): boolean {
 }
 
 function bitcoinAddressKey(address: string): string {
-  return /^tb1/i.test(address) ? address.toLowerCase() : address;
+  return /^bc1/i.test(address) ? address.toLowerCase() : address;
 }
 
 export function parseBitcoinHeight(value: unknown): number {
@@ -115,11 +115,14 @@ export async function scanBitcoinMainnet(
     throw new Error("bitcoin_scan_block_limit_invalid");
   }
 
-  const tip = parseBitcoinHeight(await bitcoinRpc(env, "getblockcount"));
+  const chainInfo = await bitcoinRpc(env, "getblockchaininfo") as { chain?: unknown; blocks?: unknown; initialblockdownload?: unknown } | null;
+  if (!chainInfo || chainInfo.chain !== "main") throw new Error("bitcoin_rpc_wrong_network");
+  if (chainInfo.initialblockdownload === true) throw new Error("bitcoin_mainnet_initial_block_download");
+  const tip = parseBitcoinHeight(chainInfo.blocks);
   const watchRows = await env.DB.prepare(
     "SELECT w.wallet_account_id,w.address,w.activation_height FROM bitcoin_mainnet_watchlist w " +
     "JOIN deposit_addresses d ON d.wallet_account_id=w.wallet_account_id AND d.address=w.address " +
-    "AND d.network='BITCOIN' AND d.status='active' WHERE w.status='active' ORDER BY w.activation_height"
+    "AND d.network='BITCOIN' AND d.chain='mainnet' AND d.status='active' WHERE w.status='active' ORDER BY w.activation_height"
   ).all<WatchRow>();
   const watch = watchRows.results ?? [];
 
