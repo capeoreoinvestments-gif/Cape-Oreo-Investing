@@ -85,9 +85,45 @@ export async function bitcoinRpc(
   }
   if (!response.ok) throw new Error("bitcoin_rpc_http_" + response.status);
 
+  // A verbosity-2 block response is larger than ordinary RPC replies. Bound it
+  // explicitly so an unexpectedly large provider response cannot exhaust Worker memory.
+  const maxResponseBytes = 16 * 1024 * 1024;
+  let responseText: string;
+  try {
+    const declaredLength = response.headers.get("content-length");
+    if (declaredLength && /^\\d+$/.test(declaredLength) && Number(declaredLength) > maxResponseBytes) {
+      try { await response.body?.cancel(); } catch {}
+      throw new Error("bitcoin_rpc_response_too_large");
+    }
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("bitcoin_rpc_invalid_json");
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      totalBytes += part.value.byteLength;
+      if (totalBytes > maxResponseBytes) {
+        try { await reader.cancel(); } catch {}
+        throw new Error("bitcoin_rpc_response_too_large");
+      }
+      chunks.push(part.value);
+    }
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    responseText = new TextDecoder().decode(bytes);
+  } catch (error) {
+    if (error instanceof Error && error.message === "bitcoin_rpc_response_too_large") throw error;
+    throw new Error("bitcoin_rpc_invalid_json");
+  }
+
   let payload: { jsonrpc?: unknown; id?: unknown; error?: unknown; result?: unknown };
   try {
-    payload = await response.json() as { jsonrpc?: unknown; id?: unknown; error?: unknown; result?: unknown };
+    payload = JSON.parse(responseText) as { jsonrpc?: unknown; id?: unknown; error?: unknown; result?: unknown };
   } catch {
     throw new Error("bitcoin_rpc_invalid_json");
   }
