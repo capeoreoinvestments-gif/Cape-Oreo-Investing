@@ -35,6 +35,22 @@ class OwnerPortalSecurityTests(unittest.TestCase):
 
 
 
+    def test_owner_api_uses_short_lived_signed_session_not_reusable_hash(self):
+        source = Path("site/owner.js").read_text(encoding="utf-8")
+        self.assertIn('sessionStorage.getItem("cape-oreo-owner-session")', source)
+        self.assertIn('"X-Owner-Token": getOwnerToken()', source)
+        self.assertIn('if(!j.ok || !j.ownerToken)', source)
+        self.assertIn('setOwnerToken(j.ownerToken)', source)
+        self.assertNotIn('"X-Owner-Hash"', source)
+        self.assertNotIn('sessionStorage.setItem("cape-oreo-owner-hash"', source)
+
+    def test_expired_owner_session_is_cleared_and_gate_is_restored(self):
+        source = Path("site/owner.js").read_text(encoding="utf-8")
+        self.assertIn('if(res.status === 401 && getOwnerToken())', source)
+        self.assertIn("clearOwnerToken();", source)
+        self.assertIn("renderGate();", source)
+        self.assertIn("Owner session expired. Enter your passcode again.", source)
+
     def test_owner_portal_html_escape_encodes_single_quotes(self):
         source = Path("site/owner.js").read_text(encoding="utf-8")
         self.assertIn("replace(/'/g,\"&#39;\")", source)
