@@ -91,7 +91,7 @@ export async function bitcoinRpc(
   let responseText: string;
   try {
     const declaredLength = response.headers.get("content-length");
-    if (declaredLength && /^\\d+$/.test(declaredLength) && Number(declaredLength) > maxResponseBytes) {
+    if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxResponseBytes) {
       try { await response.body?.cancel(); } catch {}
       throw new Error("bitcoin_rpc_response_too_large");
     }
