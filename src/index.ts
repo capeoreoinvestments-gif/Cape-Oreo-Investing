@@ -460,7 +460,7 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
    catch(error){const message=String((error as Error)?.message||"ethereum_rpc_unavailable").replace(/[^A-Za-z0-9_]/g,"").slice(0,80);return fail(message||"ethereum_rpc_unavailable",503);}
   }
   if(b.asset==="USDT"&&b.network==="TRC20"){
-   if(!isTronAddress(address))return fail("valid_tron_address_required");
+   if(!await isTronAddress(address))return fail("valid_tron_address_required");
    try{activationHeight=await getTronTipHeight(env)+1;}
    catch(error){const message=String((error as Error)?.message||"tron_rpc_unavailable").replace(/[^A-Za-z0-9_]/g,"").slice(0,80);return fail(message||"tron_rpc_unavailable",503);}
   }
