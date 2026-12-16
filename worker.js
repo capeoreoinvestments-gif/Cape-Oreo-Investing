@@ -101,8 +101,15 @@ export default {
     }
 
     const assetUrl = new URL(request.url);
-    assetUrl.pathname = privatePath;
-    const assetRequest = pathname === privatePath ? request : new Request(assetUrl, request);
+    // Fetch HTML assets via their extensionless URL. The Assets binding
+    // redirects /editor.html to /editor, so fetching the .html path here
+    // would create a redirect loop through this Worker.
+    assetUrl.pathname = privatePath.endsWith(".html")
+      ? privatePath.slice(0, -".html".length)
+      : privatePath;
+    const assetRequest = assetUrl.pathname === pathname
+      ? request
+      : new Request(assetUrl, request);
     const assetResponse = await env.ASSETS.fetch(assetRequest);
     const privateResponse = addPrivateHeaders(assetResponse, privatePath);
     const privateHeaders = new Headers(privateResponse.headers);
