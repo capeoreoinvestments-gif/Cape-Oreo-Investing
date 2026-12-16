@@ -14,15 +14,15 @@
     var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
     return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
   }
-  function getHash(){ try{ return sessionStorage.getItem("cape-oreo-owner-hash") || ""; }catch(e){ return ""; } }
-  function setHash(h){ try{ sessionStorage.setItem("cape-oreo-owner-hash", h); }catch(e){} }
-  function clearHash(){ try{ sessionStorage.removeItem("cape-oreo-owner-hash"); }catch(e){} }
+  function getHash(){ try{ return sessionStorage.getItem("cape-oreo-owner-token") || ""; }catch(e){ return ""; } }
+  function setHash(h){ try{ sessionStorage.setItem("cape-oreo-owner-token", h); }catch(e){} }
+  function clearHash(){ try{ sessionStorage.removeItem("cape-oreo-owner-token"); }catch(e){} }
   async function api(path, opts){
     opts = opts || {};
     var ctrl = null, timer = null;
     try{ ctrl = new AbortController(); timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, opts.timeoutMs || 20000); }catch(e){}
     try{
-      var res = await fetch(API + path, {method: opts.method || "GET", headers: {"Content-Type":"application/json", "X-Owner-Hash": getHash()}, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ctrl ? ctrl.signal : undefined});
+      var res = await fetch(API + path, {method: opts.method || "GET", headers: {"Content-Type":"application/json", "X-Owner-Token": getHash()}, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ctrl ? ctrl.signal : undefined});
       var j = {}; try{ j = await res.json(); }catch(e){}
       if(!res.ok) throw new Error(j.error || ("Request failed: " + res.status));
       return j;
@@ -61,7 +61,7 @@
         var hash = await sha256Hex(pass);
         var j = await api("/api/owner/verify", {method:"POST", body:{ownerHash: hash}, timeoutMs: 30000});
         if(!j.ok) throw new Error("Incorrect owner passcode");
-        setHash(hash);
+        setHash(j.ownerToken);
         renderShell();
       }catch(e){ err.textContent = e.message; }
     };
