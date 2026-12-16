@@ -32,7 +32,7 @@ describe("Ethereum JSON-RPC", () => {
     const mock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x1" }), { status: 200 }));
     vi.stubGlobal("fetch", mock);
     await expect(ethereumRpc(env, "eth_chainId")).resolves.toBe("0x1");
-    expect(mock.mock.calls[0][0]).toBe(ETHEREUM_RPC_DEFAULT);
+    expect(mock.mock.calls[0][0]).toBe(ETHEREUM_RPC_DEFAULT + "/");
   });
   it("rejects missing or malformed JSON-RPC envelopes", async () => {
     const mock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ jsonrpc: "2.0", id: 2, result: "0x1" }), { status: 200 }));
