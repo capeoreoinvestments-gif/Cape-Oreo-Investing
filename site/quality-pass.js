@@ -198,7 +198,7 @@
           var open=!aside.classList.contains("co-dashboard-nav-open");
           aside.classList.toggle("co-dashboard-nav-open",open);
           toggle.setAttribute("aria-expanded",open?"true":"false");
-          toggle.textContent=open?"Close dashboard sections":"Open dashboard sections";
+          var label=open?"Close dashboard sections":"Open dashboard sections";if(toggle.textContent!==label)toggle.textContent=label;
         }
         return;
       }
