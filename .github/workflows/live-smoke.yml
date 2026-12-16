@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "site/**"
+      - "worker.js"
+      - "wrangler.toml"
       - ".github/workflows/live-smoke.yml"
   push:
     branches: ["main"]
