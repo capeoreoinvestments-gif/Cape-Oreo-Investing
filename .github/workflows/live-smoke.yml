@@ -72,6 +72,12 @@ jobs:
                       raise RuntimeError(f"{path} must block inline event handlers; got {policy!r}")
                   if directives.get("frame-ancestors") != "'none'":
                       raise RuntimeError(f"{path} must block framing; got {policy!r}")
+              if os.getenv("GITHUB_EVENT_NAME") == "push" and path == "/editor.html":
+                  policy = headers.get("Content-Security-Policy") or ""
+                  if "script-src 'self' 'unsafe-inline'" not in policy:
+                      raise RuntimeError(f"Legacy Visual Editor needs its explicitly relaxed policy until refactored; got {policy!r}")
+                  if "frame-ancestors 'none'" not in policy:
+                      raise RuntimeError(f"Visual Editor must still deny framing; got {policy!r}")
               print(f"PASS {path} ({len(body)} bytes; {headers.get('Content-Type', 'unknown')})")
 
           home = get(base + "/")[1].decode("utf-8", "replace")
