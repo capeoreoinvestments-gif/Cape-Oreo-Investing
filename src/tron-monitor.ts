@@ -173,6 +173,9 @@ export async function scanTronMainnet(env: TronMonitorEnv, maxBlocks = 2): Promi
   if (!Number.isInteger(maxBlocks) || maxBlocks < 1 || maxBlocks > 10) throw new Error("tron_scan_block_limit_invalid");
   const tip = await getTip(env);
   const contractText = env.TRON_USDT_CONTRACT || TRON_USDT_DEFAULT;
+  if (contractText.startsWith("T") && !await isTronAddress(contractText)) {
+    throw new Error("tron_usdt_contract_invalid");
+  }
   const contractHex = tronAddressHex(contractText) || normalizeTronHexAddress(contractText);
   if (!contractHex) throw new Error("tron_usdt_contract_invalid");
   const rows = await env.DB.prepare(
@@ -181,7 +184,13 @@ export async function scanTronMainnet(env: TronMonitorEnv, maxBlocks = 2): Promi
     "JOIN deposit_addresses d ON d.wallet_account_id=w.wallet_account_id AND d.network='TRC20' " +
     "AND d.address=w.address AND d.status='active' WHERE w.network='TRC20' AND w.status='active' ORDER BY w.activation_height"
   ).all<WatchRow>();
-  const watch = (rows.results || []).map(row => ({ row, addressHex: tronAddressHex(row.address) })).filter(item => item.addressHex !== null);
+  const checkedWatch = await Promise.all(
+    (rows.results || []).map(async row => ({
+      row,
+      addressHex: (await isTronAddress(row.address)) ? tronAddressHex(row.address) : null
+    }))
+  );
+  const watch = checkedWatch.filter(item => item.addressHex !== null);
   const watchByAddress = new Map(watch.map(item => [item.addressHex as string, item.row]));
 
   let state = await env.DB.prepare(
