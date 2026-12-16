@@ -88,8 +88,6 @@ describe("Bitcoin Mainnet RPC", () => {
     await expect(bitcoinRpc(env, "getblockcount")).rejects.toThrow("bitcoin_rpc_invalid_api_key");
   });
 
-
-
   it("caps provider error reads at 4096 bytes and cancels the remaining stream", async () => {
     let cancelled = false;
     const body = new ReadableStream<Uint8Array>({
