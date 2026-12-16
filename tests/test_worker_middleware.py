@@ -27,8 +27,10 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
         worker = Path("worker.js").read_text(encoding="utf-8")
         self.assertIn('function resolvePrivatePath(pathname)', worker)
         self.assertIn(r'pathname.replace(/\/+$/, "") || "/"', worker)
-        self.assertIn('assetUrl.pathname = privatePath', worker)
+        self.assertIn('privatePath.slice(0, -".html".length)', worker)
+        self.assertIn('assetUrl.pathname = privatePath.endsWith(".html")', worker)
         self.assertIn('new Request(assetUrl, request)', worker)
+        self.assertIn("redirect loop through this Worker", worker)
 
     def test_editor_exception_keeps_framing_blocked(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
