@@ -5,5 +5,13 @@ main = "worker.js"
 [assets]
 directory = "./site"
 binding = "ASSETS"
-run_worker_first = ["/editor.html*", "/owner.html*", "/owner.js*"]
+# Match the bare private routes explicitly; the nested patterns cover slash suffixes.
+run_worker_first = [
+  "/editor.html",
+  "/editor.html/*",
+  "/owner.html",
+  "/owner.html/*",
+  "/owner.js",
+  "/owner.js/*"
+]
 not_found_handling = "single-page-application"
