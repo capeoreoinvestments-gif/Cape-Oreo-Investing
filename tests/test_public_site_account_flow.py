@@ -204,7 +204,8 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
     def test_crypto_quotes_have_binance_fallback_when_primary_market_feed_is_missing(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn('const binanceSymbols={btc:"BTCUSDT"', bundle)
-        self.assertIn('/api/market/binance/ticker/24hr?symbol=', bundle)
+        self.assertIn('/api/market/binance/ticker/24hr?symbols=', bundle)
+        self.assertIn('JSON.stringify(Object.values(binanceSymbols))', bundle)
         self.assertIn('if(priceMap.usdt==null)priceMap.usdt=1', bundle)
 
 
