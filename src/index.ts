@@ -359,6 +359,12 @@ export default {async scheduled(_controller:ScheduledController,env:Env){
   await audit(env,who.id,"deposit_address_assigned","wallet_account",wa,{asset:b.asset,network:b.network,activation_height:activationHeight});
   return json({wallet_account_id:wa,asset:b.asset,network:b.network,address,activation_height:activationHeight},201);
  }
+ if(p==="/api/v1/admin/chain/bitcoin-mainnet/wallet-accounts"&&m==="GET"){
+  const columns=await env.DB.prepare("PRAGMA table_info(deposit_addresses)").all<{name:string}>();
+  if(!(columns.results||[]).some(x=>x.name==="chain"))return fail("bitcoin_mainnet_schema_not_applied",503);
+  const rows=await env.DB.prepare("SELECT wa.id AS wallet_account_id,u.email,EXISTS(SELECT 1 FROM bitcoin_mainnet_watchlist w WHERE w.wallet_account_id=wa.id AND w.status='active') AS mainnet_watched FROM wallet_accounts wa JOIN users u ON u.id=wa.user_id WHERE wa.asset='BTC' AND wa.network='BITCOIN' ORDER BY u.email").all<any>();
+  return json({wallet_accounts:rows.results||[]});
+ }
  if(p==="/api/v1/admin/wallet/requests"&&m==="GET"){const rows=await env.DB.prepare("SELECT r.id,r.user_id,u.email,r.asset,r.network,r.status,r.created_at FROM wallet_address_requests r JOIN users u ON u.id=r.user_id ORDER BY r.created_at DESC LIMIT 200").all();return json({requests:rows.results});}
  if(p==="/api/v1/admin/withdrawals"&&m==="GET"){const rows=await env.DB.prepare("SELECT w.id,w.user_id,u.email,wa.asset,wa.network,w.destination_address,w.amount_atomic,w.fee_atomic,w.status,w.tx_hash,w.created_at FROM withdrawal_requests w JOIN users u ON u.id=w.user_id JOIN wallet_accounts wa ON wa.id=w.wallet_account_id ORDER BY w.created_at DESC LIMIT 200").all<any>();return json({withdrawals:rows.results.map((r:any)=>({...r,amount:fromAtomicAmount(r.amount_atomic,assetDecimals[r.asset]??0),fee:fromAtomicAmount(r.fee_atomic,assetDecimals[r.asset]??0)}))});}
  const wr=p.match(/^\/api\/v1\/admin\/withdrawals\/([^/]+)\/review$/);
