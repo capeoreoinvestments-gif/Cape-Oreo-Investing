@@ -70,7 +70,7 @@ jobs:
                       headers, body = get(base + path)
                   else:
                       body_preview = body.decode("utf-8", "replace")[:240].replace("\\n", " ")
-                  diagnostic = {
+                      diagnostic = {
                       "bytes": len(body),
                       "content_type": headers.get("Content-Type"),
                       "editor_title": "<title>Cape Oreo — Visual Editor</title>" in body.decode("utf-8", "replace"),
@@ -81,8 +81,8 @@ jobs:
                       "robots": headers.get("X-Robots-Tag"),
                       "x_frame_options": headers.get("X-Frame-Options"),
                       "body_preview": body_preview,
-                  }
-                  raise RuntimeError(f"{path} did not receive the expected private asset response: {diagnostic!r}")
+                      }
+                      raise RuntimeError(f"{path} did not receive the expected private asset response: {diagnostic!r}")
               # Private-page headers are asserted against production after main deploys.
               if os.getenv("GITHUB_EVENT_NAME") == "push" and path in ("/editor.html", "/owner.html", "/owner.js"):
                   cache_control = (headers.get("Cache-Control") or "").lower().replace(" ", "")
