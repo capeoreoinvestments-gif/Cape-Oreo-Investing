@@ -85,13 +85,19 @@ export async function bitcoinRpc(
   }
   if (!response.ok) throw new Error("bitcoin_rpc_http_" + response.status);
 
-  let payload: { error?: unknown; result?: unknown };
+  let payload: { jsonrpc?: unknown; id?: unknown; error?: unknown; result?: unknown };
   try {
-    payload = await response.json() as { error?: unknown; result?: unknown };
+    payload = await response.json() as { jsonrpc?: unknown; id?: unknown; error?: unknown; result?: unknown };
   } catch {
     throw new Error("bitcoin_rpc_invalid_json");
   }
+  if (!payload || typeof payload !== "object" || payload.jsonrpc !== "2.0" || payload.id !== 1) {
+    throw new Error("bitcoin_rpc_invalid_envelope");
+  }
   if (payload.error) throw new Error("bitcoin_rpc_method_or_provider_error");
+  if (!Object.prototype.hasOwnProperty.call(payload, "result")) {
+    throw new Error("bitcoin_rpc_missing_result");
+  }
   return payload.result;
 }
 
