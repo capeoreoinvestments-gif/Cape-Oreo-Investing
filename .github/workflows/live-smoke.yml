@@ -137,6 +137,7 @@ jobs:
           python3 - <<'PY'
           import json
           import time
+          import urllib.error
           import urllib.parse
           import urllib.request
 
@@ -207,4 +208,48 @@ jobs:
               if price <= 0:
                   raise RuntimeError(f"Missing positive quote for {symbol}")
           print("PASS public crypto quote proxy (BTC and ETH)")
+
+          # Owner-only routes must reject requests with no owner session.
+          # These requests are deliberately read-only or have empty bodies; no mutation can occur.
+          def expect_unauthorized(path, method="GET"):
+              request = urllib.request.Request(
+                  base + path,
+                  data=(b"{}" if method == "POST" else None),
+                  method=method,
+                  headers={
+                      "User-Agent": "CapeOreo-Owner-Auth-Smoke/1.0",
+                      "Content-Type": "application/json",
+                      "Cache-Control": "no-store",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=25) as response:
+                      status = response.status
+                      payload = response.read(2048).decode("utf-8", "replace")
+              except urllib.error.HTTPError as exc:
+                  status = exc.code
+                  payload = exc.read(2048).decode("utf-8", "replace")
+              if status != 401:
+                  raise RuntimeError(f"Unauthenticated {method} {path} must return 401, got {status}: {payload[:300]}")
+              print(f"PASS unauthenticated {method} {path} rejected with HTTP 401")
+
+          for path in (
+              "/api/admin/overview",
+              "/api/admin/users",
+              "/api/admin/audit",
+              "/api/admin/export?kind=users",
+              "/api/wallets",
+          ):
+              expect_unauthorized(path)
+
+          for path in (
+              "/api/admin/adjust",
+              "/api/registration/status",
+              "/api/settings",
+              "/api/wallets",
+              "/api/plans",
+              "/api/owner/change-passcode",
+              "/api/admin/account/delete",
+          ):
+              expect_unauthorized(path, "POST")
           PY
