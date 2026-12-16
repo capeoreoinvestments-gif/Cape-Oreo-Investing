@@ -63,7 +63,8 @@ export function tronAddressHex(address: string): string | null {
   }
   let hex = decoded.toString(16);
   if (hex.length % 2) hex = "0" + hex;
-  let bytes = hex.match(/.{2}/g) || [];
+  const matched = hex.match(/.{2}/g);
+  const bytes: string[] = matched ? [...matched] : [];
   while (bytes.length < 25) bytes.unshift("00");
   if (bytes.length !== 25 || bytes[0] !== "41") return null;
   return bytes.slice(1, 21).join("").toLowerCase();
