@@ -48,6 +48,19 @@ jobs:
               headers, body = get(base + path)
               if not body:
                   raise RuntimeError(f"{path} returned an empty response")
+              # Cloudflare Workers Builds deploys asynchronously after the GitHub push.
+              # Poll for the expected headers instead of failing against the previous live version.
+              if os.getenv("GITHUB_EVENT_NAME") == "push":
+                  for _ in range(12):
+                      cache_ok = path not in ("/editor.html", "/owner.html", "/owner.js") or "no-store" in (headers.get("Cache-Control") or "").lower()
+                      csp_ok = path not in ("/index.html", "/verify-email.html", "/reset-password.html", "/owner.html") or bool(headers.get("Content-Security-Policy"))
+                      editor_ok = path != "/editor.html" or "script-src 'self' 'unsafe-inline'" in (headers.get("Content-Security-Policy") or "")
+                      if cache_ok and csp_ok and editor_ok:
+                          break
+                      time.sleep(10)
+                      headers, body = get(base + path)
+                  else:
+                      raise RuntimeError(f"{path} headers did not reach the new deployment: Cache-Control={headers.get('Cache-Control')!r}, CSP={headers.get('Content-Security-Policy')!r}")
               # Private-page headers are asserted against production after main deploys.
               if os.getenv("GITHUB_EVENT_NAME") == "push" and path in ("/editor.html", "/owner.html", "/owner.js"):
                   cache_control = (headers.get("Cache-Control") or "").lower().replace(" ", "")
