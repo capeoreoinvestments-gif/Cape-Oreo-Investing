@@ -21,7 +21,7 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
     def test_private_route_paths_are_normalized_before_asset_lookup(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
         self.assertIn('function resolvePrivatePath(pathname)', worker)
-        self.assertIn('pathname.replace(/\\\\/+$, "") || "/"', worker)
+        self.assertIn('pathname.replace(/\/+$/, "") || "/"', worker)
         self.assertIn('assetUrl.pathname = privatePath', worker)
         self.assertIn('new Request(assetUrl, request)', worker)
 
@@ -33,7 +33,7 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
 
     def test_non_private_assets_use_static_asset_handler(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
-        self.assertIn("if (!PRIVATE_PATHS.has(pathname))", worker)
+        self.assertIn("if (!privatePath)", worker)
         self.assertIn("return env.ASSETS.fetch(request)", worker)
 
 
