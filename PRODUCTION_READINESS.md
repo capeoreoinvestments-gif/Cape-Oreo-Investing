@@ -172,3 +172,10 @@ This section supersedes older deployment-status statements above where they conf
 - The correct Render workspace has been confirmed as **Cape Oreo Infrastructure** (workspace ID `tea-dcf8u60m7kps73djlcd0`). The existing static site `cape-oreo-securities-crypto` is in that workspace and remains configured to deploy from Git branch `main`, root directory `public`.
 - The workspace also contains a separate paused Blueprint named `Cape Oreo KYC Portal` using branch `fix/kyc-render-rootdir-isolation`. It is not the active static site and has not been modified.
 - The Render static site's configured Git branch still does not contain the integrated portal's `public/` directory. The portal deployment remains blocked pending a supported update of that existing service's branch configuration to the branch containing the integrated portal. No new Render service was created, no paused Blueprint was resumed, and no unrelated project was changed.
+
+
+### API-side network enforcement — 2026-12-16
+
+- The API now rejects TRC20 wallet-address requests, admin address assignments and withdrawal requests unless the TRON monitor flag is explicitly enabled and its API credential is present.
+- This closes the direct-API path as well as hiding TRC20 in the customer interface. The current production setting remains disabled; this change does not enable TRON.
+- Commit: `81c79a812eb7f9fe73a9ba18a279a3c3f860d16c`. CI/deployment verification is pending; do not treat this change as production-active until the workflow completes successfully.
