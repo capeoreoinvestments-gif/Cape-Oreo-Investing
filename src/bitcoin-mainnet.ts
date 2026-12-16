@@ -56,6 +56,24 @@ function bitcoinAddressKey(address: string): string {
   return normalizeBitcoinMainnetAddress(address);
 }
 
+export function validateBitcoinBlockLink(
+  block: RpcBlock,
+  expectedHeight: number,
+  expectedHash: string,
+  previousHash: string
+): boolean {
+  if (
+    Number(block.height) !== expectedHeight ||
+    typeof block.hash !== "string" ||
+    !/^[0-9a-f]{64}$/i.test(block.hash) ||
+    block.hash.toLowerCase() !== expectedHash.toLowerCase()
+  ) return false;
+  if (expectedHeight === 0) return block.previousblockhash == null;
+  return typeof block.previousblockhash === "string" &&
+    /^[0-9a-f]{64}$/i.test(block.previousblockhash) &&
+    block.previousblockhash.toLowerCase() === previousHash.toLowerCase();
+}
+
 export function parseBitcoinHeight(value: unknown): number {
   if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return value;
   if (typeof value === "string" && /^0x[0-9a-f]+$/i.test(value)) {
@@ -311,8 +329,7 @@ export async function scanBitcoinMainnet(
       const candidate = await bitcoinRpc(env, "getblock", [hashValue, 2]) as RpcBlock | null;
       if (
         !candidate ||
-        Number(candidate.height) !== height ||
-        String(candidate.hash || "").toLowerCase() !== hashValue ||
+        !validateBitcoinBlockLink(candidate, height, hashValue, cursorHash) ||
         !Array.isArray(candidate.tx)
       ) {
         throw new Error("bitcoin_rpc_unexpected_block_shape");
