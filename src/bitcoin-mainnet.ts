@@ -88,7 +88,57 @@ export async function bitcoinRpc(
   } catch {
     throw new Error("bitcoin_rpc_unreachable");
   }
-  if (!response.ok) throw new Error("bitcoin_rpc_http_" + response.status);
+  if (!response.ok) {
+    // Alchemy's HTTP status alone is not enough to diagnose authorization and
+    // capacity failures. Read only a small bounded error body and map known
+    // provider messages to stable, non-sensitive diagnostic codes. Never log
+    // or return the raw body (it may contain provider/account details).
+    let providerMessage = "";
+    try {
+      const reader = response.body?.getReader();
+      if (reader) {
+        const chunks: Uint8Array[] = [];
+        let total = 0;
+        while (total < 4096) {
+          const part = await reader.read();
+          if (part.done) break;
+          const remaining = 4096 - total;
+          const chunk = part.value.byteLength > remaining ? part.value.slice(0, remaining) : part.value;
+          chunks.push(chunk);
+          total += chunk.byteLength;
+          if (part.value.byteLength > remaining) {
+            try { await reader.cancel(); } catch {}
+            break;
+          }
+        }
+        const bytes = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        providerMessage = new TextDecoder().decode(bytes).toLowerCase();
+      }
+    } catch {
+      // Preserve the HTTP status diagnostic if the provider body is unreadable.
+    }
+    if (providerMessage.includes("monthly capacity limit exceeded")) {
+      throw new Error("bitcoin_rpc_capacity_limit");
+    }
+    if (providerMessage.includes("app is inactive")) {
+      throw new Error("bitcoin_rpc_app_inactive");
+    }
+    if (providerMessage.includes("whitelist") || providerMessage.includes("not on allowlist")) {
+      throw new Error("bitcoin_rpc_origin_not_allowed");
+    }
+    if (providerMessage.includes("utxo requests are not allowed")) {
+      throw new Error("bitcoin_rpc_utxo_not_enabled");
+    }
+    if (providerMessage.includes("invalid access key") || providerMessage.includes("must be authenticated")) {
+      throw new Error("bitcoin_rpc_invalid_api_key");
+    }
+    throw new Error("bitcoin_rpc_http_" + response.status);
+  }
 
   // A verbosity-2 block response is larger than ordinary RPC replies. Bound it
   // explicitly so an unexpectedly large provider response cannot exhaust Worker memory.
