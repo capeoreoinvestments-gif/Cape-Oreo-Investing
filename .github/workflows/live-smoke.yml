@@ -56,6 +56,19 @@ jobs:
                       raise RuntimeError(f"{path} must be noindex, nofollow; got {headers.get('X-Robots-Tag')!r}")
                   if path != "/owner.js" and (headers.get("X-Frame-Options") or "").upper() != "DENY":
                       raise RuntimeError(f"{path} must deny framing; got {headers.get('X-Frame-Options')!r}")
+              if path in ("/", "/verify-email.html", "/reset-password.html", "/owner.html"):
+                  policy = headers.get("Content-Security-Policy") or ""
+                  directives = {}
+                  for item in policy.split(";"):
+                      parts = item.strip().split(None, 1)
+                      if parts:
+                          directives[parts[0]] = parts[1] if len(parts) > 1 else ""
+                  if directives.get("script-src") != "'self'":
+                      raise RuntimeError(f"{path} must enforce same-origin scripts; got {policy!r}")
+                  if directives.get("script-src-attr") != "'none'":
+                      raise RuntimeError(f"{path} must block inline event handlers; got {policy!r}")
+                  if directives.get("frame-ancestors") != "'none'":
+                      raise RuntimeError(f"{path} must block framing; got {policy!r}")
               print(f"PASS {path} ({len(body)} bytes; {headers.get('Content-Type', 'unknown')})")
 
           home = get(base + "/")[1].decode("utf-8", "replace")
