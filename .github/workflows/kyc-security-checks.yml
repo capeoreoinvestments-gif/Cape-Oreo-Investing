@@ -1,0 +1,88 @@
+name: 11investor KYC security checks
+
+on:
+  pull_request:
+    paths:
+      - "public/**"
+      - "src/**"
+      - "test/**"
+      - "tests/test_kyc_portal_security.py"
+      - "migrations/**"
+      - "wrangler.11investor.toml"
+      - "package.json"
+      - "tsconfig.json"
+      - ".github/workflows/kyc-security-checks.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "public/**"
+      - "src/**"
+      - "test/**"
+      - "tests/test_kyc_portal_security.py"
+      - "migrations/**"
+      - "wrangler.11investor.toml"
+      - "package.json"
+      - "tsconfig.json"
+      - ".github/workflows/kyc-security-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  kyc-portal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check KYC portal JavaScript
+        run: |
+          find public -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --check "$file"
+          done
+      - name: Check KYC portal HTML has no inline scripts or event handlers
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.inline_scripts = 0
+                  self.event_handlers = 0
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  self.event_handlers += sum(1 for name in attrs if name.lower().startswith("on"))
+                  if tag.lower() == "script" and "src" not in attrs:
+                      self.inline_scripts += 1
+          for name in ("index.html", "admin.html", "admin-setup.html"):
+              parser = Page()
+              parser.feed((Path("public") / name).read_text(encoding="utf-8"))
+              assert parser.inline_scripts == 0, f"{name}: inline script found"
+              assert parser.event_handlers == 0, f"{name}: inline event handler found"
+              content = (Path("public") / name).read_text(encoding="utf-8")
+              assert "script-src 'self'" in content, f"{name}: strict script CSP missing"
+          PY
+      - name: Run KYC portal security regression test
+        run: python3 tests/test_kyc_portal_security.py
+
+  kyc-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Worker build and test dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Type-check 11investor Worker
+        run: npm run typecheck
+      - name: Run 11investor Worker tests
+        run: npm test
+      - name: Verify KYC deployment configuration
+        run: |
+          grep -q '^name = "11investor"$' wrangler.11investor.toml
+          grep -q '^main = "src/index.ts"$' wrangler.11investor.toml
+          grep -q 'cape-oreo-investments-db' wrangler.11investor.toml
+          test ! -f wrangler.toml

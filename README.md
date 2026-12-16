@@ -1,44 +1,58 @@
-# Cape Oreo Investing — 1investor
+# Cape Oreo Securities & Crypto
 
-This repository contains the customer-facing Cape Oreo Investing website and its Cloudflare static-assets Worker.
+This is the designated source repository for the Cape Oreo Securities & Crypto KYC, customer account, wallet-monitoring and administration system.
 
-## Production
+## Production services
 
-- Website: https://1investor.capeoreoinvestments.workers.dev/
-- Cloudflare Worker: `1investor`
-- Deployment configuration: `wrangler.toml`
-- Published site directory: `site/`
-- Backend API: https://cape-oreo-backend-3.onrender.com
-- Backend source repository: `capeoreoinvestments-gif/Cape-oreo-backend`
-- Render service: `Cape-oreo-backend-3`
+- **API Worker:** Cloudflare Worker `11investor` — https://11investor.capeoreoinvestments.workers.dev
+- **Customer portal:** https://cape-oreo-securities-crypto.onrender.com
+- **Administrator console:** https://cape-oreo-securities-crypto.onrender.com/admin.html
+- **Database:** Cloudflare D1 database `cape-oreo-investments-db`
+- **Private KYC file storage:** Supabase Storage bucket `cape-oreo-kyc-private`
 
-The root `wrangler.toml` is the production configuration. It serves `site/` as static assets; do not repoint it to a different Worker entry point or database.
+The Render static-site service publishes `public/`. Browser code calls the API Worker. Privileged storage credentials and administrator bootstrap credentials stay in server-side Worker secrets.
 
-## Site structure
+## Repository layout
 
-- `site/index.html` — public website and customer application shell.
-- `site/js/` — application modules, registration, sign-in, dashboard, account and market-data flows.
-- `site/verify-email.html` and `site/reset-password.html` — customer account verification and recovery.
-- `site/owner.html` and `site/owner.js` — private Owner Portal.
-- `site/editor.html` — private Visual Editor.
-- `site/_headers` — security and caching response headers.
-- `site/sw.js` — service-worker cache and offline shell behavior.
-- `tests/` — regression tests for the customer account flows, Owner Portal and repository scope.
-- `.github/workflows/` — 1investor security, syntax and live smoke checks.
+- `src/` — Worker API, authentication, KYC, ledger and blockchain-monitor code.
+- `public/` — customer portal, administrator console and browser controllers.
+- `migrations/` — ordered Cloudflare D1 schema migrations.
+- `test/` and `tests/` — Worker, migration and portal regression tests.
+- `.github/workflows/` — KYC/Worker validation and build checks.
+- `wrangler.11investor.toml` — explicit configuration for the production API Worker.
+- `API.md`, `SECURITY_REVIEW.md`, `PRODUCTION_READINESS.md` and `SELF_CUSTODY_RUNBOOK.md` — technical and operational documentation.
 
-## Owner interfaces
+There is intentionally no generic `wrangler.toml`. Every Wrangler command must specify `wrangler.11investor.toml` so the deployment target is explicit.
 
-- Full Owner Portal: https://1investor.capeoreoinvestments.workers.dev/owner.html
-- Visual Editor: https://1investor.capeoreoinvestments.workers.dev/editor.html
+## Local development and validation
 
-Both interfaces require owner authentication and must not be linked from the public homepage.
+Requires Node.js 22 and Python 3.
 
-## Platform safeguards
+```sh
+npm install
+npm run typecheck
+npm test
+python3 -m unittest discover -s tests -v
+npm run dev
+```
 
-Customer registration is self-service and does not require owner approval. Email verification is required before sign-in.
+Deploy the API only after reviewing pending D1 migrations and passing all checks:
 
-Deposits, withdrawals, trading, custody, asset transfers and identity-verification workflows must remain disabled unless their required providers, controls, compliance reviews and end-to-end tests are independently completed. Never display an unposted request as a completed transaction or present unavailable asset holdings as real customer assets.
+```sh
+npx wrangler d1 migrations apply cape-oreo-investments-db --remote --config wrangler.11investor.toml
+npm run deploy
+```
 
-## Repository scope
+The Render portal deploys from `main` with `public/` as its root/publish directory.
 
-This repository is dedicated to 1investor. Keep only its website, owner interfaces, site assets, backend integration documentation, tests and deployment/security configuration here.
+## Security and operating limits
+
+- KYC documents are stored in a private bucket; never expose storage credentials or administrator secrets in browser code or Git.
+- The customer portal must never receive private keys, seed phrases, keystore passwords or signing shares.
+- Bitcoin Testnet4 monitoring is staging-only and does not credit balances.
+- The Bitcoin Mainnet monitor is monitoring-only. It does not credit balances or sign/broadcast transactions.
+- Customer deposit crediting remains disabled until independent chain verification, idempotent ledger posting/reversal and reconciliation are complete.
+- Withdrawals remain review/manual-signing only. Automated custody and signing are not configured.
+- Malware scanning, documented retention/deletion, privacy/data-residency review, MFA and additional operational controls remain release gates.
+
+Do not describe this platform as ready to accept or settle customer funds until the production-readiness blockers have been independently tested and approved.
