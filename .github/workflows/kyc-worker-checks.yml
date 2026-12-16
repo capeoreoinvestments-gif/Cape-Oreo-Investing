@@ -1,4 +1,4 @@
-name: 11investor KYC and Bitcoin Mainnet checks
+name: 11investor KYC and Bitcoin Mainnet release validation
 
 on:
   pull_request:
