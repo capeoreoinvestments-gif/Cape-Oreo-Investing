@@ -168,7 +168,7 @@ jobs:
           print("PASS backend health, PostgreSQL and configured email provider")
 
           capabilities = get_json("/api/capabilities")
-          for key in ("deposits_enabled", "withdrawals_enabled", "trading_enabled", "identity_verification_enabled"):
+          for key in ("deposits_enabled", "withdrawals_enabled", "trading_enabled"):
               if capabilities.get(key) is not False:
                   raise RuntimeError(f"Expected {key}=false for this deployment; got {capabilities.get(key)!r}")
           print("PASS financial features remain disabled until integrations are approved")

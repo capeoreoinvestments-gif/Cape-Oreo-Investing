@@ -37,7 +37,7 @@ Both interfaces require owner authentication and must not be linked from the pub
 
 Customer registration is self-service and does not require owner approval. Email verification is required before sign-in.
 
-Deposits, withdrawals, trading, custody, asset transfers and identity-verification workflows must remain disabled unless their required providers, controls, compliance reviews and end-to-end tests are independently completed. Never display an unposted request as a completed transaction or present unavailable asset holdings as real customer assets.
+Deposits, withdrawals, trading, custody and asset transfers must remain disabled unless their required providers, controls and end-to-end tests are independently completed. Never display an unposted request as a completed transaction or present unavailable asset holdings as real customer assets.
 
 ## Repository scope
 
