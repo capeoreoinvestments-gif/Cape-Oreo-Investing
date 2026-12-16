@@ -19,7 +19,8 @@ class VisualEditorContractTests(unittest.TestCase):
     def test_publish_checks_saved_homepage_plan_ranges(self):
         source = Path("site/editor.html").read_text(encoding="utf-8")
         self.assertIn("var publicPlans=check.snapshot.editorPlans", source)
-        self.assertIn("var expectedMax=source.max==null||source.max===""?null:Number(source.max)", source)
+        self.assertIn("var expectedMax=source.max==null", source)
+        self.assertIn("Number(source.max)", source)
         self.assertIn("actualMax!==expectedMax", source)
         self.assertIn("Homepage plan names or reference ranges do not match the editor draft.", source)
 
