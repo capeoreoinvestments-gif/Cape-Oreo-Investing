@@ -1,0 +1,50 @@
+name: 1investor production release bundle
+
+on:
+  push:
+    branches:
+      - 1investor/mainline
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact production commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Validate production inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s worker.js
+          test -s wrangler.toml
+          test -d site
+          test -s site/index.html
+          grep -q '^name = "1investor"$' wrangler.toml
+          grep -q '^directory = "./site"$' wrangler.toml
+          node --check worker.js
+
+      - name: Package complete Worker release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp worker.js wrangler.toml release/
+          cp -a site release/site
+          printf '%s\n' "${GITHUB_SHA}" > release/SOURCE_COMMIT
+          find release -type f -print0 | sort -z | xargs -0 sha256sum > release/SHA256SUMS
+          tar -czf 1investor-production-bundle.tar.gz -C release .
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: 1investor-production-bundle
+          path: 1investor-production-bundle.tar.gz
+          if-no-files-found: error
+          retention-days: 7
