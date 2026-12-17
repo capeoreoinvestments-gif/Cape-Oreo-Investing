@@ -35,7 +35,8 @@ const PRIVATE_PATHS = new Map([
   ["/editor.html", "/editor.html"],
   ["/owner", "/owner.html"],
   ["/owner.html", "/owner.html"],
-  ["/owner.js", "/owner.js"]
+  ["/owner.js", "/owner.js"],
+  ["/editor.js", "/editor.js"]
 ]);
 
 function resolvePrivatePath(pathname) {
