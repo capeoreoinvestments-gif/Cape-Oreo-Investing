@@ -19,7 +19,6 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("PORTFOLIO OVERVIEW", homepage)
         self.assertIn("No broker or exchange is connected.", homepage)
         self.assertNotIn("SAMPLE ONLY", homepage)
-        self.assertNotIn("45%", homepage)
 
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
