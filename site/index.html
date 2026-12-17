@@ -3265,11 +3265,12 @@ input:focus,select:focus,textarea:focus{
   .market-tape-track{animation-duration:36s}
 }
 @media(prefers-reduced-motion:reduce){
-  /* Keep the preview's two rings gently moving so the allocation visual remains legible;
-     slow the movement substantially for reduced-motion preferences. */
-  .conic-ring{animation-duration:30s!important;-webkit-animation-duration:30s!important}
-  .conic-ring::before{animation-duration:36s!important;-webkit-animation-duration:36s!important}
-  .market-tape-track,.market-live-dot,.market-tape-item::before{animation:none!important}
+  /* Honor reduced-motion settings without freezing the market display or its visual indicators. */
+  .conic-ring{animation-duration:14s!important;-webkit-animation-duration:14s!important}
+  .conic-ring::before{animation-duration:20s!important;-webkit-animation-duration:20s!important}
+  .market-tape-track{animation-duration:58s!important;-webkit-animation-duration:58s!important;animation-play-state:running!important}
+  .market-live-dot{animation:neonPulse 4s ease-in-out infinite!important}
+  .market-tape-item::before{animation-duration:14s!important}
   .market-tape-item{transition:none}
 }
 
@@ -3894,7 +3895,7 @@ button:focus-visible { outline: 3px solid #FFD700; outline-offset: 2px; }
     <span class="market-live-dot" aria-hidden="true"></span>
     <span>MARKET PULSE</span>
     <span class="market-tape-caption">LIVE SNAPSHOT</span>
-    <span class="market-tape-updated">READ-ONLY MARKET DATA</span>
+    <span class="market-tape-updated" id="co-market-updated" aria-live="polite">CONNECTING TO MARKET SOURCES…</span>
   </div>
   <div class="market-tape-viewport">
     <div class="market-tape-track">
@@ -3958,7 +3959,7 @@ button:focus-visible { outline: 3px solid #FFD700; outline-offset: 2px; }
   <noscript><p style="text-align:center;padding:12px;">Cape Oreo Investing works best with JavaScript enabled. No returns are promised. Market values can change.</p></noscript>
 
 
-  <script src="live-fix-v2.js?v=20261215"></script>
+  <script src="live-fix-v2.js?v=20261217"></script>
   <script src="quality-pass.js"></script>
 <script src="/js/cape-inline-4.js"></script>
 <script src="/security-ui.js"></script>
