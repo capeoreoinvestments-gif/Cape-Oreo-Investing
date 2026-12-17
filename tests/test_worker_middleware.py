@@ -18,6 +18,10 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
         self.assertIn('["/owner.html", "/owner.html"]', worker)
         self.assertIn('["/owner.js", "/owner.js"]', worker)
         self.assertIn('["/editor.js", "/editor.js"]', worker)
+        self.assertIn('["/verify-email", "/verify-email.html"]', worker)
+        self.assertIn('["/verify-email.html", "/verify-email.html"]', worker)
+        self.assertIn('["/reset-password", "/reset-password.html"]', worker)
+        self.assertIn('["/reset-password.html", "/reset-password.html"]', worker)
         self.assertIn("PRIVATE_PATHS.get(normalizedPath)", worker)
         self.assertIn('headers.set("Cache-Control", "no-store")', worker)
         self.assertIn('headers.set("X-Robots-Tag", "noindex, nofollow")', worker)
@@ -40,6 +44,14 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
         self.assertNotIn("script-src 'self' 'unsafe-inline'", editor)
         self.assertIn("frame-ancestors 'none'", editor)
 
+    def test_account_action_pages_get_strict_private_headers(self):
+        worker = Path("worker.js").read_text(encoding="utf-8")
+        self.assertIn('pathname === "/verify-email.html"', worker)
+        self.assertIn('pathname === "/reset-password.html"', worker)
+        self.assertIn('headers.set("Content-Security-Policy", OWNER_POLICY)', worker)
+        self.assertIn("frame-ancestors 'none'", worker)
+        self.assertIn('headers.set("Cache-Control", "no-store")', worker)
+        self.assertIn('headers.set("X-Frame-Options", "DENY")', worker)
     def test_non_private_assets_use_static_asset_handler(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
         self.assertIn("if (!privatePath)", worker)
