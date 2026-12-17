@@ -43,15 +43,34 @@ async function proxyApiRequest(request, url) {
   const headers = new Headers(request.headers);
   headers.delete("cookie");
   headers.delete("host");
+  headers.delete("transfer-encoding");
   // This header is set by the Worker after it has verified the browser request
   // is same-origin. The backend still checks this exact trusted frontend origin.
   headers.set("Origin", BACKEND_TRUSTED_ORIGIN);
   headers.set("Cache-Control", "no-store");
 
+  let body;
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    const declaredLength = Number(headers.get("Content-Length") || 0);
+    if (declaredLength > 1024 * 1024) {
+      return new Response(JSON.stringify({ ok: false, error: "Request body too large" }), {
+        status: 413,
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+      });
+    }
+    body = await request.arrayBuffer();
+    if (body.byteLength > 1024 * 1024) {
+      return new Response(JSON.stringify({ ok: false, error: "Request body too large" }), {
+        status: 413,
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+      });
+    }
+  }
+
   const upstreamRequest = new Request(upstreamUrl.toString(), {
     method,
     headers,
-    body: ["GET", "HEAD", "OPTIONS"].includes(method) ? undefined : request.body,
+    body,
     redirect: "manual"
   });
   try {
