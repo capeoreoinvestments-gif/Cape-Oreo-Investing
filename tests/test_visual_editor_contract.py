@@ -79,10 +79,10 @@ class VisualEditorContractTests(unittest.TestCase):
         headers = Path("site/_headers").read_text(encoding="utf-8")
         editor = Path("site/editor.html").read_text(encoding="utf-8")
         self.assertIn('id="previewFrame" src="./"', editor)
-        self.assertRegex(headers, r"(?m)^/\\s+Content-Security-Policy:.*frame-ancestors 'self'$")
-        self.assertRegex(headers, r"(?m)^/index\\.html\\s+Content-Security-Policy:.*frame-ancestors 'self'$")
-        self.assertRegex(headers, r"(?m)^/verify-email\\.html\\s+Content-Security-Policy:.*frame-ancestors 'none'$")
-        self.assertRegex(headers, r"(?m)^/reset-password\\.html\\s+Content-Security-Policy:.*frame-ancestors 'none'$")
+        self.assertRegex(headers, r"(?m)^/\s+Content-Security-Policy:.*frame-ancestors 'self'$")
+        self.assertRegex(headers, r"(?m)^/index\.html\s+Content-Security-Policy:.*frame-ancestors 'self'$")
+        self.assertRegex(headers, r"(?m)^/verify-email\.html\s+Content-Security-Policy:.*frame-ancestors 'none'$")
+        self.assertRegex(headers, r"(?m)^/reset-password\.html\s+Content-Security-Policy:.*frame-ancestors 'none'$")
 
     def test_editor_has_no_inline_script_or_event_handlers(self):
         html = Path("site/editor.html").read_text(encoding="utf-8")
