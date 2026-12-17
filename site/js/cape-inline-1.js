@@ -410,7 +410,7 @@ f("section",{className:"glass p-5",children:[
 l("h3",{className:"text-xl",children:"Portfolio information"}),
 l("p",{className:"text-white/75 mt-3 text-[14px]",children:"Portfolio values are calculated only from posted asset-level ledger records. Market quotes are reference information and are not treated as account holdings."})
 ]})
-]})Jn==="overview"&&f("div",{className:"space-y-4 mt-4",children:[
+]}),Jn==="overview"&&f("div",{className:"space-y-4 mt-4",children:[
 f("div",{className:"grid grid-cols-1 sm:grid-cols-3 gap-3",children:[
 f("div",{className:"glass p-4",children:[l("p",{className:"text-[11px] tracking-[.12em] font-bold text-white/70",children:"ACCOUNT BALANCE"}),l("p",{className:"text-[24px] serif mt-2",children:eA(wn)}),l("p",{className:"text-[12px] text-white/70 mt-1",children:"Total posted ledger balance"})]}),
 f("div",{className:"glass p-4",children:[l("p",{className:"text-[11px] tracking-[.12em] font-bold text-white/70",children:"AVAILABLE BALANCE"}),l("p",{className:"text-[24px] serif mt-2",children:eA(L1)}),l("p",{className:"text-[12px] text-white/70 mt-1",children:"After recorded reserves"})]}),
