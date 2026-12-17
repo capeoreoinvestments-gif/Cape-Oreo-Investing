@@ -92,6 +92,10 @@ jobs:
                               raise AssertionError("editor preview framing is not restricted to same-origin content")
                           if "frame-ancestors 'none'" not in policy:
                               raise AssertionError("editor framing protection missing")
+                      if path == "/editor.html" and (b"onclick=" in body or b"oninput=" in body):
+                          raise AssertionError("editor contains inline event handlers")
+                      if path == "/editor.js" and (b"onclick=" in body or b"oninput=" in body):
+                          raise AssertionError("editor script contains inline event attributes")
                       if expected.get("service_worker"):
                           cache = (headers.get("Cache-Control") or "").lower().replace(" ", "")
                           if "no-store" not in cache:
