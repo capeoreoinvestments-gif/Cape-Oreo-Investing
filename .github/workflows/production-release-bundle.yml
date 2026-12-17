@@ -38,7 +38,7 @@ jobs:
           cp worker.js wrangler.toml release/
           cp -a site release/site
           printf '%s\n' "${GITHUB_SHA}" > release/SOURCE_COMMIT
-          find release -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > release/SHA256SUMS
+          (cd release && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           tar -czf 1investor-production-bundle.tar.gz -C release .
 
       - name: Upload release bundle
