@@ -37,9 +37,9 @@ label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:upperca
   <div id="backendPill" class="pill">Backend: checking…</div>
   <div id="livePill" class="pill">Live figures: —</div>
   <div style="flex:1"></div>
-  <button class="btn-dark" onclick="wakeBackend()">Wake Backend</button>
-  <button class="btn-dark" onclick="openSite()">Open Live Site ↗</button>
-  <button class="btn-gold" onclick="publishAll()">★ Publish All Changes</button>
+  <button class="btn-dark" data-action="wakeBackend()">Wake Backend</button>
+  <button class="btn-dark" data-action="openSite()">Open Live Site ↗</button>
+  <button class="btn-gold" data-action="publishAll()">★ Publish All Changes</button>
 </div>
 
 <div class="wrap">
@@ -49,26 +49,26 @@ label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:upperca
     <label>Backend URL</label><input id="backendUrl" value="https://cape-oreo-backend-3.onrender.com" readonly aria-readonly="true" title="The trusted API origin is fixed for security.">
     <label>Frontend URL (preview)</label><input id="frontendUrl" value="./">
     <label>Owner Passcode</label><input id="passcode" type="password" placeholder="Your editor passcode — never shown to visitors">
-    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn-green" style="flex:1" onclick="unlock()">Unlock Editor</button><button class="btn-dark" onclick="loadAll()">Reload</button></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn-green" style="flex:1" data-action="unlock()">Unlock Editor</button><button class="btn-dark" data-action="loadAll()">Reload</button></div>
     <p class="muted" id="unlockMsg">Locked. Enter passcode to edit. Preview works without unlocking.</p>
     <p class="muted">This editor is <b style="color:#fff">only for you</b>. Upload it as <b style="color:#fff">editor.html</b> to Cloudflare, but do NOT link it from the homepage. Open it directly: <code>/editor.html</code></p>
   </div>
 
   <div class="tabs" id="tabs">
-    <button data-tab="live" class="active" onclick="showTab('live')">Live Figures</button>
-    <button data-tab="visual" onclick="showTab('visual')">Visual Text</button>
-    <button data-tab="plans" onclick="showTab('plans')">Plans</button>
-    <button data-tab="payouts" onclick="showTab('payouts')">Payouts</button>
-    <button data-tab="wallets" onclick="showTab('wallets')">Wallets</button>
-    <button data-tab="clients" onclick="showTab('clients')">Clients</button>
-    <button data-tab="click" onclick="showTab('click')">Click-to-Edit</button>
+    <button data-tab="live" class="active" data-action="showTab('live')">Live Figures</button>
+    <button data-tab="visual" data-action="showTab('visual')">Visual Text</button>
+    <button data-tab="plans" data-action="showTab('plans')">Plans</button>
+    <button data-tab="payouts" data-action="showTab('payouts')">Payouts</button>
+    <button data-tab="wallets" data-action="showTab('wallets')">Wallets</button>
+    <button data-tab="clients" data-action="showTab('clients')">Clients</button>
+    <button data-tab="click" data-action="showTab('click')">Click-to-Edit</button>
   </div>
 
   <!-- LIVE -->
   <div id="tab-live">
     <div class="card"><h3>Live market-data diagnostics</h3><p class="muted">These checks validate both HTTP responses and usable market fields. Global market and coin rankings use CoinGecko; Binance BTC uses its public market-data host; Fear &amp; Greed uses Alternative.me. Missing or stale quotes are reported honestly and are never replaced with invented prices. If CoinGecko returns HTTP 401, 403 or 429, add a Demo API key as <b>COINGECKO_DEMO_API_KEY</b> in Render Environment Variables.</p>
-    <button class="btn-gold" onclick="testLive()">Test Live Figures Now</button>
-    <button class="btn-dark" onclick="wakeAndRetest()">Wake + Retest</button>
+    <button class="btn-gold" data-action="testLive()">Test Live Figures Now</button>
+    <button class="btn-dark" data-action="wakeAndRetest()">Wake + Retest</button>
     <div id="liveTests" style="margin-top:12px"></div>
     <div class="kv"><span>Last live update</span><b id="lastLive">—</b></div>
     <div class="kv"><span>Live source</span><b id="liveSource">—</b></div>
@@ -86,29 +86,29 @@ label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:upperca
     </div>
     <div class="card"><h3>Trust / Stats</h3><label>Hero Stats (one per line: Value | Label)</label><textarea id="f-heroStats" rows="3" placeholder="24/7 | Support&#10;100% | Transparency&#10;$500 | Minimum deposit"></textarea>
     <label>Support Email</label><input id="f-supportEmail"></div>
-    <div class="card"><h3>FAQ (first 3 shown here, full list in Advanced)</h3><div id="faqMini"></div><button class="btn-dark" onclick="addFaq()">+ Add FAQ</button></div>
+    <div class="card"><h3>FAQ (first 3 shown here, full list in Advanced)</h3><div id="faqMini"></div><button class="btn-dark" data-action="addFaq()">+ Add FAQ</button></div>
   </div>
 
   <!-- PLANS -->
-  <div id="tab-plans" class="hidden"><div class="card"><h3>Investment Plans</h3><p class="muted">These edit backend plan records. The homepage account-tier reference cards are separate static content and are not changed here. Deposits and withdrawals are disabled. Min / Max in $, Return is descriptive only; do not enter guaranteed or fixed-return claims.</p><div id="plansList"></div><button class="btn-dark" onclick="addPlan()">+ Add Plan</button></div></div>
+  <div id="tab-plans" class="hidden"><div class="card"><h3>Investment Plans</h3><p class="muted">These edit backend plan records. The homepage account-tier reference cards are separate static content and are not changed here. Deposits and withdrawals are disabled. Min / Max in $, Return is descriptive only; do not enter guaranteed or fixed-return claims.</p><div id="plansList"></div><button class="btn-dark" data-action="addPlan()">+ Add Plan</button></div></div>
 
   <!-- PAYOUTS -->
-  <div id="tab-payouts" class="hidden"><div class="card"><h3>Payout Cards</h3><p class="muted">Only Amount + Hash link are shown on the site, per your rule. Status is for you.</p><div id="payoutsList"></div><button class="btn-dark" onclick="addPayout()">+ Add Payout</button></div></div>
+  <div id="tab-payouts" class="hidden"><div class="card"><h3>Payout Cards</h3><p class="muted">Only Amount + Hash link are shown on the site, per your rule. Status is for you.</p><div id="payoutsList"></div><button class="btn-dark" data-action="addPayout()">+ Add Payout</button></div></div>
 
   <!-- WALLETS -->
-  <div id="tab-wallets" class="hidden"><div class="card"><h3>Deposit Wallets</h3><p class="muted">Addresses shown on Deposit screen. Double-check every address before publishing.</p><div id="walletsList"></div><button class="btn-dark" onclick="addWallet()">+ Add Wallet</button></div></div>
+  <div id="tab-wallets" class="hidden"><div class="card"><h3>Deposit Wallets</h3><p class="muted">Addresses shown on Deposit screen. Double-check every address before publishing.</p><div id="walletsList"></div><button class="btn-dark" data-action="addWallet()">+ Add Wallet</button></div></div>
 
   <!-- CLIENTS -->
-  <div id="tab-clients" class="hidden"><div class="card"><h3>Clients</h3><input id="clientSearch" placeholder="Search by email or name…" oninput="renderClients()"><div id="clientsList" style="margin-top:10px"></div><button class="btn-dark" onclick="loadClients()">Refresh Clients</button></div></div>
+  <div id="tab-clients" class="hidden"><div class="card"><h3>Clients</h3><input id="clientSearch" placeholder="Search by email or name…" data-action-input="renderClients"><div id="clientsList" style="margin-top:10px"></div><button class="btn-dark" data-action="loadClients()">Refresh Clients</button></div></div>
 
   <!-- CLICK -->
-  <div id="tab-click" class="hidden"><div class="card"><h3>Click-to-Edit</h3><p class="muted">How it works: in the preview on the right, click any text. Its text lands in the box below. Edit it, tap “Apply to Editor”, then Publish. It maps to the closest editor field automatically.</p><div class="clickbox"><label>Clicked text in preview</label><textarea id="clickedText" rows="3" placeholder="Click text in the preview → it appears here"></textarea><label>Your new text</label><textarea id="newText" rows="3"></textarea><button class="btn-gold" style="margin-top:10px;width:100%" onclick="applyClicked()">Apply to Editor →</button><p class="muted" id="clickMap">No click yet.</p></div><p class="muted">Tip: If clicking in preview does nothing, your browser blocked cross-origin access. That is normal when editor.html is opened from a different domain than the site. The fields in Visual Text / Plans / Payouts still work — they are the same data.</p></div></div>
+  <div id="tab-click" class="hidden"><div class="card"><h3>Click-to-Edit</h3><p class="muted">How it works: in the preview on the right, click any text. Its text lands in the box below. Edit it, tap “Apply to Editor”, then Publish. It maps to the closest editor field automatically.</p><div class="clickbox"><label>Clicked text in preview</label><textarea id="clickedText" rows="3" placeholder="Click text in the preview → it appears here"></textarea><label>Your new text</label><textarea id="newText" rows="3"></textarea><button class="btn-gold" style="margin-top:10px;width:100%" data-action="applyClicked()">Apply to Editor →</button><p class="muted" id="clickMap">No click yet.</p></div><p class="muted">Tip: If clicking in preview does nothing, your browser blocked cross-origin access. That is normal when editor.html is opened from a different domain than the site. The fields in Visual Text / Plans / Payouts still work — they are the same data.</p></div></div>
 
-  <div class="card"><h3>Advanced — Raw Settings (JSON)</h3><p class="muted">Everything the site reads. Edit carefully. Publish saves it all.</p><textarea id="rawJson" rows="10" style="font-family:monospace;font-size:12px"></textarea><button class="btn-dark" onclick="applyRaw()">Apply Raw JSON to Form</button></div>
+  <div class="card"><h3>Advanced — Raw Settings (JSON)</h3><p class="muted">Everything the site reads. Edit carefully. Publish saves it all.</p><textarea id="rawJson" rows="10" style="font-family:monospace;font-size:12px"></textarea><button class="btn-dark" data-action="applyRaw()">Apply Raw JSON to Form</button></div>
 </div>
 
 <div class="preview">
-  <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><b>Live Preview</b><span class="pill" id="previewPill">Preview = live site</span><button class="btn-dark" onclick="reloadPreview()">Reload Preview</button><button class="btn-dark" onclick="enableClickEdit()">Enable Click-to-Edit in Preview</button></div>
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><b>Live Preview</b><span class="pill" id="previewPill">Preview = live site</span><button class="btn-dark" data-action="reloadPreview()">Reload Preview</button><button class="btn-dark" data-action="enableClickEdit()">Enable Click-to-Edit in Preview</button></div>
   <iframe id="previewFrame" src="./"></iframe>
   <p class="muted">After Publish, tap Reload Preview. Visitors see changes instantly — no Cloudflare redeploy needed, because the site reads from Render.</p>
 </div>
