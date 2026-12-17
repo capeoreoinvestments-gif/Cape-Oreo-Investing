@@ -28,7 +28,9 @@
   };
   if('serviceWorker' in navigator){
     window.addEventListener('load', function(){
-      navigator.serviceWorker.register('./sw.js', {scope: './'}).then(function(reg){
+      navigator.serviceWorker.register('./sw.js', {scope: './', updateViaCache: 'none'}).then(function(reg){
+        // Check the deployed shell on every page load; do not leave installed clients on an old asset cache.
+        reg.update().catch(function(){});
         document.addEventListener('visibilitychange', function(){ if(!document.hidden) reg.update().catch(function(){}); });
         var refreshing=false;
         navigator.serviceWorker.addEventListener('controllerchange', function(){ if(!refreshing){ refreshing=true; location.reload(); } });
