@@ -75,6 +75,14 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn("z>0?", source)
         self.assertIn("X.showPlans&&f(\"section\",{id:\"section-plans\"", source)
 
+    def test_editor_has_no_inline_script_or_event_handlers(self):
+        html = Path("site/editor.html").read_text(encoding="utf-8")
+        script = Path("site/editor.js").read_text(encoding="utf-8")
+        self.assertNotRegex(html, r"<script>(?s:.*?)</script>")
+        self.assertNotRegex(html + script, r"\\son(?:click|input)=['\\\"]")
+        self.assertIn('document.addEventListener("click"', script)
+        self.assertIn('document.addEventListener("input"', script)
+
 
 if __name__ == "__main__":
     unittest.main()
