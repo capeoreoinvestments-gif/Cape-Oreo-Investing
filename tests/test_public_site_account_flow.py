@@ -38,6 +38,12 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("This is not your account balance, a live holding, investment advice or a managed portfolio.", bundle)
         self.assertIn("No trading, custody or portfolio-management service is provided.", bundle)
         self.assertIn('dashPortfolio:"Portfolio"', bundle)
+        portfolio_start = bundle.index('Jn==="portfolio"&&')
+        overview_start = bundle.index('Jn==="overview"&&', portfolio_start)
+        portfolio_view = bundle[portfolio_start:overview_start]
+        self.assertIn('className:"conic-ring absolute -inset-[3px] rounded-full opacity-90"', portfolio_view)
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        self.assertIn("animation:spinRing 14s linear infinite", homepage)
 
     def test_registration_security_check_uses_accessible_inline_dialog(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
