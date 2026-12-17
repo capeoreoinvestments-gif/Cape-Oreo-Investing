@@ -34,7 +34,9 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
     def test_editor_exception_keeps_framing_blocked(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
         editor = worker.split("const EDITOR_POLICY = [", 1)[1].split("].join", 1)[0]
-        self.assertIn("script-src 'self' 'unsafe-inline'", editor)
+        self.assertIn("script-src 'self'", editor)
+        self.assertIn("script-src-attr 'none'", editor)
+        self.assertNotIn("script-src 'self' 'unsafe-inline'", editor)
         self.assertIn("frame-ancestors 'none'", editor)
 
     def test_non_private_assets_use_static_asset_handler(self):
