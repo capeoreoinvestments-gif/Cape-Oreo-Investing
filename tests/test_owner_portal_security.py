@@ -57,5 +57,13 @@ class OwnerPortalSecurityTests(unittest.TestCase):
         self.assertIn("data-email=", source)
         self.assertIn("esc(email)", source)
 
+    def test_legacy_identity_verification_queue_is_absent_from_owner_portal(self):
+        source = Path("site/owner.js").read_text(encoding="utf-8")
+        self.assertNotIn('"kyc"', source.lower())
+        self.assertNotIn("KYC", source)
+        self.assertNotIn("/api/kyc/", source)
+        self.assertNotIn("pending_kyc", source)
+        self.assertNotIn("identity_verification_enabled", source)
+
 if __name__ == "__main__":
     unittest.main()
