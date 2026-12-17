@@ -56,6 +56,8 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("Last available · STALE", ticker)
         self.assertIn("failed?60000:REFRESH_MS", ticker)
         self.assertIn("Source timestamp unavailable", ticker)
+        self.assertIn("window.location&&window.location.origin", ticker)
+        self.assertIn('setStatus(symbol,null,"Last available · STALE · source unavailable")', ticker)
         self.assertIn("@keyframes marketTape", homepage)
         self.assertIn("@keyframes tapeCardSweep", homepage)
         self.assertIn("market-tape-item::before", homepage)
