@@ -6,7 +6,7 @@
   "use strict";
   if(window.__coLiveTickerLoaded)return;
   window.__coLiveTickerLoaded=true;
-  var BACKEND=window.CO_BACKEND||window.CO_API_BASE||"https://cape-oreo-backend-3.onrender.com";
+  var BACKEND=(window.location&&window.location.origin)||window.CO_BACKEND||window.CO_API_BASE||"https://cape-oreo-backend-3.onrender.com";
   var REFRESH_MS=300000, busy=false, lastRefresh=0, timer=0;
   var state={source:"Render market proxy",lastUpdate:0,lastSuccess:0,stale:false,errors:{},quotes:{}};
 
@@ -85,6 +85,14 @@
     setStatus(symbol,"$"+format(quote.price)+(suffix||""),label);
     state.quotes[symbol]={source:quote.source,time:quote.time,stale:!!quote.stale};
   }
+  function fail(symbol,error){
+    var message=String(error&&error.message||"source error");
+    if(state.quotes[symbol]){
+      state.quotes[symbol].stale=true;
+      setStatus(symbol,null,"Last available · STALE · source unavailable");
+    }else setStatus(symbol,null,"Unavailable · "+message);
+    state.errors[symbol]=message;
+  }
   function updateHeader(successCount){
     var node=document.getElementById("co-market-updated");
     if(!node)return;
@@ -98,17 +106,17 @@
     busy=true;lastRefresh=Date.now();state.errors={};
     ["btc","eth","xau","global"].forEach(function(key){setStatus(key,null,"Refreshing source…")});
     var jobs=[
-      cryptoQuote("BTC","BTC-USD").then(function(q){publish("btc",q,"")}).catch(function(e){state.errors.btc=String(e.message||e);setStatus("btc",null,"Unavailable · retrying")}),
-      cryptoQuote("ETH","ETH-USD").then(function(q){publish("eth",q,"")}).catch(function(e){state.errors.eth=String(e.message||e);setStatus("eth",null,"Unavailable · retrying")}),
+      cryptoQuote("BTC","BTC-USD").then(function(q){publish("btc",q,"")}).catch(function(e){fail("btc",e)}),
+      cryptoQuote("ETH","ETH-USD").then(function(q){publish("eth",q,"")}).catch(function(e){fail("eth",e)}),
       request("/api/market/yahoo/v8/finance/chart/GC%3DF?interval=1d&range=5d").then(function(body){
         var q=yahooQuote(body);publish("xau",q,"/oz");
-      }).catch(function(e){state.errors.xau=String(e.message||e);setStatus("xau",null,"Unavailable · "+String(e.message||"source error"))}),
+      }).catch(function(e){fail("xau",e)}),
       request("/api/market/coingecko/global").then(function(body){
         var row=findData(body,function(x){return x.total_market_cap&&x.total_market_cap.usd!==undefined});
         var cap=row&&Number(row.total_market_cap.usd);
         if(!usable(cap))throw new Error("No usable market-cap quote");
         publish("global",{price:cap/1e12,time:row.updated_at,stale:staleResponse(body),source:"CoinGecko"},"T");
-      }).catch(function(e){state.errors.global=String(e.message||e);setStatus("global",null,"Unavailable · "+String(e.message||"source error"))})
+      }).catch(function(e){fail("global",e)})
     ];
     try{
       await Promise.all(jobs);
