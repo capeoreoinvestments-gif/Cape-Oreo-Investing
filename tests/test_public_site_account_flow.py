@@ -352,6 +352,25 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("visual-editor-2026-12", editor)
         self.assertIn("<title>Cape Oreo — Visual Editor</title>", editor)
 
+    def test_auth_uses_same_origin_worker_proxy_and_bounded_single_attempts(self):
+        worker = Path("worker.js").read_text(encoding="utf-8")
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+
+        self.assertIn('pathname.startsWith("/api/")', worker)
+        self.assertIn('requestOrigin !== url.origin', worker)
+        self.assertIn('fetchSite === "cross-site"', worker)
+        self.assertIn('headers.set("Origin", BACKEND_TRUSTED_ORIGIN)', worker)
+        self.assertIn('headers.delete("cookie")', worker)
+        self.assertIn('"Cache-Control", "no-store"', worker)
+
+        self.assertIn('function capeApiBase(){return typeof window!=="undefined"?window.location.origin', bundle)
+        self.assertIn('u.hostname==="cape-oreo-backend-3.onrender.com"&&typeof window!=="undefined")return window.location.origin', bundle)
+        self.assertIn('An=async(A,n,u,timeoutMs=12000)', bundle)
+        self.assertIn('Fe(Zt(e,"/api/captcha"),30000', bundle)
+        self.assertIn('An(e,"/api/register",c,30000)', bundle)
+        self.assertIn('Z4=async(e,o)=>{let result=await ga(e,o);return{...result,unreachable:result.status===0}}', bundle)
+        self.assertIn('capeRawFetch(base+"/api/login"', bundle)
+        self.assertIn('},30000),j=null', bundle)
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("const CACHE = 'cape-oreo-v34-shell';", worker)
