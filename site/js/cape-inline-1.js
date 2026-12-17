@@ -394,7 +394,7 @@ l("span",{className:"pill",children:"SAMPLE ONLY • NOT ADVICE"})
 f("div",{className:"grid sm:grid-cols-2 gap-4 mt-6",children:[
 f("div",{className:"rounded-xl border border-white/10 bg-white/[.04] p-4",children:[
 f("div",{className:"mx-auto relative",style:{width:"168px",height:"168px"},children:[
-f("div",{className:"absolute inset-0 rounded-full",style:{background:"conic-gradient(#FFD700 0 45%,#FF7A00 45% 77%,#627EEA 77% 90%,#00E5FF 90% 100%)"}}),
+f("div",{className:"conic-ring absolute -inset-[3px] rounded-full opacity-90"}),
 f("div",{className:"absolute inset-[12px] rounded-full bg-[#020617] flex flex-col items-center justify-center",children:[l("b",{className:"text-3xl serif",children:"100%"}),l("span",{className:"text-[10px] tracking-wide text-[#00E5FF]",children:"TARGET MIX"})]})
 ]}),
 l("p",{className:"text-center text-[11px] text-white/55 mt-3",children:"Hypothetical allocation weights"})
