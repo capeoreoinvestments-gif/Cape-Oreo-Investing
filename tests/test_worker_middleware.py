@@ -17,6 +17,7 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
         self.assertIn('["/owner", "/owner.html"]', worker)
         self.assertIn('["/owner.html", "/owner.html"]', worker)
         self.assertIn('["/owner.js", "/owner.js"]', worker)
+        self.assertIn('["/editor.js", "/editor.js"]', worker)
         self.assertIn("PRIVATE_PATHS.get(normalizedPath)", worker)
         self.assertIn('headers.set("Cache-Control", "no-store")', worker)
         self.assertIn('headers.set("X-Robots-Tag", "noindex, nofollow")', worker)
