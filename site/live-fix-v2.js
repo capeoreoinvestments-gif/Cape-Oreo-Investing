@@ -39,13 +39,11 @@
   function format(value,maximum){
     return new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:maximum||2}).format(value);
   }
-  function sourceTime(value){
-    var n=Number(value);
-    if(!Number.isFinite(n)||n<=0)return new Date();
-    return new Date(n<1000000000000?n*1000:n);
-  }
   function timeLabel(value){
-    return "As of "+sourceTime(value).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC";
+    var n=Number(value);
+    if(!Number.isFinite(n)||n<=0)return "Source timestamp unavailable";
+    var date=new Date(n<1000000000000?n*1000:n);
+    return "As of "+date.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC";
   }
   async function request(path){
     var ctrl=new AbortController(),timeout=setTimeout(function(){ctrl.abort()},15000);
