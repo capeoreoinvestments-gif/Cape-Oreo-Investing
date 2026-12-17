@@ -29,13 +29,13 @@ jobs:
 
           base = os.environ["BASE_URL"].rstrip("/")
           cases = {
-              "/": {"body": b"Cape Oreo", "csp": True},
-              "/index.html": {"body": b"Cape Oreo", "csp": True},
-              "/verify-email.html": {"body": b"Verify", "csp": True},
-              "/reset-password.html": {"body": b"Reset", "csp": True},
+              "/": {"body": b"Cape Oreo", "csp": True, "frame_ancestors": "frame-ancestors 'self'"},
+              "/index.html": {"body": b"Cape Oreo", "csp": True, "frame_ancestors": "frame-ancestors 'self'"},
+              "/verify-email.html": {"body": b"Verify", "csp": True, "frame_ancestors": "frame-ancestors 'none'"},
+              "/reset-password.html": {"body": b"Reset", "csp": True, "frame_ancestors": "frame-ancestors 'none'"},
               "/editor.html": {"body": b"visual-editor-2026-12", "private": True, "editor": True},
               "/editor.js": {"body": b"TRUSTED_API_ORIGIN", "private": True},
-              "/owner.html": {"body": b"Owner Portal", "private": True, "csp": True},
+              "/owner.html": {"body": b"Owner Portal", "private": True, "csp": True, "frame_ancestors": "frame-ancestors 'none'"},
               "/owner.js": {"body": b"X-Owner-Token", "private": True},
               "/sw.js": {"body": b"service", "service_worker": True},
           }
@@ -59,6 +59,8 @@ jobs:
                           raise AssertionError("empty body")
                       if expected["body"].lower() not in body.lower():
                           raise AssertionError(f"expected content marker missing: {expected['body']!r}")
+                      if expected.get("frame_ancestors") and expected["frame_ancestors"] not in (headers.get("Content-Security-Policy") or ""):
+                          raise AssertionError(f"missing CSP framing directive {expected['frame_ancestors']!r}")
                       if expected.get("private"):
                           cache = (headers.get("Cache-Control") or "").lower().replace(" ", "")
                           robots = (headers.get("X-Robots-Tag") or "").lower().replace(" ", "")
@@ -70,7 +72,7 @@ jobs:
                               raise AssertionError("private HTML does not deny framing")
                       if expected.get("csp"):
                           policy = headers.get("Content-Security-Policy") or ""
-                          for directive in ("script-src 'self'", "script-src-attr 'none'", "frame-ancestors 'none'"):
+                          for directive in ("script-src 'self'", "script-src-attr 'none'"):
                               if directive not in policy:
                                   raise AssertionError(f"missing CSP directive {directive!r}")
                       if expected.get("editor"):
