@@ -48,3 +48,39 @@ jobs:
           path: 1investor-production-bundle.tar.gz
           if-no-files-found: error
           retention-days: 7
+
+  deploy-production:
+    needs: bundle
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout exact verified commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Deploy complete Worker and static assets
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: "28c3d684618d3bb3ce73a6355d450b29"
+          command: deploy
+
+      - name: Verify public production response
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error --output /tmp/production.html https://1investor.capeoreoinvestments.workers.dev/; then
+              grep -qi '<html' /tmp/production.html
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Production smoke check did not pass." >&2
+          exit 1
