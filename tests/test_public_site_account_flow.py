@@ -3,17 +3,23 @@ import unittest
 
 
 class PublicAccountFlowCopyTests(unittest.TestCase):
-    def test_illustrative_portfolio_previews_are_explicitly_sample_only(self):
+    def test_portfolio_views_use_ledger_records_not_sample_positions(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
-        for marker in ("ILLUSTRATIVE PORTFOLIO", "SAMPLE ONLY • NOT ADVICE",
-                       "Sample portfolio", "No sample dollar balance.",
-                       "These are hypothetical target weights, not actual customer holdings."):
-            self.assertIn(marker, bundle)
-        for marker in ("ILLUSTRATIVE EXAMPLE • NOT ADVICE", "SAMPLE ONLY",
-                       "Hypothetical target weights only. No assets are held, allocated or managed."):
-            self.assertIn(marker, homepage)
-        self.assertNotIn("No actual customer holdings are shown", bundle)
+        portfolio_start = bundle.index('Jn==="portfolio"&&')
+        overview_start = bundle.index('Jn==="overview"&&', portfolio_start)
+        portfolio_view = bundle[portfolio_start:overview_start]
+        for retired in ("ILLUSTRATIVE PORTFOLIO", "SAMPLE ONLY", "Sample portfolio",
+                        "45%", "32%", "13%", "Four sample categories.",
+                        "Sample allocation details"):
+            self.assertNotIn(retired, portfolio_view)
+        for required in ("Your portfolio", "Recorded positions", "Recorded asset value",
+                         "No asset records yet", "B1.filter((e)=>e.value>0)"):
+            self.assertIn(required, portfolio_view)
+        self.assertIn("PORTFOLIO OVERVIEW", homepage)
+        self.assertIn("No broker or exchange is connected.", homepage)
+        self.assertNotIn("SAMPLE ONLY", homepage)
+        self.assertNotIn("45%", homepage)
 
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -35,13 +41,15 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_portfolio_copy_does_not_claim_broker_holdings(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("This is not your account balance, a live holding, investment advice or a managed portfolio.", bundle)
         self.assertIn("No trading, custody or portfolio-management service is provided.", bundle)
         self.assertIn('dashPortfolio:"Portfolio"', bundle)
         portfolio_start = bundle.index('Jn==="portfolio"&&')
         overview_start = bundle.index('Jn==="overview"&&', portfolio_start)
         portfolio_view = bundle[portfolio_start:overview_start]
-        self.assertIn('className:"conic-ring absolute -inset-[3px] rounded-full opacity-90"', portfolio_view)
+        self.assertIn("No asset records yet", portfolio_view)
+        self.assertIn("Recorded asset value", portfolio_view)
+        self.assertNotIn("SAMPLE ONLY", portfolio_view)
+        self.assertNotIn("45%", portfolio_view)
         homepage = Path("site/index.html").read_text(encoding="utf-8")
         self.assertIn("animation:capePreviewRingOrbit 8s linear infinite !important", homepage)
         self.assertIn("-webkit-animation:capePreviewRingOrbit 8s linear infinite !important", homepage)
@@ -58,6 +66,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("Source timestamp unavailable", ticker)
         self.assertIn("window.location&&window.location.origin", ticker)
         self.assertIn('setStatus(symbol,null,"Last available · STALE · source unavailable")', ticker)
+        self.assertIn("data-live-change", homepage)
+        self.assertIn("changePct", ticker)
+        self.assertIn('c.setAttribute("data-direction",changePct>0?"up":changePct<0?"down":"flat")', ticker)
+        self.assertIn("animation:marketTape 24s linear infinite", homepage)
+        self.assertIn("Of.current=null,n(e)", bundle)
         self.assertIn("@keyframes marketTape", homepage)
         self.assertIn("@keyframes tapeCardSweep", homepage)
         self.assertIn("market-tape-item::before", homepage)
