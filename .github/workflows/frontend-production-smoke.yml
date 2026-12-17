@@ -35,6 +35,7 @@ jobs:
               "/reset-password.html": {"body": b"Reset", "csp": True},
               "/editor.html": {"body": b"visual-editor-2026-12", "private": True, "editor": True},
               "/editor.js": {"body": b"TRUSTED_API_ORIGIN"},
+              "/editor.js": {"body": b"TRUSTED_API_ORIGIN"},
               "/editor.js": {"body": b"TRUSTED_API_ORIGIN", "private": True},
               "/owner.html": {"body": b"Owner Portal", "private": True, "csp": True},
               "/owner.js": {"body": b"X-Owner-Token", "private": True},
@@ -80,7 +81,8 @@ jobs:
                               raise AssertionError("editor trusted API origin missing")
                           if b'id="backendUrl" value="https://cape-oreo-backend-3.onrender.com" readonly' not in body:
                               raise AssertionError("editor backend origin is not locked read-only")
-                          if "script-src 'self' 'unsafe-inline'" not in policy:
+                          if "script-src 'self'" not in policy or "script-src-attr 'none'" not in policy:
+                              raise AssertionError("editor script policy is not strict")
                               raise AssertionError("editor's temporary inline-script allowance changed unexpectedly")
                           if "connect-src 'self' https://cape-oreo-backend-3.onrender.com" not in policy:
                               raise AssertionError("editor API connections are not restricted to the trusted origin")
