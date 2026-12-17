@@ -60,9 +60,12 @@ jobs:
                       if path in ("/", "/index.html"):
                           visual_markers = (
                               b".conic-ring{",
-                              b"animation:spinRing 8s linear infinite !important",
-                              b"spinRingReverse",
+                              b"animation:capePreviewRingOrbit 8s linear infinite !important",
+                              b"-webkit-animation:capePreviewRingOrbit 8s linear infinite !important",
+                              b"@keyframes capePreviewAuraOrbit",
                               b"@keyframes marketTape",
+                              b"@keyframes tapeCardSweep",
+                              b"market-tape-item::before",
                               b'class="market-tape"',
                               b'data-market-symbol="btc"',
                               b'data-market-symbol="eth"',
