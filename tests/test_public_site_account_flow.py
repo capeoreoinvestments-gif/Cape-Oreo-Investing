@@ -41,7 +41,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_portfolio_copy_does_not_claim_broker_holdings(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("No trading, custody or portfolio-management service is provided.", bundle)
+        self.assertIn("It does not execute trades, hold assets or provide portfolio management.", bundle)
         self.assertIn('dashPortfolio:"Portfolio"', bundle)
         portfolio_start = bundle.index('Jn==="portfolio"&&')
         overview_start = bundle.index('Jn==="overview"&&', portfolio_start)
@@ -55,7 +55,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("-webkit-animation:capePreviewRingOrbit 8s linear infinite !important", homepage)
         self.assertIn("@keyframes capePreviewAuraOrbit", homepage)
         self.assertIn("animation-duration:14s!important", homepage)
-        self.assertIn("animation-duration:58s!important", homepage)
+        self.assertIn("animation-duration:48s!important", homepage)
         self.assertIn('id="co-market-updated"', homepage)
         ticker = Path("site/live-fix-v2.js").read_text(encoding="utf-8")
         self.assertIn('cryptoQuote("BTC","BTC-USD")', ticker)
@@ -67,6 +67,8 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("window.location&&window.location.origin", ticker)
         self.assertIn('setStatus(symbol,null,"Last available · STALE · source unavailable")', ticker)
         self.assertIn("data-live-change", homepage)
+        self.assertIn(".market-tape-change[data-direction=\"up\"]", homepage)
+        self.assertIn("animation:marketTape 24s linear infinite", homepage)
         self.assertIn("changePct", ticker)
         self.assertIn('c.setAttribute("data-direction",changePct>0?"up":changePct<0?"down":"flat")', ticker)
         self.assertIn("animation:marketTape 24s linear infinite", homepage)
