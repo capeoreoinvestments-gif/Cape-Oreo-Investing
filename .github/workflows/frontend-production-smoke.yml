@@ -39,6 +39,8 @@ jobs:
               "/owner.html": {"body": b"Owner Portal", "private": True, "csp": True, "frame_ancestors": "frame-ancestors 'none'"},
               "/owner.js": {"body": b"X-Owner-Token", "private": True},
               "/sw.js": {"body": b"service", "service_worker": True},
+              "/js/cape-inline-1.js": {"body": b"No asset records yet"},
+              "/live-fix-v2.js": {"body": b"changePct"},
           }
 
           def fetch(path):
@@ -65,7 +67,10 @@ jobs:
                               b"-webkit-animation:capePreviewRingOrbit 8s linear infinite !important",
                               b"@keyframes capePreviewAuraOrbit",
                               b"@keyframes marketTape",
+                              b"animation:marketTape 24s linear infinite",
                               b"@keyframes tapeCardSweep",
+                              b"PORTFOLIO OVERVIEW",
+                              b"data-live-change",
                               b"market-tape-item::before",
                               b'class="market-tape"',
                               b'data-market-symbol="btc"',
@@ -78,6 +83,18 @@ jobs:
                               raise AssertionError(f"homepage visual regression markers missing: {missing}")
                       if expected["body"].lower() not in body.lower():
                           raise AssertionError(f"expected content marker missing: {expected['body']!r}")
+                      if path == "/js/cape-inline-1.js":
+                          portfolio_start = body.find(b'Jn==="portfolio"&&')
+                          overview_start = body.find(b'Jn==="overview"&&', portfolio_start)
+                          if portfolio_start < 0 or overview_start < 0:
+                              raise AssertionError("dashboard portfolio section could not be located")
+                          portfolio = body[portfolio_start:overview_start]
+                          if b"SAMPLE ONLY" in portfolio or b"45%" in portfolio or b"32%" in portfolio:
+                              raise AssertionError("dashboard portfolio still contains hardcoded sample tags or weights")
+                          if b"Of.current=null,n(e)" not in body:
+                              raise AssertionError("top-level navigation does not clear stale scroll restoration")
+                      if path == "/live-fix-v2.js" and b"Yahoo Finance fallback" not in body:
+                          raise AssertionError("live ticker fallback quote logic missing")
                       if expected.get("frame_ancestors") and expected["frame_ancestors"] not in (headers.get("Content-Security-Policy") or ""):
                           raise AssertionError(f"missing CSP framing directive {expected['frame_ancestors']!r}")
                       if expected.get("private"):
