@@ -13,6 +13,67 @@ const OWNER_POLICY = [
   "frame-ancestors 'none'"
 ].join("; ");
 
+const BACKEND_ORIGIN = "https://cape-oreo-backend-3.onrender.com";
+const BACKEND_TRUSTED_ORIGIN = "https://1investor.capeoreoinvestments.workers.dev";
+
+async function proxyApiRequest(request, url) {
+  const method = request.method.toUpperCase();
+  if (!["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"].includes(method)) {
+    return new Response(JSON.stringify({ ok: false, error: "Method not allowed" }), {
+      status: 405,
+      headers: { "Allow": "GET, HEAD, POST, PUT, DELETE, OPTIONS", "Content-Type": "application/json", "Cache-Control": "no-store" }
+    });
+  }
+
+  // Only same-origin browser requests may use this proxy. This keeps the
+  // backend's exact Origin allowlist meaningful while avoiding direct
+  // cross-site browser requests from Safari/other privacy configurations.
+  const requestOrigin = request.headers.get("Origin");
+  const fetchSite = (request.headers.get("Sec-Fetch-Site") || "").toLowerCase();
+  if ((requestOrigin && requestOrigin !== url.origin) ||
+      fetchSite === "cross-site" ||
+      (!requestOrigin && method !== "GET" && method !== "HEAD" && fetchSite !== "same-origin" && fetchSite !== "same-site")) {
+    return new Response(JSON.stringify({ ok: false, error: "Cross-origin API requests are not allowed" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Vary": "Origin" }
+    });
+  }
+
+  const upstreamUrl = new URL(url.pathname + url.search, BACKEND_ORIGIN);
+  const headers = new Headers(request.headers);
+  headers.delete("cookie");
+  headers.delete("host");
+  // This header is set by the Worker after it has verified the browser request
+  // is same-origin. The backend still checks this exact trusted frontend origin.
+  headers.set("Origin", BACKEND_TRUSTED_ORIGIN);
+  headers.set("Cache-Control", "no-store");
+
+  const upstreamRequest = new Request(upstreamUrl.toString(), {
+    method,
+    headers,
+    body: ["GET", "HEAD", "OPTIONS"].includes(method) ? undefined : request.body,
+    redirect: "manual"
+  });
+  try {
+    const upstream = await fetch(upstreamRequest);
+    const responseHeaders = new Headers(upstream.headers);
+    responseHeaders.set("Cache-Control", "no-store");
+    responseHeaders.set("X-Content-Type-Options", "nosniff");
+    responseHeaders.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    responseHeaders.delete("Set-Cookie");
+    return new Response(upstream.body, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: responseHeaders
+    });
+  } catch {
+    return new Response(JSON.stringify({ ok: false, error: "Account service is temporarily unavailable. Please try again." }), {
+      status: 502,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
+    });
+  }
+}
+
 const EDITOR_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
@@ -80,6 +141,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const pathname = url.pathname;
+
+    if (pathname === "/api" || pathname.startsWith("/api/")) {
+      return proxyApiRequest(request, url);
+    }
 
     const privatePath = resolvePrivatePath(pathname);
     if (!privatePath) {
