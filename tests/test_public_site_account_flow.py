@@ -35,7 +35,8 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_portfolio_copy_does_not_claim_broker_holdings(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("No broker or exchange is connected.", bundle)
+        self.assertIn("This is not your account balance, a live holding, investment advice or a managed portfolio.", bundle)
+        self.assertIn("No trading, custody or portfolio-management service is provided.", bundle)
         self.assertIn('dashPortfolio:"Portfolio"', bundle)
 
     def test_registration_security_check_uses_accessible_inline_dialog(self):
