@@ -43,7 +43,14 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         portfolio_view = bundle[portfolio_start:overview_start]
         self.assertIn('className:"conic-ring absolute -inset-[3px] rounded-full opacity-90"', portfolio_view)
         homepage = Path("site/index.html").read_text(encoding="utf-8")
-        self.assertIn("animation:spinRing 14s linear infinite", homepage)
+        self.assertIn("animation:spinRing 8s linear infinite !important", homepage)
+        self.assertIn("spinRingReverse", homepage)
+        self.assertIn("@keyframes marketTape", homepage)
+        self.assertIn('class="market-tape"', homepage)
+        self.assertIn('data-market-symbol="btc"', homepage)
+        self.assertIn('data-market-symbol="eth"', homepage)
+        self.assertIn('data-market-symbol="xau"', homepage)
+        self.assertIn('data-market-symbol="global"', homepage)
 
     def test_registration_security_check_uses_accessible_inline_dialog(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
