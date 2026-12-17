@@ -3139,18 +3139,25 @@ input:focus,select:focus,textarea:focus{
   animation:meshMove 14s ease-in-out infinite
 }
 
-@keyframes spinRing{
-  to{
-    transform:rotate(360deg)
-  }
+@keyframes capePreviewRingOrbit{
+  from{transform:rotate(0deg) translateZ(0)}
+  to{transform:rotate(360deg) translateZ(0)}
 }
-
+@keyframes capePreviewAuraOrbit{
+  from{transform:rotate(360deg) translateZ(0)}
+  to{transform:rotate(0deg) translateZ(0)}
+}
 .conic-ring{
+  position:absolute;
   background:conic-gradient(from 0deg,#FFD700 0 45%,#FF7A00 45% 77%,#627EEA 77% 90%,#00E5FF 90% 100%);
-  animation:spinRing 8s linear infinite !important;
+  animation:capePreviewRingOrbit 8s linear infinite !important;
+  -webkit-animation:capePreviewRingOrbit 8s linear infinite !important;
   transform-origin:50% 50%;
+  -webkit-transform-origin:50% 50%;
   will-change:transform;
-  backface-visibility:hidden
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+  pointer-events:none
 }
 .conic-ring::before{
   content:"";
@@ -3160,14 +3167,12 @@ input:focus,select:focus,textarea:focus{
   background:conic-gradient(from 180deg,transparent 0 12%,rgba(0,229,255,.95) 19%,transparent 28%,transparent 47%,rgba(255,215,0,.9) 56%,transparent 66%,transparent 100%);
   -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 100%);
   mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 100%);
-  animation:spinRingReverse 13s linear infinite !important;
+  animation:capePreviewAuraOrbit 13s linear infinite !important;
+  -webkit-animation:capePreviewAuraOrbit 13s linear infinite !important;
   transform-origin:50% 50%;
+  -webkit-transform-origin:50% 50%;
   will-change:transform;
   pointer-events:none
-}
-@keyframes spinRingReverse{
-  from{transform:rotate(360deg)}
-  to{transform:rotate(0deg)}
 }
 .market-tape{
   border-top:1px solid rgba(0,229,255,.28);
@@ -3209,14 +3214,32 @@ input:focus,select:focus,textarea:focus{
 }
 .market-tape-group{display:flex;flex:0 0 auto;gap:12px;padding-right:12px}
 .market-tape-item{
+  position:relative;isolation:isolate;overflow:hidden;
   display:flex;align-items:center;gap:11px;
-  min-width:238px;
-  padding:10px 14px;
-  border:1px solid rgba(255,255,255,.12);
-  border-radius:14px;
-  background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.18);
-  white-space:nowrap
+  min-width:250px;
+  padding:12px 15px;
+  border:1px solid rgba(0,229,255,.18);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(20,31,55,.96),rgba(7,13,29,.96));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 28px rgba(0,0,0,.24),0 0 22px rgba(0,229,255,.045);
+  white-space:nowrap;
+  transition:border-color .25s ease,box-shadow .25s ease,transform .25s ease
+}
+.market-tape-item::before{
+  content:"";position:absolute;z-index:0;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,transparent 18%,rgba(0,229,255,.075) 42%,rgba(255,215,0,.075) 50%,transparent 72%);
+  transform:translateX(-120%);
+  animation:tapeCardSweep 7s ease-in-out infinite
+}
+.market-tape-item>*{position:relative;z-index:1}
+.market-tape-item:hover{
+  border-color:rgba(0,229,255,.48);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 34px rgba(0,0,0,.30),0 0 24px rgba(0,229,255,.10);
+  transform:translateY(-2px)
+}
+@keyframes tapeCardSweep{
+  0%,18%{transform:translateX(-120%)}
+  62%,100%{transform:translateX(120%)}
 }
 .market-tape-icon{
   width:34px;height:34px;flex:0 0 34px;border-radius:11px;
@@ -3242,7 +3265,12 @@ input:focus,select:focus,textarea:focus{
   .market-tape-track{animation-duration:36s}
 }
 @media(prefers-reduced-motion:reduce){
-  .conic-ring,.conic-ring::before,.market-tape-track,.market-live-dot{animation:none!important}
+  /* Keep the preview's two rings gently moving so the allocation visual remains legible;
+     slow the movement substantially for reduced-motion preferences. */
+  .conic-ring{animation-duration:30s!important;-webkit-animation-duration:30s!important}
+  .conic-ring::before{animation-duration:36s!important;-webkit-animation-duration:36s!important}
+  .market-tape-track,.market-live-dot,.market-tape-item::before{animation:none!important}
+  .market-tape-item{transition:none}
 }
 
 @keyframes neonPulse{

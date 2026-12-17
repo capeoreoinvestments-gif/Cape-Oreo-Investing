@@ -43,9 +43,13 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         portfolio_view = bundle[portfolio_start:overview_start]
         self.assertIn('className:"conic-ring absolute -inset-[3px] rounded-full opacity-90"', portfolio_view)
         homepage = Path("site/index.html").read_text(encoding="utf-8")
-        self.assertIn("animation:spinRing 8s linear infinite !important", homepage)
-        self.assertIn("spinRingReverse", homepage)
+        self.assertIn("animation:capePreviewRingOrbit 8s linear infinite !important", homepage)
+        self.assertIn("-webkit-animation:capePreviewRingOrbit 8s linear infinite !important", homepage)
+        self.assertIn("@keyframes capePreviewAuraOrbit", homepage)
+        self.assertIn("animation-duration:30s!important", homepage)
         self.assertIn("@keyframes marketTape", homepage)
+        self.assertIn("@keyframes tapeCardSweep", homepage)
+        self.assertIn("market-tape-item::before", homepage)
         self.assertIn('class="market-tape"', homepage)
         self.assertIn('data-market-symbol="btc"', homepage)
         self.assertIn('data-market-symbol="eth"', homepage)
@@ -350,9 +354,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v33-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v34-shell';", worker)
         self.assertNotIn("const CACHE = 'cape-oreo-v31-shell';", worker)
         self.assertNotIn("const CACHE = 'cape-oreo-v32-shell';", worker)
+        self.assertNotIn("const CACHE = 'cape-oreo-v33-shell';", worker)
 
 
 if __name__ == "__main__":

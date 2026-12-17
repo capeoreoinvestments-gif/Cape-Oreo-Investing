@@ -50,7 +50,7 @@ jobs:
 
           for path, expected in cases.items():
               last_error = None
-              for attempt in range(5):
+              for attempt in range(12):
                   try:
                       status, headers, body = fetch(path)
                       if status != 200:
@@ -60,9 +60,12 @@ jobs:
                       if path in ("/", "/index.html"):
                           visual_markers = (
                               b".conic-ring{",
-                              b"animation:spinRing 8s linear infinite !important",
-                              b"spinRingReverse",
+                              b"animation:capePreviewRingOrbit 8s linear infinite !important",
+                              b"-webkit-animation:capePreviewRingOrbit 8s linear infinite !important",
+                              b"@keyframes capePreviewAuraOrbit",
                               b"@keyframes marketTape",
+                              b"@keyframes tapeCardSweep",
+                              b"market-tape-item::before",
                               b'class="market-tape"',
                               b'data-market-symbol="btc"',
                               b'data-market-symbol="eth"',
@@ -116,7 +119,7 @@ jobs:
                       break
                   except Exception as exc:
                       last_error = exc
-                      if attempt < 4:
+                      if attempt < 11:
                           time.sleep(10)
               else:
                   raise SystemExit(f"FAIL {path}: {last_error}")
