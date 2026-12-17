@@ -316,7 +316,7 @@ document.addEventListener("click",function(event){
  var removers={"remove-faq":function(){S.faqItems.splice(index,1);renderFaq()},"remove-plan":function(){S.editorPlans.splice(index,1);renderPlans()},"remove-payout":function(){S.editorPayouts.splice(index,1);renderPayouts()},"remove-wallet":function(){S.depositWallets.splice(index,1);renderWallets()}};
  if(removers[action]){removers[action]();return}
  var actions={"wakeBackend":wakeBackend,"openSite":openSite,"publishAll":publishAll,"unlock":unlock,"loadAll":loadAll,"testLive":testLive,"wakeAndRetest":wakeAndRetest,"addFaq":addFaq,"addPlan":addPlan,"addPayout":addPayout,"addWallet":addWallet,"renderClients":renderClients,"loadClients":loadClients,"applyClicked":applyClicked,"applyRaw":applyRaw,"reloadPreview":reloadPreview,"enableClickEdit":enableClickEdit};
- if(actions[action]){actions[action]();return}
+ var actionName=action.replace(/\\(\\)$/,"");if(actions[actionName]){actions[actionName]();return}
  var tab=action.match(/^showTab\('([a-z]+)'\)$/);if(tab)showTab(tab[1]);
 });
 document.addEventListener("input",function(event){
