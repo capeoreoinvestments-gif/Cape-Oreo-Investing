@@ -64,6 +64,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install current Wrangler
+        run: npm install --no-save wrangler@4
+
       - name: Deploy complete Worker and static assets
         uses: cloudflare/wrangler-action@v3
         with:
@@ -92,9 +95,11 @@ jobs:
             sleep 5
           done
           grep -qi '<html' /tmp/production.html
-          for path in /owner /editor; do
+          for path in /owner.html /editor.html; do
             safe="$(echo "$path" | tr '/' '_')"
             fetch_route "$path" "/tmp/$safe.headers" "/tmp/$safe.body"
+            echo "Security headers for $path:"
+            cat "/tmp/$safe.headers"
             grep -qi '^cache-control:.*no-store' "/tmp/$safe.headers"
             grep -qi '^x-robots-tag:.*noindex' "/tmp/$safe.headers"
             grep -qi '^x-frame-options:.*DENY' "/tmp/$safe.headers"
@@ -103,6 +108,8 @@ jobs:
           for path in /owner.js /editor.js; do
             safe="$(echo "$path" | tr '/' '_')"
             fetch_route "$path" "/tmp/$safe.headers" "/tmp/$safe.body"
+            echo "Security headers for $path:"
+            cat "/tmp/$safe.headers"
             grep -qi '^cache-control:.*no-store' "/tmp/$safe.headers"
             grep -qi '^x-robots-tag:.*noindex' "/tmp/$safe.headers"
           done
