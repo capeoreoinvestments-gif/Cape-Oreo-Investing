@@ -361,6 +361,9 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('fetchSite === "cross-site"', worker)
         self.assertIn('headers.set("Origin", BACKEND_TRUSTED_ORIGIN)', worker)
         self.assertIn('headers.delete("cookie")', worker)
+        self.assertIn('headers.delete("transfer-encoding")', worker)
+        self.assertIn("body = await request.arrayBuffer()", worker)
+        self.assertIn("body.byteLength > 1024 * 1024", worker)
         self.assertIn('"Cache-Control", "no-store"', worker)
 
         self.assertIn('function capeApiBase(){return typeof window!=="undefined"?window.location.origin', bundle)
