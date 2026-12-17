@@ -3,6 +3,19 @@ import unittest
 
 
 class PublicAccountFlowCopyTests(unittest.TestCase):
+    def test_react_homepage_hero_uses_the_ledger_portfolio_preview(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index('l(f9,{className:"max-w-[430px] w-full justify-self-end"')
+        end = bundle.index(']})]}),l("div",{className:"divider-neon"})', start)
+        hero_card = bundle[start:end]
+        for retired in ("PLATFORM OVERVIEW", "Markets and account tools",
+                        "ACCOUNT ACCESS", "Ticket assistance"):
+            self.assertNotIn(retired, hero_card)
+        for required in ("PORTFOLIO OVERVIEW", "NO POSITIONS", "ASSET RECORDS",
+                         "Account ledger", "Not yet available",
+                         "No broker or exchange is connected."):
+            self.assertIn(required, hero_card)
+
     def test_portfolio_views_use_ledger_records_not_sample_positions(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
