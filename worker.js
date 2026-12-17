@@ -32,7 +32,7 @@ async function proxyApiRequest(request, url) {
   const fetchSite = (request.headers.get("Sec-Fetch-Site") || "").toLowerCase();
   if ((requestOrigin && requestOrigin !== url.origin) ||
       fetchSite === "cross-site" ||
-      (!requestOrigin && method !== "GET" && method !== "HEAD" && fetchSite !== "same-origin" && fetchSite !== "same-site")) {
+      (!requestOrigin && method !== "GET" && method !== "HEAD" && fetchSite !== "same-origin")) {
     return new Response(JSON.stringify({ ok: false, error: "Cross-origin API requests are not allowed" }), {
       status: 403,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Vary": "Origin" }
