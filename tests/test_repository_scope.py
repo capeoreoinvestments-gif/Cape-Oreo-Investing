@@ -61,6 +61,8 @@ class RepositoryScopeTests(unittest.TestCase):
         self.assertIn("https://1investor.capeoreoinvestments.workers.dev/", readme)
         self.assertNotIn("11investor", readme)
         self.assertNotIn("Cape Oreo Securities and Crypto", readme)
+        self.assertNotIn("identity-verification", readme.lower())
+        self.assertNotIn("kyc", readme.lower())
 
 
 if __name__ == "__main__":
