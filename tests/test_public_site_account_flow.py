@@ -241,7 +241,9 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
              if line.startswith("Content-Security-Policy:")),
             ""
         )
-        self.assertIn("script-src 'self' 'unsafe-inline'", editor_policy)
+        self.assertIn("script-src 'self'", editor_policy)
+        self.assertIn("script-src-attr 'none'", editor_policy)
+        self.assertNotIn("script-src 'self' 'unsafe-inline'", editor_policy)
         self.assertIn("frame-ancestors 'none'", editor_policy)
 
     def test_csp_protected_pages_do_not_depend_on_inline_scripts_or_event_handlers(self):
