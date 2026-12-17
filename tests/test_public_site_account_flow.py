@@ -3,12 +3,17 @@ import unittest
 
 
 class PublicAccountFlowCopyTests(unittest.TestCase):
-    def test_no_sample_or_illustrative_financial_mockups_are_public(self):
+    def test_illustrative_portfolio_previews_are_explicitly_sample_only(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
-        for marker in ("SAMPLE ONLY", "ILLUSTRATIVE PORTFOLIO", "Sample portfolio", "Illustrative preview only"):
-            self.assertNotIn(marker, bundle)
-            self.assertNotIn(marker, homepage)
+        for marker in ("ILLUSTRATIVE PORTFOLIO", "SAMPLE ONLY • NOT ADVICE",
+                       "Sample portfolio", "No sample dollar balance.",
+                       "These are hypothetical target weights, not actual customer holdings."):
+            self.assertIn(marker, bundle)
+        for marker in ("ILLUSTRATIVE EXAMPLE • NOT ADVICE", "SAMPLE ONLY",
+                       "Hypothetical target weights only. No assets are held, allocated or managed."):
+            self.assertIn(marker, homepage)
+        self.assertNotIn("No actual customer holdings are shown", bundle)
 
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -30,8 +35,15 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_portfolio_copy_does_not_claim_broker_holdings(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("No broker or exchange is connected.", bundle)
+        self.assertIn("This is not your account balance, a live holding, investment advice or a managed portfolio.", bundle)
+        self.assertIn("No trading, custody or portfolio-management service is provided.", bundle)
         self.assertIn('dashPortfolio:"Portfolio"', bundle)
+        portfolio_start = bundle.index('Jn==="portfolio"&&')
+        overview_start = bundle.index('Jn==="overview"&&', portfolio_start)
+        portfolio_view = bundle[portfolio_start:overview_start]
+        self.assertIn('className:"conic-ring absolute -inset-[3px] rounded-full opacity-90"', portfolio_view)
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        self.assertIn("animation:spinRing 14s linear infinite", homepage)
 
     def test_registration_security_check_uses_accessible_inline_dialog(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -208,7 +220,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('JSON.stringify(Object.values(binanceSymbols))', bundle)
         self.assertIn('if(priceMap.usdt==null)priceMap.usdt=1', bundle)
 
-    def test_enforced_csp_covers_the_site_with_a_legacy_editor_exception(self):
+    def test_enforced_csp_allows_only_same_origin_homepage_preview_and_keeps_private_pages_blocked(self):
         raw = Path("site/_headers").read_text(encoding="utf-8")
         sections = {}
         current = None
@@ -232,7 +244,20 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertEqual(directives.get("script-src"), "'self'")
         self.assertEqual(directives.get("script-src-attr"), "'none'")
         self.assertEqual(directives.get("object-src"), "'none'")
-        self.assertEqual(directives.get("frame-ancestors"), "'none'")
+        self.assertEqual(directives.get("frame-ancestors"), "'self'")
+
+        root_policy = next(
+            (line.split(":", 1)[1].strip() for line in sections.get("/", [])
+             if line.startswith("Content-Security-Policy:")),
+            ""
+        )
+        index_policy = next(
+            (line.split(":", 1)[1].strip() for line in sections.get("/index.html", [])
+             if line.startswith("Content-Security-Policy:")),
+            ""
+        )
+        self.assertIn("frame-ancestors 'self'", root_policy)
+        self.assertIn("frame-ancestors 'self'", index_policy)
 
         editor_rules = sections.get("/editor.html", [])
         self.assertIn("! Content-Security-Policy", editor_rules)
@@ -245,6 +270,13 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("script-src-attr 'none'", editor_policy)
         self.assertNotIn("script-src 'self' 'unsafe-inline'", editor_policy)
         self.assertIn("frame-ancestors 'none'", editor_policy)
+        owner_rules = sections.get("/owner.html", [])
+        owner_policy = next(
+            (line.split(":", 1)[1].strip() for line in owner_rules
+             if line.startswith("Content-Security-Policy:")),
+            ""
+        )
+        self.assertIn("frame-ancestors 'none'", owner_policy)
 
     def test_csp_protected_pages_do_not_depend_on_inline_scripts_or_event_handlers(self):
         from html.parser import HTMLParser
