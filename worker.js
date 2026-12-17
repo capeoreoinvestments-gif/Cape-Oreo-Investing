@@ -36,7 +36,11 @@ const PRIVATE_PATHS = new Map([
   ["/owner", "/owner.html"],
   ["/owner.html", "/owner.html"],
   ["/owner.js", "/owner.js"],
-  ["/editor.js", "/editor.js"]
+  ["/editor.js", "/editor.js"],
+  ["/verify-email", "/verify-email.html"],
+  ["/verify-email.html", "/verify-email.html"],
+  ["/reset-password", "/reset-password.html"],
+  ["/reset-password.html", "/reset-password.html"]
 ]);
 
 function resolvePrivatePath(pathname) {
@@ -60,7 +64,8 @@ function addPrivateHeaders(response, pathname) {
     // The editor now loads a same-origin external script and uses delegated
     // handlers; keep this route on the strict script-src/self policy.
     headers.set("Content-Security-Policy", EDITOR_POLICY);
-  } else if (pathname === "/owner.html") {
+  } else if (pathname === "/owner.html" || pathname === "/verify-email.html" || pathname === "/reset-password.html") {
+    // One-time account-action links must not be cached, indexed, or framed.
     headers.set("Content-Security-Policy", OWNER_POLICY);
   }
 
