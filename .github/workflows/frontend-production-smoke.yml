@@ -57,6 +57,21 @@ jobs:
                           raise AssertionError(f"HTTP {status}")
                       if not body:
                           raise AssertionError("empty body")
+                      if path in ("/", "/index.html"):
+                          visual_markers = (
+                              b".conic-ring{",
+                              b"animation:spinRing 8s linear infinite !important",
+                              b"spinRingReverse",
+                              b"@keyframes marketTape",
+                              b'class="market-tape"',
+                              b'data-market-symbol="btc"',
+                              b'data-market-symbol="eth"',
+                              b'data-market-symbol="xau"',
+                              b'data-market-symbol="global"',
+                          )
+                          missing = [marker.decode("ascii") for marker in visual_markers if marker not in body]
+                          if missing:
+                              raise AssertionError(f"homepage visual regression markers missing: {missing}")
                       if expected["body"].lower() not in body.lower():
                           raise AssertionError(f"expected content marker missing: {expected['body']!r}")
                       if expected.get("frame_ancestors") and expected["frame_ancestors"] not in (headers.get("Content-Security-Policy") or ""):
