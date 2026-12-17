@@ -47,7 +47,7 @@
     return false;
   }
   function ownerBody(extra){ var o = {}; for(var k in extra) o[k]=extra[k]; return o; }
-  var TABS = [["overview","Overview"],["users","Users"],["deposits","Deposits"],["withdrawals","Withdrawals"],["wallets","Wallets"],["bank","Bank"],["payouts","Payouts"],["kyc","KYC Queue"],["tickets","Tickets"],["markets","Markets"],["settings","Site Settings"],["editor","Editor"],["legal","Legal"],["analytics","Analytics"],["security","Security"]];
+  var TABS = [["overview","Overview"],["users","Users"],["deposits","Deposits"],["withdrawals","Withdrawals"],["wallets","Wallets"],["bank","Bank"],["payouts","Payouts"],["tickets","Tickets"],["markets","Markets"],["settings","Site Settings"],["editor","Editor"],["legal","Legal"],["analytics","Analytics"],["security","Security"]];
   var tab = "overview";
   function renderGate(){
     root.innerHTML = '<div style="max-width:520px;margin:40px auto;padding:24px;background:#0B1220;border:1px solid #1E293B;border-radius:16px;color:#fff;font-family:system-ui;">'
@@ -160,7 +160,7 @@
       if(tab==="overview"){
         var o = await api("/api/admin/overview");
         var ov = o.overview || {};
-        body.innerHTML = card("<b>Overview</b><br>Users: " + ov.users + " • Pending users: " + ov.pending_users + " • Total deposits credited: " + money(ov.total_deposits_credited) + " • Pending withdrawals: " + ov.pending_withdrawals + " • Pending KYC: " + ov.pending_kyc + " • Open tickets: " + ov.open_tickets)
+        body.innerHTML = card("<b>Overview</b><br>Users: " + ov.users + " • Pending users: " + ov.pending_users + " • Total deposits credited: " + money(ov.total_deposits_credited) + " • Pending withdrawals: " + ov.pending_withdrawals + " • Open tickets: " + ov.open_tickets)
           + card("<b>Quick checks</b><br><a href='#' id='co-ov-health' style='color:#00E5FF;'>Check /api/health</a> &nbsp;•&nbsp; <a href='#' id='co-ov-config' style='color:#00E5FF;'>Check /api/config</a><div id='co-ov-out' style='font-size:12px;opacity:.8;margin-top:8px;'></div>");
         document.getElementById("co-ov-health").onclick = async function(e){ e.preventDefault(); try{ var h = await api("/api/health"); document.getElementById("co-ov-out").textContent = "Health: " + JSON.stringify(h); }catch(err){ document.getElementById("co-ov-out").textContent = err.message; } };
         document.getElementById("co-ov-config").onclick = async function(e){ e.preventDefault(); try{ var c = await api("/api/config"); document.getElementById("co-ov-out").textContent = "Config: plans " + (c.plans||[]).length + ", legal " + (c.legal||[]).length; }catch(err){ document.getElementById("co-ov-out").textContent = err.message; } };
@@ -366,13 +366,7 @@
           }catch(e){ out.textContent = e.message; btn.disabled = false; btn.textContent = "Publish historical receipt"; }
         };
       
-} else if(tab==="kyc"){
-        var k = await api("/api/kyc/list?status=Pending");
-        var rows = (k.kyc||[]).map(function(x){
-          return card("<b>" + esc(x.email) + "</b><br><span style='color:#CBD5E1;'>" + esc(x.status||"Pending") + " • Created " + esc(x.created_at||"") + "</span><br><span style='font-size:13px;color:#94A3B8;'>Legacy record only. Provider-backed evidence is not available.</span>");
-        }).join("") || "<p>No pending records.</p>";
-        body.innerHTML = "<h3 style='margin-top:0;'>KYC records</h3><div style='padding:16px 18px;margin:0 0 20px;border:1px solid #92400E;background:#291B0A;border-radius:14px;line-height:1.65;'><b>Read-only until provider integration.</b> New submissions are disabled. Approve/reject controls are unavailable because there is no provider-verified identity decision or secure document evidence.</div>" + rows;
-      } else if(tab==="tickets"){
+} else if(tab==="tickets"){
         var t = await api("/api/tickets");
         var rows = (t.tickets||[]).map(function(x){ return card("<b>#" + esc(x.id) + "</b> — " + esc(x.email||"") + " • " + esc(x.status||"") + "<br>" + esc(x.message||"") + "<br><input data-ticket='" + esc(x.id) + "' placeholder='Reply…' style='width:70%;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;margin-top:8px;'> <button class='co-t-reply' data-id='" + esc(x.id) + "' style='padding:8px 12px;border:0;border-radius:999px;background:#FFD700;color:#020617;font-weight:800;cursor:pointer;'>Reply</button>"); }).join("") || "<p>No tickets.</p>";
         body.innerHTML = "<h3 style='margin-top:0;'>Support Tickets</h3>" + rows;
@@ -457,7 +451,6 @@
           + card("<b>Service capabilities</b><div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px;'>"
             + "<div>Deposits<br><b>" + (caps.deposits_enabled?"Enabled":"Disabled") + "</b></div>"
             + "<div>Withdrawals<br><b>" + (caps.withdrawals_enabled?"Enabled":"Disabled") + "</b></div>"
-            + "<div>Identity verification<br><b>" + (caps.identity_verification_enabled?"Enabled":"Disabled") + "</b></div>"
             + "<div>Trading<br><b>" + (caps.trading_enabled?"Enabled":"Disabled") + "</b></div>"
             + "<div>Market cache<br><b>" + esc(marketStatus.cache_ttl_seconds||60) + " sec</b></div>"
             + "<div>Active plans<br><b>" + esc((cfg.plans||[]).length) + "</b></div></div>")
