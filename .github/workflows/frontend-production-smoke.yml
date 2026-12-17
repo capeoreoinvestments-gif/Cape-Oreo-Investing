@@ -40,6 +40,7 @@ jobs:
               "/owner.js": {"body": b"X-Owner-Token", "private": True},
               "/sw.js": {"body": b"service", "service_worker": True},
               "/js/cape-inline-1.js": {"body": b"No asset records yet"},
+              "/js/cape-inline-3.js": {"body": b"updateViaCache"},
               "/live-fix-v2.js": {"body": b"changePct"},
           }
 
