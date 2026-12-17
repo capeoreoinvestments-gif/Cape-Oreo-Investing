@@ -400,10 +400,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('},30000),j=null', bundle)
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v35-shell';", worker)
-        self.assertNotIn("const CACHE = 'cape-oreo-v31-shell';", worker)
-        self.assertNotIn("const CACHE = 'cape-oreo-v32-shell';", worker)
-        self.assertNotIn("const CACHE = 'cape-oreo-v33-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v36-shell';", worker)
+        self.assertIn("'./js/cape-inline-1.js'", worker)
+        self.assertIn("'./js/cape-inline-0.js'", worker)
+        self.assertNotIn("const CACHE = 'cape-oreo-v35-shell';", worker)
         self.assertNotIn("const CACHE = 'cape-oreo-v34-shell';", worker)
 
 
