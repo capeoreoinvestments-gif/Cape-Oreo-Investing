@@ -56,8 +56,8 @@ function addPrivateHeaders(response, pathname) {
   headers.set("X-Permitted-Cross-Domain-Policies", "none");
 
   if (pathname === "/editor.html") {
-    // The legacy Visual Editor uses inline scripts and inline event handlers.
-    // This exception keeps its current controls working but still blocks framing.
+    // The editor now loads a same-origin external script and uses delegated
+    // handlers; keep this route on the strict script-src/self policy.
     headers.set("Content-Security-Policy", EDITOR_POLICY);
   } else if (pathname === "/owner.html") {
     headers.set("Content-Security-Policy", OWNER_POLICY);
