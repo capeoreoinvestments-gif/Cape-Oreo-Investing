@@ -11,11 +11,16 @@
   var state={source:"Render market proxy",lastUpdate:0,lastSuccess:0,stale:false,errors:{},quotes:{}};
 
   function targets(symbol){return Array.prototype.slice.call(document.querySelectorAll('[data-market-symbol="'+symbol+'"]'))}
-  function setStatus(symbol,value,status){
+  function setStatus(symbol,value,status,changePct){
     targets(symbol).forEach(function(node){
-      var v=node.querySelector("[data-live-value]"),s=node.querySelector("[data-live-status]");
+      var v=node.querySelector("[data-live-value]"),s=node.querySelector("[data-live-status]"),c=node.querySelector("[data-live-change]");
       if(v&&value!==null&&value!==undefined)v.textContent=value||"—";
       if(s)s.textContent=status||"Quote unavailable";
+      if(c&&Number.isFinite(changePct)){
+        var sign=changePct>0?"+":"";
+        c.textContent=sign+changePct.toFixed(2)+"% · 24H";
+        c.setAttribute("data-direction",changePct>0?"up":changePct<0?"down":"flat");
+      }
     });
   }
   function staleResponse(value){
@@ -60,7 +65,9 @@
     var result=row&&row.chart.result[0],meta=result&&result.meta;
     var price=meta&&Number(meta.regularMarketPrice??meta.postMarketPrice);
     if(!usable(price))throw new Error("No usable Yahoo fallback quote");
-    return {price:price,time:meta.regularMarketTime,stale:staleResponse(body),source:"Yahoo Finance"};
+    var previous=Number(meta.chartPreviousClose??meta.previousClose);
+    var changePct=usable(previous)?((price-previous)/previous)*100:null;
+    return {price:price,time:meta.regularMarketTime,changePct:changePct,stale:staleResponse(body),source:"Yahoo Finance"};
   }
   async function cryptoQuote(symbol,yahooSymbol){
     var firstError=null;
@@ -68,7 +75,8 @@
       var body=await request("/api/market/binance/ticker/24hr?symbol="+symbol+"USDT");
       var row=findData(body,function(x){return x.lastPrice!==undefined||x.last_price!==undefined||x.price!==undefined});
       var price=row&&Number(row.lastPrice??row.last_price??row.price);
-      if(usable(price))return {price:price,time:row.closeTime??row.close_time??row.time,stale:staleResponse(body),source:"Binance"};
+      var changePct=row&&Number(row.priceChangePercent??row.price_change_percent);
+      if(usable(price))return {price:price,time:row.closeTime??row.close_time??row.time,changePct:Number.isFinite(changePct)?changePct:null,stale:staleResponse(body),source:"Binance"};
       firstError=new Error("No usable Binance quote");
     }catch(error){firstError=error}
     try{
@@ -82,13 +90,14 @@
   }
   function publish(symbol,quote,suffix){
     var label=(quote.stale?"Last available · STALE":"Source responding · "+quote.source)+" · "+timeLabel(quote.time);
-    setStatus(symbol,"$"+format(quote.price)+(suffix||""),label);
+    setStatus(symbol,"$"+format(quote.price)+(suffix||""),label,quote.changePct);
     state.quotes[symbol]={source:quote.source,time:quote.time,stale:!!quote.stale};
   }
   function fail(symbol,error){
     var message=String(error&&error.message||"source error");
     if(state.quotes[symbol]){
       state.quotes[symbol].stale=true;
+      targets(symbol).forEach(function(node){var c=node.querySelector("[data-live-change]");if(c){c.textContent="STALE · 24H";c.setAttribute("data-direction","stale")}});
       setStatus(symbol,null,"Last available · STALE · source unavailable");
     }else setStatus(symbol,null,"Unavailable · "+message);
     state.errors[symbol]=message;
@@ -115,7 +124,8 @@
         var row=findData(body,function(x){return x.total_market_cap&&x.total_market_cap.usd!==undefined});
         var cap=row&&Number(row.total_market_cap.usd);
         if(!usable(cap))throw new Error("No usable market-cap quote");
-        publish("global",{price:cap/1e12,time:row.updated_at,stale:staleResponse(body),source:"CoinGecko"},"T");
+        var globalChange=Number(row.change_percentage_24h&&row.change_percentage_24h.usd);
+        publish("global",{price:cap/1e12,time:row.updated_at,changePct:Number.isFinite(globalChange)?globalChange:null,stale:staleResponse(body),source:"CoinGecko"},"T");
       }).catch(function(e){fail("global",e)})
     ];
     try{
