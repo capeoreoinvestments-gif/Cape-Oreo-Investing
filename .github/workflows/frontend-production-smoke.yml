@@ -30,6 +30,7 @@ jobs:
           base = os.environ["BASE_URL"].rstrip("/")
           cases = {
               "/": {"body": b"Cape Oreo", "csp": True, "frame_ancestors": "frame-ancestors 'self'"},
+              "/api/health": {"body": b'"ok": true', "no_store": True},
               "/index.html": {"body": b"Cape Oreo", "csp": True, "frame_ancestors": "frame-ancestors 'self'"},
               "/verify-email.html": {"body": b"Verify", "csp": True, "frame_ancestors": "frame-ancestors 'none'"},
               "/reset-password.html": {"body": b"Reset", "csp": True, "frame_ancestors": "frame-ancestors 'none'"},
@@ -115,6 +116,10 @@ jobs:
                           cache = (headers.get("Cache-Control") or "").lower().replace(" ", "")
                           if "no-store" not in cache:
                               raise AssertionError("service worker must not be cached")
+                      if expected.get("no_store"):
+                          cache = (headers.get("Cache-Control") or "").lower().replace(" ", "")
+                          if "no-store" not in cache:
+                              raise AssertionError("proxied API response must not be cached")
                       print(f"PASS {path}: {len(body)} bytes; {headers.get('Content-Type', 'unknown')}")
                       break
                   except Exception as exc:
@@ -124,5 +129,5 @@ jobs:
               else:
                   raise SystemExit(f"FAIL {path}: {last_error}")
 
-          print("PASS frontend production smoke checks; no backend endpoints were called")
+          print("PASS frontend production smoke checks, including same-origin API proxy health")
           PY
