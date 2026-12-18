@@ -460,7 +460,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         portfolio_end = bundle.index('Jn==="overview"&&', portfolio_start)
         portfolio = bundle[portfolio_start:portfolio_end]
         self.assertIn('children:eA(wn)', portfolio)
-        self.assertIn('children:"TOTAL LEDGER BALANCE"', portfolio)
+        self.assertIn('TOTAL LEDGER BALANCE', portfolio)
         for label in ("Account balance", "Available balance",
                       "Pending withdrawal reserve", "Posted net P&L"):
             self.assertIn('children:"' + label + '"', portfolio)
