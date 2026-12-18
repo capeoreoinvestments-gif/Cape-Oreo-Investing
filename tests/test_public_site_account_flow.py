@@ -412,6 +412,14 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('Z4=async(e,o)=>{let result=await ga(e,o);return{...result,unreachable:result.status===0}}', bundle)
         self.assertIn('capeRawFetch(base+"/api/login"', bundle)
         self.assertIn('},30000),j=null', bundle)
+    def test_primary_navigation_scroll_resets_after_react_page_commit(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn(
+            'n(e),r(!1),i(!1);requestAnimationFrame(()=>requestAnimationFrame('
+            '()=>window.scrollTo({top:0,left:0,behavior:"instant"})))},jo=',
+            bundle,
+        )
+
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("const CACHE = 'cape-oreo-v38-shell';", worker)
