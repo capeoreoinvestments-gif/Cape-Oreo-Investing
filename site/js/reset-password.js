@@ -19,7 +19,7 @@ form.addEventListener('submit',async e=>{
   if(r.ok&&j.ok){
    box.className='status good';box.textContent='Your password has been updated. Return to the site and sign in with your new password.';
    form.reset();try{sessionStorage.removeItem('cape-oreo-auth-token');sessionStorage.removeItem('cape-oreo-owner-passcode');}catch(_){}
-  }else{box.className='status bad';box.textContent=j.error||j.message||'The reset link is invalid or has expired.';}
+  }else{box.className='status bad';box.textContent='The reset link is invalid or has expired. Request a new password reset email.';}
  }catch(e){
   box.className='status bad';box.textContent=e&&e.name==='AbortError'?'The password service did not respond in time. Please try again.':'The password service could not be reached. Please try again.';
  }finally{clearTimeout(timer);btn.disabled=false;}
