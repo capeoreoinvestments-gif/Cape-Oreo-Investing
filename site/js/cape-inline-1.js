@@ -452,16 +452,16 @@ l("p",{className:"text-[12px] text-white/60 mt-1",children:"Shown when asset rec
 ]}),
 l("span",{className:"inline-flex items-center gap-2 rounded-full border border-[#00E5FF]/30 bg-[#00E5FF]/10 px-3 py-2 text-[10px] tracking-wider text-[#9DEEFF] font-extrabold",children:[l("i",{className:"w-1.5 h-1.5 rounded-full bg-[#00E5FF]"})," ACCOUNT VIEW"]})
 ]}),
-f("div",{className:"mt-5 grid grid-cols-[150px_1fr] gap-4 items-center",children:[
-f("div",{className:"relative h-[146px] w-[146px]",children:[
-l("div",{className:"conic-ring absolute -inset-[3px] rounded-full opacity-90"}),
-f("div",{className:"absolute inset-[8px] rounded-full bg-[#020617] border border-white/10 flex flex-col items-center justify-center text-center",children:[
+f("div",{className:"preview-portfolio-layout",children:[
+f("div",{className:"preview-portfolio-ring",children:[
+l("div",{className:"conic-ring preview-portfolio-orbit opacity-90"}),
+f("div",{className:"preview-portfolio-core",children:[
 l("span",{className:"text-[9px] tracking-[.2em] text-[#00E5FF] font-bold",children:"PORTFOLIO"}),
 l("b",{className:"text-2xl serif mt-1",children:"—"}),
 l("span",{className:"text-[9px] text-white/55 mt-1",children:"NO POSITIONS"})
 ]})
 ]}),
-f("div",{className:"space-y-3 text-[13px]",children:[
+f("div",{className:"preview-portfolio-details",children:[
 f("div",{children:[
 l("p",{className:"text-white/55 text-[10px] tracking-[.16em] font-bold",children:"ASSET RECORDS"}),
 l("b",{className:"block text-white mt-1",children:"Account ledger"}),
