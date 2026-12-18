@@ -414,12 +414,16 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('},30000),j=null', bundle)
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v37-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v38-shell';", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
+        self.assertIn("const isScript = url.pathname.endsWith('.js');", worker)
+        self.assertIn("if (isHTML || isScript)", worker)
+        self.assertIn("fetch(event.request, {cache:'no-store'})", worker)
         registration = Path("site/js/cape-inline-3.js").read_text(encoding="utf-8")
         self.assertIn("updateViaCache: 'none'", registration)
         self.assertIn("reg.update().catch(function(){})", registration)
+        self.assertNotIn("const CACHE = 'cape-oreo-v37-shell';", worker)
         self.assertNotIn("const CACHE = 'cape-oreo-v35-shell';", worker)
         self.assertNotIn("const CACHE = 'cape-oreo-v34-shell';", worker)
 
