@@ -11,7 +11,7 @@
   });
   const j=await r.json().catch(()=>({}));
   if(r.ok&&j.ok&&j.verified){box.className='status good';box.textContent='Your email address is verified. You can now sign in to your account.';}
-  else{box.className='status bad';box.textContent=j.error||j.message||'This link is invalid or has expired. Request a new verification email from your account.';}
+  else{box.className='status bad';box.textContent='This verification link is invalid or has expired. Request a new verification email from your account.';}
  }catch(e){
   box.className='status bad';box.textContent=e&&e.name==='AbortError'?'The verification service did not respond in time. Please try again.':'The verification service could not be reached. Check your connection and open this link again.';
  }finally{clearTimeout(timer);}
