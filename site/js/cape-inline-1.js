@@ -397,7 +397,7 @@ l("div",{className:"conic-ring preview-portfolio-orbit opacity-90"}),
 f("div",{className:"preview-portfolio-core",children:[
 l("span",{className:"text-[9px] tracking-[.2em] text-[#00E5FF] font-bold",children:"PORTFOLIO"}),
 l("b",{className:"text-xl serif mt-1",children:eA(wn)}),
-l("span",{className:"text-[9px] text-white/55 mt-1",children:B1.filter((e)=>Number(e.value)>0).length?"TOTAL LEDGER BALANCE":"TOTAL LEDGER BALANCE • NO POSITIONS"})
+l("span",{className:"text-[9px] text-white/55 mt-1",children:B1.filter((e)=>Number(e.value)>0).length?"TOTAL LEDGER BALANCE • RECORDED VALUE":"TOTAL LEDGER BALANCE • NO POSITIONS"})
 ]})
 ]}),
 f("div",{className:"preview-portfolio-details",children:[
