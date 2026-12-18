@@ -91,7 +91,7 @@
   function publish(symbol,quote,suffix){
     var label=(quote.stale?"Last available · STALE":"Source responding · "+quote.source)+" · "+timeLabel(quote.time);
     setStatus(symbol,"$"+format(quote.price)+(suffix||""),label,quote.changePct);
-    state.quotes[symbol]={source:quote.source,time:quote.time,stale:!!quote.stale};
+    state.quotes[symbol]={source:quote.source,time:quote.time,stale:!!quote.stale,price:quote.price,changePct:quote.changePct,suffix:suffix||""};
   }
   function fail(symbol,error){
     var message=String(error&&error.message||"source error");
@@ -141,6 +141,27 @@
     if(timer)clearTimeout(timer);
     var failed=Object.keys(state.errors).length===4;
     timer=setTimeout(function(){refresh();schedule()},failed?60000:REFRESH_MS);
+  }
+  function containsMarketNode(node){
+    if(!node||node.nodeType!==1)return false;
+    if(node.matches&&node.matches("[data-market-symbol]"))return true;
+    return !!(node.querySelector&&node.querySelector("[data-market-symbol]"));
+  }
+  var domRefreshTimer=0;
+  function refreshMountedMarketTape(){
+    if(busy){domRefreshTimer=setTimeout(refreshMountedMarketTape,250);return;}
+    if(document.querySelector("[data-market-symbol]"))refresh();
+  }
+  if(typeof MutationObserver==="function"&&document.documentElement){
+    var marketTapeObserver=new MutationObserver(function(records){
+      var marketNodesAdded=records.some(function(record){
+        return Array.prototype.some.call(record.addedNodes,containsMarketNode);
+      });
+      if(!marketNodesAdded)return;
+      if(domRefreshTimer)clearTimeout(domRefreshTimer);
+      domRefreshTimer=setTimeout(refreshMountedMarketTape,250);
+    });
+    marketTapeObserver.observe(document.documentElement,{childList:true,subtree:true});
   }
   window.CO_LIVE_FIX={refresh:refresh,wake:refresh,state:state};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){refresh();schedule()},{once:true});
