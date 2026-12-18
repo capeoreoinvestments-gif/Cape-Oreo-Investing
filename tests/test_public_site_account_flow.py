@@ -149,6 +149,19 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('jl({..._,action:"register"})', bundle)
         self.assertIn("Registration could not be completed. Please review your details and try again.", bundle)
 
+    def test_login_and_verification_errors_never_render_backend_payloads(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("async function capeCloudLogin")
+        end = bundle.index("async function capePushLocalToCloud", start)
+        login = bundle[start:end]
+        self.assertNotIn("j?.error", login)
+        self.assertNotIn("j?.message", login)
+        self.assertNotIn("rj?.message", login)
+        self.assertNotIn("rj?.email_note", login)
+        self.assertIn("Email verification is required before you can sign in.", login)
+        self.assertIn("Account access is temporarily unavailable. Please try again later.", login)
+        self.assertIn("We could not sign you in. Please check your email and password and try again.", login)
+
     def test_login_session_copy_matches_tab_scoped_storage(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn("Your sign-in stays active in this tab and ends when the tab is closed.", bundle)
