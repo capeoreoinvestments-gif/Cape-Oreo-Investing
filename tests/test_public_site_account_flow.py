@@ -33,6 +33,36 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("No broker or exchange is connected.", homepage)
         self.assertNotIn("SAMPLE ONLY", homepage)
 
+    def test_dashboard_portfolio_reuses_home_preview_without_sample_allocation(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        portfolio_start = bundle.index('Jn==="portfolio"&&')
+        overview_start = bundle.index('Jn==="overview"&&', portfolio_start)
+        portfolio_view = bundle[portfolio_start:overview_start]
+        for required in ("preview-portfolio-layout", "preview-portfolio-ring",
+                         "preview-portfolio-core", "preview-portfolio-details",
+                         "NO POSITIONS", "RECORDED VALUE", "B1.filter((e)=>Number(e.value)>0)"):
+            self.assertIn(required, portfolio_view)
+        for retired in ("45%", "32%", "13%", "Target allocation", "Sample portfolio"):
+            self.assertNotIn(retired, portfolio_view)
+        self.assertIn("No verified return history", portfolio_view)
+
+    def test_react_homepage_renders_live_market_pulse_cards(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index('X.showLiveMarket&&l("section",{className:"market-tape"')
+        end = bundle.index('l("section",{className:"max-w-[1280px]', start)
+        ticker = bundle[start:end]
+        for required in ('market-tape-head', 'market-tape-track', 'market-tape-item',
+                         '"data-market-symbol":"btc"', '"data-market-symbol":"eth"',
+                         '"data-market-symbol":"xau"', '"data-market-symbol":"global"',
+                         '"data-live-value":"",', '"data-live-status":"",',
+                         '"data-live-change":""'):
+            self.assertIn(required, ticker)
+        self.assertNotIn("marquee-track", ticker)
+        live = Path("site/live-fix-v2.js").read_text(encoding="utf-8")
+        self.assertIn("MutationObserver", live)
+        self.assertIn("refreshMountedMarketTape", live)
+        self.assertIn("data-market-symbol", live)
+
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
