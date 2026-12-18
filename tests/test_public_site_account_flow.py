@@ -450,6 +450,15 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             bundle,
         )
 
+    def test_transaction_history_uses_authenticated_backend_ledger_endpoint(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('"/api/transactions?limit=100"', bundle)
+        self.assertIn('headers.Authorization="Bearer "+token', bundle)
+        self.assertIn('K1=kn.map((e,o)=>', bundle)
+        self.assertIn('transactionHistoryLoading?"Loading transaction history…"', bundle)
+        self.assertIn('Transaction history could not be loaded. Please refresh and try again.', bundle)
+        self.assertIn('onClick:()=>qh(K?.email)', bundle)
+
     def test_portfolio_layout_displays_account_ledger_balances(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         mapper = bundle[:bundle.index("var m2=Object.create")]
