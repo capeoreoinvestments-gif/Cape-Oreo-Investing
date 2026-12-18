@@ -391,6 +391,28 @@ f("div",{className:"flex flex-wrap justify-between items-start gap-3",children:[
 f("div",{children:[l("p",{className:"text-[11px] tracking-[.2em] font-extrabold text-[#00E5FF]",children:"PORTFOLIO OVERVIEW"}),l("h2",{className:"text-[clamp(28px,4vw,40px)] serif mt-2",children:"Your portfolio"}),l("p",{className:"text-white/75 mt-2 text-[14px]",children:"Asset-level records posted to your account ledger."})]}),
 l("span",{className:"pill",children:"ACCOUNT LEDGER"})
 ]}),
+f("div",{className:"preview-portfolio-layout",children:[
+f("div",{className:"preview-portfolio-ring",children:[
+l("div",{className:"conic-ring preview-portfolio-orbit opacity-90"}),
+f("div",{className:"preview-portfolio-core",children:[
+l("span",{className:"text-[9px] tracking-[.2em] text-[#00E5FF] font-bold",children:"PORTFOLIO"}),
+l("b",{className:"text-xl serif mt-1",children:B1.filter((e)=>Number(e.value)>0).length?eA(B1.filter((e)=>Number(e.value)>0).reduce((sum,e)=>sum+Number(e.value),0)):"—"}),
+l("span",{className:"text-[9px] text-white/55 mt-1",children:B1.filter((e)=>Number(e.value)>0).length?"RECORDED VALUE":"NO POSITIONS"})
+]})
+]}),
+f("div",{className:"preview-portfolio-details",children:[
+f("div",{children:[
+l("p",{className:"text-white/55 text-[10px] tracking-[.16em] font-bold",children:"ASSET RECORDS"}),
+l("b",{className:"block text-white mt-1",children:String(B1.filter((e)=>Number(e.value)>0).length)+" recorded positions"}),
+l("p",{className:"text-white/60 text-[11px] mt-1",children:"Posted account-ledger entries only"})
+]}),
+f("div",{children:[
+l("p",{className:"text-white/55 text-[10px] tracking-[.16em] font-bold",children:"PERFORMANCE"}),
+l("b",{className:"block text-white mt-1",children:"Not yet available"}),
+l("p",{className:"text-white/60 text-[11px] mt-1",children:"No verified return history"})
+]})
+]})
+]}),
 f("div",{className:"grid sm:grid-cols-3 gap-3 mt-6",children:[
 f("div",{className:"portfolio-card p-4",children:[l("p",{className:"text-[11px] text-white/60 uppercase",children:"Recorded positions"}),l("b",{className:"text-xl block mt-2",children:String(B1.filter((e)=>e.value>0).length)}),l("p",{className:"text-[11px] text-white/50 mt-1",children:"Asset records with a value"})]}),
 f("div",{className:"portfolio-card p-4",children:[l("p",{className:"text-[11px] text-white/60 uppercase",children:"Recorded asset value"}),l("b",{className:"text-xl block mt-2",children:eA(B1.filter((e)=>e.value>0).reduce((sum,e)=>sum+e.value,0))}),l("p",{className:"text-[11px] text-white/50 mt-1",children:"From posted asset records"})]}),
@@ -481,7 +503,53 @@ f("div",{className:"rounded-xl border border-white/10 bg-white/[.04] p-3",childr
 ]}),
 l("p",{className:"text-[11px] leading-relaxed text-white/55 mt-4 border-t border-white/10 pt-3",children:"No broker or exchange is connected. This view does not represent assets held, traded or managed."}),
 l("button",{onClick:()=>XA("dashboard"),className:"mt-4 w-full py-3.5 rounded-lg bg-white text-[#020617] font-extrabold",children:"View Dashboard →"})
-]})})]})]}),l("div",{className:"divider-neon"}),X.showLiveMarket&&l("div",{className:"border-y border-[#00E5FF]/25 bg-[#020617] overflow-x-auto py-3.5",children:l("div",{className:"marquee-track gap-8 text-[15px] font-bold whitespace-nowrap min-w-0 max-w-full",children:[0,1].map((e)=>f("div",{className:"flex gap-8 flex-wrap min-w-0 max-w-full",children:[f("span",{children:["BTC ",l("b",{className:"text-[#FFD700]",children:(()=>{let p=(Ql.find((m)=>m.id==="btc")||{}).price;return p!=null?"$"+Number(p).toLocaleString(void 0,{maximumFractionDigits:0}):"—"})()})," ",l("b",{className:((Ql.find((m)=>m.id==="btc")||{}).change||0)>=0?"text-[#00E5FF]":"text-red-400",children:(()=>{let c=Number((Ql.find((m)=>m.id==="btc")||{}).change||0);return (c>=0?"▲ ":"▼ ")+Math.abs(c).toFixed(1)+"%"})()})]}),f("span",{children:["ETH ",l("b",{className:"text-[#FFD700]",children:(()=>{let p=(Ql.find((m)=>m.id==="eth")||{}).price;return p!=null?"$"+Number(p).toLocaleString(void 0,{maximumFractionDigits:0}):"—"})()})," ",l("b",{className:((Ql.find((m)=>m.id==="eth")||{}).change||0)>=0?"text-[#00E5FF]":"text-red-400",children:(()=>{let c=Number((Ql.find((m)=>m.id==="eth")||{}).change||0);return (c>=0?"▲ ":"▼ ")+Math.abs(c).toFixed(1)+"%"})()})]}),f("span",{children:["XAU ",l("b",{className:"text-[#FFD700]",children:(()=>{let p=(Ql.find((m)=>m.id==="xau")||{}).price;return p!=null?"$"+Number(p).toLocaleString(void 0,{maximumFractionDigits:0}):"—"})()})," ",l("b",{className:((Ql.find((m)=>m.id==="xau")||{}).change||0)>=0?"text-[#00E5FF]":"text-red-400",children:(()=>{let c=Number((Ql.find((m)=>m.id==="xau")||{}).change||0);return (c>=0?"▲ ":"▼ ")+Math.abs(c).toFixed(1)+"%"})()})]}),l("span",{className:"text-white/80",children:"GLOBAL MARKETS • CRYPTO • STOCKS • FOREX • GOLD"}),l("span",{children:(()=>{let n=g9G&&g9G.mcap;if(n==null)return "GLOBAL MARKET CAP —";if(n>=1e12)return "GLOBAL MARKET CAP $"+(n/1e12).toFixed(2)+"T";if(n>=1e9)return "GLOBAL MARKET CAP $"+(n/1e9).toFixed(2)+"B";return "GLOBAL MARKET CAP $"+Math.round(n).toLocaleString()})()})]},e))})}),l("section",{className:"max-w-[1280px] mx-auto px-4 sm:px-6 py-12",children:l("div",{className:"grid sm:grid-cols-2 lg:grid-cols-4 gap-4",children:X.trustItems.map((e,o)=>f("div",{className:o===2?"light-card p-6":"glass p-6",children:[l("p",{className:`text-[32px] serif leading-none ${o===2?"text-[#020617]":"gold-text"}`,children:e.value}),l("p",{className:`text-[15px] mt-2 ${o===2?"text-slate-700":"text-white/80"}`,children:e.label})]},o))})}),f("section",{className:"max-w-[1280px] mx-auto px-4 sm:px-6 pb-12",children:[f("div",{className:"flex items-end justify-between gap-4",children:[f("div",{children:[f("p",{className:"eyebrow",children:["WHY ",X.siteName]}),f("h2",{className:"text-[clamp(36px,5vw,44px)] mt-2",children:["Luxury is ",l("span",{className:"gold-text",children:"clarity."})]})]}),l("p",{className:"hidden md:block max-w-[320px] text-white/80 text-[17px]",children:"Market information, account tools, and risk disclosures."})]}),f("div",{className:"mt-7 grid md:grid-cols-3 gap-4",children:[f("div",{className:"md:row-span-2 relative overflow-hidden rounded-[14px] min-h-[360px] border border-[#00E5FF]/40",children:[l("img",{src:cc,alt:"Futuristic gold vault with cyan grid",className:"absolute inset-0 w-full h-full object-cover"}),l("div",{className:"absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent"}),f("div",{className:"absolute bottom-0 p-6",children:[l("span",{className:"hex w-11 h-11 bg-[#FFD700] text-black grid place-items-center font-black",children:"◆"}),l("h3",{className:"text-2xl mt-3",children:"Gold Market Context"}),l("p",{className:"text-white/85 mt-2 text-[17px]",children:"Explore gold market information. No physical ownership, storage, insurance or audit service is represented here."})]})]}),[{icon:l(Qt,{}),t:"Digital-Asset Markets",d:"Digital-asset markets can move quickly and can lose value. Review current source data and volatility; no trading service is connected."},{icon:l(le,{}),t:"Account Information",d:"Ledger records, account details and activity when available."},{icon:l(mt,{}),t:"Security Information",d:"Security controls are described in the published privacy and security documentation."},{icon:l(Yt,{}),t:"Account Records",d:"A clear record of posted account activity."},{icon:l(Dt,{}),t:"Real Humans",d:"Support from people who explain, not deflect."}].map((e)=>f("div",{className:"glass p-6 hover:-translate-y-1 transition",children:[l("span",{className:"text-[#00E5FF]",children:e.icon}),l("h3",{className:"text-[22px] mt-3",children:e.t}),l("p",{className:"text-white/80 mt-1 text-[16px] leading-relaxed",children:e.d})]},e.t))]})]}),l("div",{className:"divider-neon"}),l("section",{id:"section-tools",className:"max-w-[1280px] mx-auto px-4 sm:px-6 py-12",children:f("div",{className:"glass p-6 sm:p-8",children:[
+]})})]})]}),l("div",{className:"divider-neon"}),X.showLiveMarket&&l("section",{className:"market-tape","aria-label":"Live market prices",children:[
+l("div",{className:"market-tape-head",children:[
+l("span",{className:"market-live-dot","aria-hidden":!0}),
+l("span",{children:"MARKET PULSE"}),
+l("span",{className:"market-tape-caption",children:"LIVE SNAPSHOT"}),
+l("span",{className:"market-tape-updated",id:"co-market-updated","aria-live":"polite",children:"CONNECTING TO MARKET SOURCES…"})
+]}),
+l("div",{className:"market-tape-viewport",children:l("div",{className:"market-tape-track",children:[0,1].map((e)=>l("div",{className:"market-tape-group","aria-hidden":e===1,children:[
+l("span",{className:"market-tape-item","data-market-symbol":"btc",children:[
+l("span",{className:"market-tape-icon",children:"₿"}),
+l("span",{className:"market-tape-name",children:["BITCOIN",l("small",{children:"BTC / USD"})]}),
+l("span",{className:"market-tape-data",children:[
+l("b",{className:"market-tape-value","data-live-value":"",children:"—"}),
+l("b",{"data-live-status":"",children:"Loading quote…"}),
+l("b",{className:"market-tape-change","data-live-change":"",children:"24H —"})
+]})
+]}),
+l("span",{className:"market-tape-item","data-market-symbol":"eth",children:[
+l("span",{className:"market-tape-icon eth",children:"Ξ"}),
+l("span",{className:"market-tape-name",children:["ETHEREUM",l("small",{children:"ETH / USD"})]}),
+l("span",{className:"market-tape-data",children:[
+l("b",{className:"market-tape-value","data-live-value":"",children:"—"}),
+l("b",{"data-live-status":"",children:"Loading quote…"}),
+l("b",{className:"market-tape-change","data-live-change":"",children:"24H —"})
+]})
+]}),
+l("span",{className:"market-tape-item","data-market-symbol":"xau",children:[
+l("span",{className:"market-tape-icon gold",children:"Au"}),
+l("span",{className:"market-tape-name",children:["GOLD",l("small",{children:"XAU / USD"})]}),
+l("span",{className:"market-tape-data",children:[
+l("b",{className:"market-tape-value","data-live-value":"",children:"—"}),
+l("b",{"data-live-status":"",children:"Loading quote…"}),
+l("b",{className:"market-tape-change","data-live-change":"",children:"24H —"})
+]})
+]}),
+l("span",{className:"market-tape-item","data-market-symbol":"global",children:[
+l("span",{className:"market-tape-icon global",children:"↗"}),
+l("span",{className:"market-tape-name",children:["GLOBAL MARKET CAP",l("small",{children:"CRYPTO MARKET"})]}),
+l("span",{className:"market-tape-data",children:[
+l("b",{className:"market-tape-value","data-live-value":"",children:"—"}),
+l("b",{"data-live-status":"",children:"Loading quote…"}),
+l("b",{className:"market-tape-change","data-live-change":"",children:"24H —"})
+]})
+]})
+]}))})})
+]}),
+l("section",{className:"max-w-[1280px] mx-auto px-4 sm:px-6 py-12",children:l("div",{className:"grid sm:grid-cols-2 lg:grid-cols-4 gap-4",children:X.trustItems.map((e,o)=>f("div",{className:o===2?"light-card p-6":"glass p-6",children:[l("p",{className:`text-[32px] serif leading-none ${o===2?"text-[#020617]":"gold-text"}`,children:e.value}),l("p",{className:`text-[15px] mt-2 ${o===2?"text-slate-700":"text-white/80"}`,children:e.label})]},o))})}),f("section",{className:"max-w-[1280px] mx-auto px-4 sm:px-6 pb-12",children:[f("div",{className:"flex items-end justify-between gap-4",children:[f("div",{children:[f("p",{className:"eyebrow",children:["WHY ",X.siteName]}),f("h2",{className:"text-[clamp(36px,5vw,44px)] mt-2",children:["Luxury is ",l("span",{className:"gold-text",children:"clarity."})]})]}),l("p",{className:"hidden md:block max-w-[320px] text-white/80 text-[17px]",children:"Market information, account tools, and risk disclosures."})]}),f("div",{className:"mt-7 grid md:grid-cols-3 gap-4",children:[f("div",{className:"md:row-span-2 relative overflow-hidden rounded-[14px] min-h-[360px] border border-[#00E5FF]/40",children:[l("img",{src:cc,alt:"Futuristic gold vault with cyan grid",className:"absolute inset-0 w-full h-full object-cover"}),l("div",{className:"absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent"}),f("div",{className:"absolute bottom-0 p-6",children:[l("span",{className:"hex w-11 h-11 bg-[#FFD700] text-black grid place-items-center font-black",children:"◆"}),l("h3",{className:"text-2xl mt-3",children:"Gold Market Context"}),l("p",{className:"text-white/85 mt-2 text-[17px]",children:"Explore gold market information. No physical ownership, storage, insurance or audit service is represented here."})]})]}),[{icon:l(Qt,{}),t:"Digital-Asset Markets",d:"Digital-asset markets can move quickly and can lose value. Review current source data and volatility; no trading service is connected."},{icon:l(le,{}),t:"Account Information",d:"Ledger records, account details and activity when available."},{icon:l(mt,{}),t:"Security Information",d:"Security controls are described in the published privacy and security documentation."},{icon:l(Yt,{}),t:"Account Records",d:"A clear record of posted account activity."},{icon:l(Dt,{}),t:"Real Humans",d:"Support from people who explain, not deflect."}].map((e)=>f("div",{className:"glass p-6 hover:-translate-y-1 transition",children:[l("span",{className:"text-[#00E5FF]",children:e.icon}),l("h3",{className:"text-[22px] mt-3",children:e.t}),l("p",{className:"text-white/80 mt-1 text-[16px] leading-relaxed",children:e.d})]},e.t))]})]}),l("div",{className:"divider-neon"}),l("section",{id:"section-tools",className:"max-w-[1280px] mx-auto px-4 sm:px-6 py-12",children:f("div",{className:"glass p-6 sm:p-8",children:[
 l("p",{className:"eyebrow",children:"WHAT'S AVAILABLE TODAY"}),
 f("h2",{className:"text-[clamp(34px,4vw,44px)] mt-2",children:["Clear information. ",l("span",{className:"gold-text",children:"No simulated investments."})]}),
 l("p",{className:"text-white/80 mt-3 text-[17px] max-w-[820px]",children:"Use the website to review market references, account-ledger records, risk information and customer support. It does not allocate customer funds, recommend a portfolio or execute trades."}),
