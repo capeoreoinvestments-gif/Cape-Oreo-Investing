@@ -450,9 +450,24 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             bundle,
         )
 
+    def test_portfolio_layout_displays_account_ledger_balances(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        mapper = bundle[:bundle.index("var m2=Object.create")]
+        self.assertIn('pick(b,["total","total_balance","balance"])', mapper)
+        self.assertIn('pick(b,["available","available_balance","cash"])', mapper)
+        self.assertIn('pick(b,["reserved","pending_withdrawals"])', mapper)
+        portfolio_start = bundle.index('Jn==="portfolio"&&')
+        portfolio_end = bundle.index('Jn==="overview"&&', portfolio_start)
+        portfolio = bundle[portfolio_start:portfolio_end]
+        self.assertIn('children:eA(wn)', portfolio)
+        self.assertIn('children:"TOTAL LEDGER BALANCE"', portfolio)
+        for label in ("Account balance", "Available balance",
+                      "Pending withdrawal reserve", "Posted net P&L"):
+            self.assertIn('children:"' + label + '"', portfolio)
+
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v38-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v39-shell';", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
         self.assertIn("const isScript = url.pathname.endsWith('.js');", worker)

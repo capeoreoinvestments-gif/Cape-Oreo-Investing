@@ -1,11 +1,11 @@
-/* Cape Oreo — Service Worker v38
+/* Cape Oreo — Service Worker v39
 Fixes:
 - Bump the shell cache so existing clients install a fresh shell after this release.
 - Use network-first for HTML and JavaScript so deployed frontend changes are not hidden by an old cache.
 - Keep a cached fallback only when the network is unavailable.
 - Never cache API, backend, market, owner/editor pages.
 */
-const CACHE = 'cape-oreo-v38-shell';
+const CACHE = 'cape-oreo-v39-shell';
 const SHELL = ['./', './index.html', './upgrades.js', './button-fix.js', './live-fix-v2.js', './quality-pass.js', './security-ui.js', './js/cape-inline-0.js', './js/cape-inline-1.js', './js/cape-inline-2.js', './js/cape-inline-3.js'];
 const NEVER_CACHE = ['/api/', 'onrender.com', 'coingecko', 'binance', 'tronscan', 'alternative.me', 'frankfurter', 'yahoo', 'supabase.co', '/rest/', '/auth/', 'owner.html', 'owner.js', 'editor.html', 'editor.js'];
 self.addEventListener('install', (event) => {
