@@ -143,9 +143,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn('g.loginRemember', bundle)
         self.assertIn("your sign-in stays active in this tab and ends when the tab is closed", bundle.lower())
 
-    def test_registration_error_messages_show_backend_reason(self):
+    def test_registration_error_messages_do_not_expose_backend_payloads(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("_.message||jl(_)||g.errAccountExists", bundle)
+        self.assertNotIn("_.message||jl(_)||g.errAccountExists", bundle)
+        self.assertIn('jl({..._,action:"register"})', bundle)
+        self.assertIn("Registration could not be completed. Please review your details and try again.", bundle)
 
     def test_login_session_copy_matches_tab_scoped_storage(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -281,9 +283,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('"/api/account/delete"', handler)
 
 
-    def test_registration_notice_reflects_email_delivery_and_clears_after_signin(self):
+    def test_registration_notice_gives_professional_email_verification_guidance(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn('bc(emailSent?"Account created. Verify your email before signing in.":', bundle)
+        self.assertIn('bc("Your account has been created. Please check your email for a verification link.', bundle)
+        self.assertIn('q("Account created. Check your email and verify your account before signing in.', bundle)
+        self.assertNotIn("Verification email delivery could not be confirmed", bundle)
         self.assertIn('In(HA),bc(""),Ml(HA.name)', bundle)
         self.assertNotIn('bc("Registration request received.', bundle)
 
