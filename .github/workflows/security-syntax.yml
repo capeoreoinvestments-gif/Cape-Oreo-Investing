@@ -11,6 +11,7 @@ on:
       - "tests/test_visual_editor_contract.py"
       - "tests/test_public_site_account_flow.py"
       - "tests/test_repository_scope.py"
+      - "tests/test_navigation_single_source.py"
       - ".github/workflows/security-syntax.yml"
       - ".github/workflows/frontend-production-smoke.yml"
   push:
@@ -85,5 +86,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p "test_visual_editor_contract.py" -v
       - name: Run 1investor public account-flow regression tests
         run: python3 -m unittest discover -s tests -p "test_public_site_account_flow.py" -v
+      - name: Verify responsive navigation has one owner
+        run: python3 -m unittest discover -s tests -p "test_navigation_single_source.py" -v
       - name: Verify repository contains only 1investor project files
         run: python3 -m unittest discover -s tests -p "test_repository_scope.py" -v
