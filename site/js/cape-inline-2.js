@@ -68,16 +68,8 @@
       if(b.dataset && b.dataset.coWired) return; // FIX: dedupe — was adding a 2nd listener on the 2s re-run, so Menu toggled twice (= looked dead) and Search fired twice
       var label = b.getAttribute('aria-label')||'';
       if(label==='Search'){ if(b.dataset) b.dataset.coWired='1'; b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); openSearch(); }); }
-      if(label==='Menu'){
-        if(b.dataset) b.dataset.coWired='1';
-        b.addEventListener('click', function(e){
-          e.preventDefault(); e.stopPropagation();
-          var header = b.closest('header');
-          var nav = header ? header.querySelector('nav') : document.querySelector('nav');
-          if(nav){ nav.classList.toggle('co-menu-open'); nav.style.display = nav.classList.contains('co-menu-open') ? 'flex' : ''; nav.style.flexWrap='wrap'; }
-          else { window.scrollTo({top:0, behavior:'smooth'}); }
-        });
-      }
+      // Menu is owned by the React application. Avoid attaching a second
+      // click handler that toggles a separate navigation layout.
     });
     document.querySelectorAll('button,a').forEach(function(el){
       if(el.dataset && el.dataset.coWiredAbout) return;
