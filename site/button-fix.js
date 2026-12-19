@@ -313,20 +313,8 @@ Rules:
       panel.querySelectorAll("button").length>=5;
   }
   function bindHeaderControlFallbacks(){
-    var menu=document.querySelector('header button[aria-label="Menu"]');
-    if(menu && !menu.__coFallbackBound){
-      menu.__coFallbackBound=true;
-      menu.addEventListener("click",function(){
-        setTimeout(function(){
-          var header=menu.closest("header");
-          var panel=header&&header.nextElementSibling;
-          var rect=panel&&panel.getBoundingClientRect();
-          var nativeVisible=!!(panel && String(panel.className).indexOf("lg:hidden")>=0 &&
-            getComputedStyle(panel).display!=="none" && rect && rect.height>0);
-          if(!nativeMobileMenuVisible() && !document.getElementById("co-mobile-menu"))openMobileMenu(menu);
-        },450);
-      },false);
-    }
+    // The React application owns the responsive navigation menu. Do not create
+    // a second fallback modal: that produced two different menu layouts.
     var search=document.querySelector('header button[aria-label="Search"]');
     if(search && !search.__coFallbackBound){
       search.__coFallbackBound=true;
@@ -350,7 +338,9 @@ Rules:
     // Skip buttons already handled by custom modals / Search / Menu / Terms (they have their own handlers)
     if(btn.closest && btn.closest("#co-search, #co-terms-gate, #co-error, #co-tier-details, #co-mobile-menu, #co-site-search")) return;
     if(label==="search") { e.preventDefault(); e.stopPropagation(); openSiteSearch(btn); return; }
-    if(label==="menu") { fallbackAfter(btn,function(){return nativeMobileMenuVisible();},function(){openMobileMenu(btn);}); return; }
+    // Navigation is rendered and state-managed by React. Never open a parallel
+    // custom menu from this fallback layer.
+    if(label==="menu") return;
 
     // FAQ accordion — fallback: toggle the answer right after the button
     if(/how fast|lock-in|withdrawals work|real human|how do|can i|is there/.test(txt) && btn.tagName==="BUTTON"){
