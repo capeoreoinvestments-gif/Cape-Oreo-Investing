@@ -478,7 +478,7 @@
 } else if(tab==="fystack"){
         body.innerHTML = card("<b>Fystack Production diagnostics</b><p style='font-size:13px;opacity:.82;'>Read-only checks of Production API access, Bitcoin Mainnet catalog, webhook-key match, wallet inventory, webhook inbox and transaction-read permission. These checks do not move funds, credit balances, sign transactions or enable money movement.</p>" + btn("co-fy-run","Run read-only checks") + "<div id='co-fy-out' role='status' aria-live='polite' style='font-size:13px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
           + card("<b>Existing MPC treasury wallet</b><p style='font-size:13px;opacity:.82;'>The existing MPC / general wallet is retained as the treasury vault. It is not assigned to an individual customer and will not be replaced.</p>" + btn("co-fy-wallets","Refresh wallet inventory") + "<div id='co-fy-wallet-list' style='font-size:13px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
-          + card("<b>Create a customer Hyper deposit wallet</b><p style='font-size:13px;opacity:.82;'>Creates one dedicated Fystack Hyper (standard / user) wallet for an existing email-verified Cape Oreo customer, then records its Bitcoin Mainnet address against that customer. Repeat requests reuse the same provisioning record. The treasury MPC wallet remains unchanged.</p><label style='display:block;margin:8px 0 4px;'>Verified customer email</label><input id='co-fy-customer-email' type='email' autocomplete='off' placeholder='customer@example.com' style='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:#020617;color:#fff;border:1px solid #475569;'><label style='display:block;margin:8px 0 4px;'>Ownership verification reference</label><input id='co-fy-customer-proof' type='text' autocomplete='off' placeholder='Customer verification record or internal evidence reference' style='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:#020617;color:#fff;border:1px solid #475569;'><label style='display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:13px;'><input id='co-fy-customer-confirmed' type='checkbox' style='margin-top:3px;'><span>I confirm this email belongs to the verified customer and the evidence reference is accurate.</span></label>" + btn("co-fy-provision","Create customer Hyper wallet") + "<div id='co-fy-provision-out' role='status' aria-live='polite' style='font-size:13px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;'></div><p style='font-size:12px;opacity:.72;margin-bottom:0;'>Customer deposits remain disabled after provisioning. Automatic consolidation to the MPC treasury vault is shown as configured only when a Fystack sweep task is attached.</p>")
+          + card("<b>Create a customer Hyper deposit wallet</b><p style='font-size:13px;opacity:.82;'>Creates one dedicated Fystack Hyper (standard / user) wallet for an existing email-verified Cape Oreo customer, then records its Bitcoin Mainnet address against that customer. Repeat requests reuse the same provisioning record. The treasury MPC wallet remains unchanged.</p><label style='display:block;margin:8px 0 4px;'>Verified customer email</label><input id='co-fy-customer-email' type='email' autocomplete='off' placeholder='customer@example.com' style='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:#020617;color:#fff;border:1px solid #475569;'><label style='display:block;margin:8px 0 4px;'>Customer's own active referral code</label>" + btn("co-fy-referral-load","Load customer referral code") + "<input id='co-fy-customer-referral' type='text' readonly autocomplete='off' placeholder='Load code using the customer email above' style='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:#020617;color:#fff;border:1px solid #475569;'><div id='co-fy-referral-status' style='font-size:12px;margin-top:6px;opacity:.8;'>Use the customer's own code, not the inviter's code. This matches the Cape Oreo account; it is not an identity document or referral reward.</div><label style='display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:13px;'><input id='co-fy-customer-confirmed' type='checkbox' style='margin-top:3px;'><span>I confirm this is the customer's own referral code and I have verified the customer relationship with this Cape Oreo account.</span></label>" + btn("co-fy-provision","Create customer Hyper wallet") + "<div id='co-fy-provision-out' role='status' aria-live='polite' style='font-size:13px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;'></div><p style='font-size:12px;opacity:.72;margin-bottom:0;'>Customer deposits remain disabled after provisioning. Automatic consolidation to the MPC treasury vault is shown as configured only when a Fystack sweep task is attached.</p>")
           + card("<b>Production safety</b><p style='font-size:13px;opacity:.82;margin-bottom:0;'>Deposits, Bitcoin settlement and withdrawals remain OFF. Creating a Hyper wallet and deposit address does not move funds or enable customer deposits.</p>");
         async function fystackCheck(path){
           try{
@@ -516,15 +516,54 @@
           }catch(err){target.textContent=err.message||"Wallet inventory could not be loaded.";}
           finally{button.disabled=false;button.textContent="Refresh existing wallet inventory";}
         };
+        document.getElementById("co-fy-referral-load").onclick = async function(){
+          var button=document.getElementById("co-fy-referral-load");
+          var email=(document.getElementById("co-fy-customer-email").value||"").trim().toLowerCase();
+          var field=document.getElementById("co-fy-customer-referral");
+          var status=document.getElementById("co-fy-referral-status");
+          if(!email){
+            status.style.color="#FCA5A5";
+            status.textContent="Enter the customer's email first.";
+            return;
+          }
+          button.disabled=true;
+          button.textContent="Loading code…";
+          field.value="";
+          field.dataset.customerEmail="";
+          status.style.color="#CBD5E1";
+          status.textContent="Checking the customer's own referral code against the active, email-verified Cape Oreo account.";
+          try{
+            var result=await api("/api/owner/fystack/customer-referral-code?email="+encodeURIComponent(email));
+            field.value=result.customer_referral_code||"";
+            field.dataset.customerEmail=email;
+            status.style.color="#86EFAC";
+            status.textContent="Active account referral code confirmed for "+email+". This code matches the customer's own account; referral rewards remain inactive.";
+          }catch(err){
+            status.style.color="#FCA5A5";
+            status.textContent=err.message||"The customer's active referral code could not be loaded.";
+          }finally{
+            button.disabled=false;
+            button.textContent="Load customer referral code";
+          }
+        };
+        document.getElementById("co-fy-customer-email").oninput=function(){
+          var field=document.getElementById("co-fy-customer-referral");
+          var status=document.getElementById("co-fy-referral-status");
+          field.value="";
+          field.dataset.customerEmail="";
+          status.style.color="";
+          status.textContent="Email changed. Load the customer's own referral code again.";
+        };
         document.getElementById("co-fy-provision").onclick = async function(){
           var button=document.getElementById("co-fy-provision");
           var out=document.getElementById("co-fy-provision-out");
           var email=(document.getElementById("co-fy-customer-email").value||"").trim().toLowerCase();
-          var proof=(document.getElementById("co-fy-customer-proof").value||"").trim();
+          var referralCode=(document.getElementById("co-fy-customer-referral").value||"").trim().toUpperCase();
+          var referralEmail=document.getElementById("co-fy-customer-referral").dataset.customerEmail||"";
           var confirmed=document.getElementById("co-fy-customer-confirmed").checked;
-          if(!email||!proof||proof.length<5||!confirmed){
+          if(!email||!referralCode||referralEmail!==email||!confirmed){
             out.style.color="#FCA5A5";
-            out.textContent="Enter the verified customer email and evidence reference, then confirm the customer relationship.";
+            out.textContent="Load the customer's own active referral code for this exact email and confirm the customer relationship.";
             return;
           }
           if(!confirm("Create or resume this customer's dedicated Fystack Hyper wallet and Bitcoin Mainnet deposit address? The existing MPC treasury wallet will not be changed. No funds will move and customer deposits will remain disabled."))return;
@@ -536,7 +575,7 @@
             var result=await api("/api/owner/fystack/bitcoin-wallets/provision",{method:"POST",timeoutMs:60000,body:{
               ownerToken:getOwnerToken(),
               customer_email:email,
-              ownership_verification_reference:proof,
+              customer_referral_code:referralCode,
               customer_relationship_confirmed:true
             }});
             if(result.status==="creating"){
@@ -544,7 +583,8 @@
             }else{
               out.style.color="#86EFAC";
               out.textContent="Customer Hyper wallet is ready.\nCustomer: "+(result.customer_email||email)+"\nWallet ID: "+(result.provider_wallet_id||"stored")+"\nBitcoin Mainnet address: "+(result.address||"stored")+"\nOwnership: "+(result.ownership_status||"verified")+"\nAutomatic treasury sweep: "+(result.automatic_treasury_sweep||"not configured")+"\nCustomer deposits: OFF";
-              document.getElementById("co-fy-customer-proof").value="";
+              document.getElementById("co-fy-customer-referral").value="";
+              document.getElementById("co-fy-customer-referral").dataset.customerEmail="";
               document.getElementById("co-fy-customer-confirmed").checked=false;
               document.getElementById("co-fy-wallets").click();
             }
