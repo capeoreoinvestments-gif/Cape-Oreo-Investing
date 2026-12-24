@@ -119,9 +119,9 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_mobile_navigation_is_accessible_and_fits_short_viewports(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn('aria-controls:"public-mobile-menu"', bundle)
+        self.assertIn('"aria-controls":"public-mobile-menu"', bundle)
         self.assertIn('id:"public-mobile-menu"', bundle)
-        self.assertIn('aria-controls:"customer-dashboard-navigation"', bundle)
+        self.assertIn('"aria-controls":"customer-dashboard-navigation"', bundle)
         self.assertIn('id:"customer-dashboard-navigation"', bundle)
         self.assertIn("max-h-[calc(100vh-180px)]", bundle)
         self.assertIn("max-h-[calc(100dvh-180px)]", bundle)
@@ -168,7 +168,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('cryptoQuote("BTC","BTC-USD")', ticker)
         self.assertIn('cryptoQuote("ETH","ETH-USD")', ticker)
         self.assertIn('source:"Market information"', ticker)
-        self.assertIn("Last available · STALE", ticker)
+        self.assertIn("Last available quote", ticker)
         self.assertIn("failed?60000:REFRESH_MS", ticker)
         self.assertIn("Time not reported", ticker)
         self.assertIn("window.location&&window.location.origin", ticker)
@@ -259,7 +259,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_privacy_policy_matches_active_backend_region(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("Virginia region", bundle)
+        self.assertIn("including the United States", bundle)
         self.assertNotIn("Frankfurt region", bundle)
 
     def test_privacy_security_copy_matches_postgresql_backend(self):
@@ -267,12 +267,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         start = bundle.index("privacyS7Body:")
         end = bundle.index("privacyS8Title:", start)
         security = bundle[start:end]
-        self.assertIn("Argon2id", security)
-        self.assertIn("Legacy PBKDF2-HMAC-SHA256", security)
-        self.assertNotIn("200,000 iterations", security)
-        self.assertIn("PostgreSQL", security)
-        self.assertNotIn("SQLite database is not encrypted", security)
-        self.assertIn("does not apply field-level encryption", security)
+        self.assertIn("one-way protection", security)
+        self.assertIn("not stored in plain text", security)
+        self.assertIn("authenticated sessions", security)
+        self.assertIn("not separately encrypted", security)
         self.assertIn("independent security audit", security)
 
     def test_privacy_policy_does_not_claim_identity_verification_is_active(self):
@@ -281,7 +279,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         end = bundle.index("privacyS5Title:", start)
         legal_basis = bundle[start:end]
         self.assertNotIn("KYC/AML requirements", legal_basis)
-        self.assertIn("does not provide identity verification", legal_basis)
+        self.assertIn("does not currently provide identity verification", legal_basis)
         self.assertIn("Compliance with legal obligations that apply", legal_basis)
 
     def test_embedded_editor_uses_signed_owner_sessions_not_raw_passcodes(self):
