@@ -183,7 +183,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("right: auto !important", css)
         self.assertIn("top: calc(var(--co-safe-top) + var(--co-site-header-height)) !important", css)
         self.assertIn("#root > div > header", css)
-        self.assertIn('mobile-layout.css?v=20261224-mobile-v4', index)
+        self.assertIn('mobile-layout.css?v=20261224-mobile-v5', index)
         self.assertIn("'./mobile-layout.css'", sw)
 
     def test_help_button_sits_above_mobile_browser_toolbar(self):
@@ -200,7 +200,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("customer-dashboard-sidebar is-open", bundle)
         self.assertIn('"aria-label":"Dashboard navigation"', bundle)
         self.assertIn("customer-dashboard-content", bundle)
-        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v4"', homepage)
+        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v5"', homepage)
         self.assertIn("@media (max-width: 1023px)", mobile_css)
         self.assertIn("100dvh", mobile_css)
         self.assertIn("--co-safe-top: env(safe-area-inset-top, 0px)", mobile_css)
@@ -264,6 +264,27 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("grid-template-columns: minmax(0, 1fr) !important", css)
         self.assertIn("width: min(360px, calc(100vw - 24px))", css)
         self.assertIn("#root #public-mobile-menu > button", css)
+
+    def test_mobile_menu_assets_are_explicitly_versioned_together(self):
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        worker = Path("site/sw.js").read_text(encoding="utf-8")
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn('mobile-layout.css?v=20261224-mobile-v5', homepage)
+        self.assertIn('cape-inline-1.js?v=20261224-menu-v43', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v43-shell';", worker)
+        self.assertIn("'./mobile-layout.css?v=20261224-mobile-v5'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261224-menu-v43'", worker)
+        self.assertIn("flex-direction: column !important", css)
+        self.assertIn('button[aria-label="Open dashboard menu"]', css)
+        self.assertIn("#root #public-mobile-menu > button", css)
+
+    def test_public_menu_is_a_single_column_scroll_panel_on_mobile(self):
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn("#root #public-mobile-menu", css)
+        self.assertIn("display: flex !important", css)
+        self.assertIn("flex-direction: column !important", css)
+        self.assertIn("overflow-y: auto !important", css)
+        self.assertIn("max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 70px - env(safe-area-inset-bottom, 0px) - 24px) !important", css)
 
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -693,7 +714,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v42-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v43-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
