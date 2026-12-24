@@ -186,25 +186,27 @@ function customerNetworkName(value){
   return raw.replace(/_MAINNET$/i,"").replace(/_/g," ").toLowerCase().replace(/\b\w/g,ch=>ch.toUpperCase());
 }
 function CryptoDepositAddressesPage(){
-  const [addresses,setAddresses]=p.useState([]),[loading,setLoading]=p.useState(true),[error,setError]=p.useState(""),[warnings,setWarnings]=p.useState([]),[refreshedAt,setRefreshedAt]=p.useState(""),[copyState,setCopyState]=p.useState("");
+  const [addresses,setAddresses]=p.useState([]),[loading,setLoading]=p.useState(true),[error,setError]=p.useState(""),[warnings,setWarnings]=p.useState([]),[refreshedAt,setRefreshedAt]=p.useState(""),[copyState,setCopyState]=p.useState(""),[depositsEnabled,setDepositsEnabled]=p.useState(false);
   const load=async()=>{
     setLoading(true);setError("");
     try{
       const response=await capeRawFetch(capeApiBase()+"/api/crypto/deposit-addresses",{method:"GET",headers:{"Cache-Control":"no-store","Pragma":"no-cache"}},30000);
       const data=await response.json().catch(()=>({}));
       if(!response.ok||data.ok!==true){
-        if(response.status===404&&data.wallet_status==="not_provisioned"){
-          setAddresses([]);setWarnings([]);
-          throw new Error("A receiving wallet has not yet been assigned to your account. Please contact Support.");
-        }
-        throw new Error("Your receiving addresses are temporarily unavailable. Please refresh or contact Support.");
+        if(response.status===401)throw new Error("Please sign in again to view your receiving addresses.");
+        if(response.status===403)throw new Error("Please verify your email before viewing receiving addresses.");
+        if(response.status===404&&data.wallet_status==="not_provisioned")throw new Error("A receiving wallet has not yet been assigned to your account. Please contact Support.");
+        if(response.status===502)throw new Error("The wallet service could not refresh your addresses. Please try again shortly.");
+        if(response.status===503)throw new Error("Your wallet addresses are temporarily unavailable. Please try again shortly.");
+        throw new Error("Your receiving addresses could not be loaded. Please try again.");
       }
+      setDepositsEnabled(data.deposits_enabled===true&&data.settlement_enabled===true);
       setAddresses(Array.isArray(data.addresses)?data.addresses:[]);
       setWarnings(Array.isArray(data.warnings)?data.warnings:[]);
       setRefreshedAt(data.refreshed_at||new Date().toISOString());
     }catch(err){
       setAddresses([]);
-      setError("Your receiving addresses are temporarily unavailable. Please refresh or contact Support.");
+      setError(err&&err.message?err.message:"Your receiving addresses could not be loaded. Please try again.");
     }finally{setLoading(false);}
   };
   p.useEffect(()=>{load()},[]);
@@ -233,10 +235,11 @@ function CryptoDepositAddressesPage(){
       error?l("p",{className:"text-[#FF9A9A] mt-4",children:error}):null,
       copyState?l("p",{className:"text-emerald-300 text-sm mt-3",children:copyState}):null,
       !loading&&!error&&addresses.length===0?l("p",{className:"text-white/70 mt-4",children:"No receiving assets are available for your account right now. Please contact Support if you believe this is unexpected."}):null,
+      !loading&&!error&&addresses.length&&!depositsEnabled?l("p",{className:"mt-4 rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 text-sm text-amber-100",children:"Your current Fystack addresses are available. Incoming deposits are not active on this account yet; please wait until the account confirms receiving is active before sending funds."}):null,
       addresses.length?f("div",{className:"grid md:grid-cols-2 gap-3 mt-5",children:addresses.map((item,index)=>f("article",{className:"rounded-xl border border-[#00E5FF]/25 bg-black/20 p-4 min-w-0",children:[
         f("div",{className:"flex items-start justify-between gap-3",children:[
           f("div",{children:[l("p",{className:"text-[11px] tracking-[.14em] text-[#00E5FF] font-extrabold",children:String(item.network_name||item.network_code||"MAINNET").toUpperCase()}),l("h2",{className:"text-xl font-extrabold mt-1",children:String(item.asset_name||item.symbol||"Crypto asset")+" ("+String(item.symbol||"")+")"})]}),
-          l("span",{className:"pill shrink-0",children:"RECEIVING"})
+          l("span",{className:"pill shrink-0",children:depositsEnabled?"RECEIVING ACTIVE":"ADDRESS READY"})
         ]}),
         f("div",{className:"mt-4 rounded-lg bg-white/5 border border-white/10 p-3",children:[
           l("p",{className:"text-[11px] text-white/60 mb-1",children:"DEPOSIT ADDRESS"}),
@@ -251,7 +254,7 @@ function CryptoDepositAddressesPage(){
       warnings.length?l("p",{className:"mt-4 rounded-lg border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100",children:"Some receiving networks are temporarily unavailable. The available addresses above remain specific to the asset and network shown."}):null,
       refreshedAt?l("p",{className:"text-[11px] text-white/50 mt-4",children:"Updated "+new Date(refreshedAt).toLocaleString()}):null
     ]}),
-    l("p",{className:"text-xs text-white/55 mt-4",children:"Only send the exact asset on the network displayed with its address. Deposits are added to your account after the network confirms the transfer and the transaction is matched to your account."})
+    l("p",{className:"text-xs text-white/55 mt-4",children:depositsEnabled?"Only send the exact asset on the network displayed with its address. Deposits are credited after the network confirms the transfer and the transaction is matched to your account.":"Only send funds after receiving is active for your account. An address being available does not mean incoming deposits can yet be credited."})
   ]});
 }
 
