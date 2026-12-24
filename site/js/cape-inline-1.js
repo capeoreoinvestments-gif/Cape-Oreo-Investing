@@ -690,7 +690,7 @@ l("h4",{className:"text-lg font-bold mt-4",children:"No asset records yet"}),
 l("p",{className:"text-[13px] text-white/65 mt-2 max-w-xl mx-auto",children:"Confirmed asset-level entries appear here as Fystack deposits settle to your account ledger. Open Deposit Addresses to see current supported receiving assets."})
 ]})
 ]}),
-l("p",{className:"text-[12px] text-white/55 mt-4",children:"This page displays your posted account-ledger information and confirmed crypto asset records. Use Deposit Addresses for current provider receiving addresses and Activity for transaction details."})
+l("p",{className:"text-[12px] text-white/55 mt-4",children:"This page displays your posted account-ledger information and confirmed crypto asset records. Use Deposit Addresses for current provider receiving addresses and Activity for transaction details. It does not execute trades, hold assets or provide portfolio management."})
 ]}),
 f("section",{className:"glass p-5",children:[
 l("h3",{className:"text-xl",children:"Portfolio information"}),
