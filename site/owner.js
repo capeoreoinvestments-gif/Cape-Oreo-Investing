@@ -506,13 +506,15 @@
           if(!document.getElementById("co-fy-out"))return;
           var c=checks[0],k=checks[1],w=checks[2],h=checks[3],t=checks[4],cap=checks[5];
           var rows=[];
-          var configOK=c.httpStatus===200&&c.data&&c.data.ok===true;
-          var networks=configOK&&Array.isArray(c.data.network_matches)?c.data.network_matches:[];
-          var assets=configOK&&Array.isArray(c.data.asset_matches)?c.data.asset_matches:[];
+          var configReachable=c.httpStatus===200&&c.data&&c.data.ok===true;
+          var networks=configReachable&&Array.isArray(c.data.network_matches)?c.data.network_matches:[];
+          var assets=configReachable&&Array.isArray(c.data.asset_matches)?c.data.asset_matches:[];
           var rpcHealthy=networks.some(function(n){return n&&n.is_rpc_active===true&&n.rpc_health_status==="healthy"&&n.disabled===false;});
-          rows.push(line("Fystack Production API / Bitcoin catalog",configOK,
-            configOK?("BTC Mainnet catalog entries: "+networks.length+"; qualifying native BTC assets: "+assets.length+"; RPC healthy: "+(rpcHealthy?"yes":"no")+". Provider catalog readiness: "+(c.data.ready_for_address_issuance?"yes":"no")+"; this does not prove customer ownership.")
-            :(c.data&&c.data.error?c.data.error:"HTTP "+c.httpStatus+" — provider catalog could not be verified.")));
+          var catalogReady=configReachable&&networks.length===1&&assets.length===1&&rpcHealthy;
+          rows.push(line("Fystack Production API authentication",!!configReachable,
+            configReachable?"Authenticated provider catalog request succeeded.":(c.data&&c.data.error?c.data.error:"HTTP "+c.httpStatus+" — provider API authentication failed.")));
+          rows.push(line("Bitcoin Mainnet network, asset and RPC",!!catalogReady,
+            "BTC Mainnet catalog entries: "+networks.length+"; qualifying native BTC assets: "+assets.length+"; RPC healthy: "+(rpcHealthy?"yes":"no")+". Address issuance readiness: "+(catalogReady&&c.data.ready_for_address_issuance?"yes":"no")+"; this does not prove customer ownership."));
           var keyOK=k.httpStatus===200&&k.data&&k.data.matches_provider===true;
           rows.push(line("Fystack webhook verification key",keyOK,
             keyOK?"Render's configured Ed25519 public key matches the Fystack Production workspace key. Neither key was displayed."
