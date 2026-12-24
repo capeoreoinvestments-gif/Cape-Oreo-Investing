@@ -8,7 +8,7 @@
   window.__coLiveTickerLoaded=true;
   var BACKEND=(window.location&&window.location.origin)||window.CO_BACKEND||window.CO_API_BASE||"https://cape-oreo-backend-3.onrender.com";
   var REFRESH_MS=300000, busy=false, lastRefresh=0, timer=0;
-  var state={source:"Render market proxy",lastUpdate:0,lastSuccess:0,stale:false,errors:{},quotes:{}};
+  var state={source:"Market information",lastUpdate:0,lastSuccess:0,stale:false,errors:{},quotes:{}};
 
   function targets(symbol){return Array.prototype.slice.call(document.querySelectorAll('[data-market-symbol="'+symbol+'"]'))}
   function setStatus(symbol,value,status,changePct){
@@ -46,7 +46,7 @@
   }
   function timeLabel(value){
     var n=Number(value);
-    if(!Number.isFinite(n)||n<=0)return "Source timestamp unavailable";
+    if(!Number.isFinite(n)||n<=0)return "Time not reported";
     var date=new Date(n<1000000000000?n*1000:n);
     return "As of "+date.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC";
   }
@@ -67,7 +67,7 @@
     if(!usable(price))throw new Error("No usable Yahoo fallback quote");
     var previous=Number(meta.chartPreviousClose??meta.previousClose);
     var changePct=usable(previous)?((price-previous)/previous)*100:null;
-    return {price:price,time:meta.regularMarketTime,changePct:changePct,stale:staleResponse(body),source:"Yahoo Finance"};
+    return {price:price,time:meta.regularMarketTime,changePct:changePct,stale:staleResponse(body),source:"Market information"};
   }
   async function cryptoQuote(symbol,yahooSymbol){
     var firstError=null;
@@ -76,44 +76,44 @@
       var row=findData(body,function(x){return x.lastPrice!==undefined||x.last_price!==undefined||x.price!==undefined});
       var price=row&&Number(row.lastPrice??row.last_price??row.price);
       var changePct=row&&Number(row.priceChangePercent??row.price_change_percent);
-      if(usable(price))return {price:price,time:row.closeTime??row.close_time??row.time,changePct:Number.isFinite(changePct)?changePct:null,stale:staleResponse(body),source:"Binance"};
+      if(usable(price))return {price:price,time:row.closeTime??row.close_time??row.time,changePct:Number.isFinite(changePct)?changePct:null,stale:staleResponse(body),source:"Market information"};
       firstError=new Error("No usable Binance quote");
     }catch(error){firstError=error}
     try{
       var fallback=await request("/api/market/yahoo/v8/finance/chart/"+encodeURIComponent(yahooSymbol)+"?interval=1m&range=1d");
       var quote=yahooQuote(fallback);
-      quote.source="Yahoo Finance fallback";
+      quote.source="Market information";
       return quote;
     }catch(error){
       throw new Error("Primary and fallback unavailable ("+String(firstError&&firstError.message||"Binance")+"; "+String(error&&error.message||"Yahoo")+")");
     }
   }
   function publish(symbol,quote,suffix){
-    var label=(quote.stale?"Last available · STALE":"Source responding · "+quote.source)+" · "+timeLabel(quote.time);
+    var label=(quote.stale?"Last available quote":"Updated")+" · "+timeLabel(quote.time);
     setStatus(symbol,"$"+format(quote.price)+(suffix||""),label,quote.changePct);
     state.quotes[symbol]={source:quote.source,time:quote.time,stale:!!quote.stale,price:quote.price,changePct:quote.changePct,suffix:suffix||""};
   }
   function fail(symbol,error){
-    var message=String(error&&error.message||"source error");
+    var message="Market quote temporarily unavailable";
     if(state.quotes[symbol]){
       state.quotes[symbol].stale=true;
-      targets(symbol).forEach(function(node){var c=node.querySelector("[data-live-change]");if(c){c.textContent="STALE · 24H";c.setAttribute("data-direction","stale")}});
-      setStatus(symbol,null,"Last available · STALE · source unavailable");
-    }else setStatus(symbol,null,"Unavailable · "+message);
+      targets(symbol).forEach(function(node){var c=node.querySelector("[data-live-change]");if(c){c.textContent="Last available";c.setAttribute("data-direction","stale")}});
+      setStatus(symbol,null,"Last available quote · "+timeLabel(state.quotes[symbol].time));
+    }else setStatus(symbol,null,"Quote temporarily unavailable");
     state.errors[symbol]=message;
   }
   function updateHeader(successCount){
     var node=document.getElementById("co-market-updated");
     if(!node)return;
     var now=new Date().toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"});
-    if(successCount===4)node.textContent="4 SOURCES RESPONDING · UPDATED "+now+" UTC";
-    else if(successCount>0)node.textContent=successCount+"/4 SOURCES RESPONDING · CHECKED "+now+" UTC";
-    else node.textContent="MARKET SOURCES UNAVAILABLE · RETRYING";
+    if(successCount===4)node.textContent="Market information updated · "+now+" UTC";
+    else if(successCount>0)node.textContent="Some quotes may be delayed · Checked "+now+" UTC";
+    else node.textContent="Market quotes are temporarily unavailable · Retrying";
   }
   async function refresh(){
     if(busy||document.visibilityState==="hidden")return;
     busy=true;lastRefresh=Date.now();state.errors={};
-    ["btc","eth","xau","global"].forEach(function(key){setStatus(key,null,"Refreshing source…")});
+    ["btc","eth","xau","global"].forEach(function(key){setStatus(key,null,"Refreshing market information…")});
     var jobs=[
       cryptoQuote("BTC","BTC-USD").then(function(q){publish("btc",q,"")}).catch(function(e){fail("btc",e)}),
       cryptoQuote("ETH","ETH-USD").then(function(q){publish("eth",q,"")}).catch(function(e){fail("eth",e)}),
