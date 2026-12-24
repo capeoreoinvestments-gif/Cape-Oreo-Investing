@@ -165,6 +165,23 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("HISTORICAL PAYOUT RECEIPTS", bundle)
         self.assertIn("Historical receipt records", homepage)
 
+    def test_dashboard_mobile_layout_uses_sticky_toggle_and_full_height_drawer(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        mobile_css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn("customer-dashboard-shell", bundle)
+        self.assertIn("customer-dashboard-menu-toggle", bundle)
+        self.assertIn("customer-dashboard-sidebar is-open", bundle)
+        self.assertIn('aria-label:"Dashboard navigation"', bundle)
+        self.assertIn("customer-dashboard-content", bundle)
+        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v1"', homepage)
+        self.assertIn("@media (max-width: 1023px)", mobile_css)
+        self.assertIn("100dvh", mobile_css)
+        self.assertIn("env(safe-area-inset-top)", mobile_css)
+        self.assertIn("overflow-x: clip", mobile_css)
+        self.assertIn("min-height: 48px", mobile_css)
+        self.assertIn("prefers-reduced-motion", mobile_css)
+
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
