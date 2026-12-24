@@ -180,7 +180,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("right: auto !important", css)
         self.assertIn("top: calc(var(--co-safe-top) + var(--co-site-header-height)) !important", css)
         self.assertIn("#root > div > header", css)
-        self.assertIn('mobile-layout.css?v=20261224-mobile-v2', index)
+        self.assertIn('mobile-layout.css?v=20261224-mobile-v3', index)
         self.assertIn("'./mobile-layout.css'", sw)
 
     def test_help_button_sits_above_mobile_browser_toolbar(self):
@@ -196,13 +196,52 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("customer-dashboard-sidebar is-open", bundle)
         self.assertIn('"aria-label":"Dashboard navigation"', bundle)
         self.assertIn("customer-dashboard-content", bundle)
-        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v2"', homepage)
+        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v3"', homepage)
         self.assertIn("@media (max-width: 1023px)", mobile_css)
         self.assertIn("100dvh", mobile_css)
         self.assertIn("--co-safe-top: env(safe-area-inset-top, 0px)", mobile_css)
         self.assertIn("overflow-x: clip", mobile_css)
         self.assertIn("min-height: 48px", mobile_css)
         self.assertIn("prefers-reduced-motion", mobile_css)
+
+    def test_signed_in_dashboard_uses_only_one_mobile_menu(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn('K&&CA==="dashboard"?null:l("button",{"aria-label":"Menu"', bundle)
+        self.assertIn('u&&!(K&&CA==="dashboard")&&f("div",{id:"public-mobile-menu"', bundle)
+        self.assertIn("position: fixed !important", css)
+        self.assertIn("top: calc(var(--co-safe-top) + 8px) !important", css)
+        self.assertIn("customer-dashboard-sidebar.is-open", css)
+
+    def test_market_and_activity_tables_keep_their_width_on_mobile(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn('className:"market-table-scroll mt-4 overflow-x-auto"', bundle)
+        self.assertIn('className:"market-data-table w-full min-w-[980px]', bundle)
+        self.assertIn('className:"activity-table-scroll mt-3 overflow-x-auto"', bundle)
+        self.assertIn('className:"activity-data-table w-full min-w-[720px]', bundle)
+        self.assertIn("min-width: 980px !important", css)
+        self.assertIn("min-width: 720px !important", css)
+        self.assertIn("position: sticky", css)
+        self.assertIn("overflow-x: auto !important", css)
+        self.assertIn("Swipe horizontally to view all market columns.", bundle)
+
+    def test_crypto_address_refresh_prevents_duplicate_requests_and_reports_timeouts_clearly(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("function CryptoDepositAddressesPage()")
+        end = bundle.index("function BitcoinWithdrawPage()", start)
+        page = bundle[start:end]
+        self.assertIn("const requestInFlight=p.useRef(false)", page)
+        self.assertIn("if(requestInFlight.current)return", page)
+        self.assertIn('}},75000)', page)
+        self.assertIn("The address service took too long to respond.", page)
+        self.assertNotIn("setAddresses([])", page)
+
+    def test_public_mobile_menu_is_compact_and_stacked(self):
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn("grid-template-columns: minmax(0, 1fr) !important", css)
+        self.assertIn("width: min(360px, calc(100vw - 24px))", css)
+        self.assertIn("#root #public-mobile-menu > button", css)
 
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -632,7 +671,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v40-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v41-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
