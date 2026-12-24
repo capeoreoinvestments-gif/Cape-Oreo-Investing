@@ -180,7 +180,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("right: auto !important", css)
         self.assertIn("top: calc(var(--co-safe-top) + var(--co-site-header-height)) !important", css)
         self.assertIn("#root > div > header", css)
-        self.assertIn('mobile-layout.css?v=20261224-mobile-v2', index)
+        self.assertIn('mobile-layout.css?v=20261224-mobile-v3', index)
         self.assertIn("'./mobile-layout.css'", sw)
 
     def test_help_button_sits_above_mobile_browser_toolbar(self):
@@ -196,7 +196,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("customer-dashboard-sidebar is-open", bundle)
         self.assertIn('"aria-label":"Dashboard navigation"', bundle)
         self.assertIn("customer-dashboard-content", bundle)
-        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v2"', homepage)
+        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v3"', homepage)
         self.assertIn("@media (max-width: 1023px)", mobile_css)
         self.assertIn("100dvh", mobile_css)
         self.assertIn("--co-safe-top: env(safe-area-inset-top, 0px)", mobile_css)
