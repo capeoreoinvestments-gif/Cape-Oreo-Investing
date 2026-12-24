@@ -155,6 +155,16 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("Customers with an assigned receiving wallet can view supported digital-asset addresses.", helper)
         self.assertIn("Bitcoin withdrawal requests are available from confirmed balances", helper)
 
+    def test_customer_surfaces_use_neutral_historical_receipt_labels(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        self.assertNotIn("NOT OWNER VERIFIED", bundle.upper())
+        self.assertNotIn("NOT OWNER VERIFIED", homepage.upper())
+        self.assertNotIn("Live not enabled for this account", bundle)
+        self.assertNotIn("Deposits, withdrawals, trading, asset transfers and identity verification remain unavailable.", homepage)
+        self.assertIn("HISTORICAL PAYOUT RECEIPTS", bundle)
+        self.assertIn("Historical receipt records", homepage)
+
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
