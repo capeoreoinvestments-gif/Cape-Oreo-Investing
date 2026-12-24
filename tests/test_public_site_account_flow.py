@@ -63,6 +63,16 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("refreshMountedMarketTape", live)
         self.assertIn("data-market-symbol", live)
 
+    def test_confirmed_fystack_assets_appear_in_portfolio_and_activity_refresh(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("cryptoAssets:cryptoAssets", bundle)
+        self.assertIn("Fystack digital asset balances", bundle)
+        self.assertIn('"/api/transactions?limit=100"', bundle)
+        self.assertIn('"/api/me"', bundle)
+        self.assertIn("baseUnits", bundle)
+        self.assertIn("network_code", bundle)
+        self.assertIn("Provider-confirmed units", bundle)
+
     def test_wallet_deposit_and_bitcoin_withdrawal_actions_are_not_blocked_by_quality_pass(self):
         quality = Path("site/quality-pass.js").read_text(encoding="utf-8")
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
