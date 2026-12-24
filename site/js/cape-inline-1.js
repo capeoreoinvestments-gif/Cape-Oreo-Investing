@@ -90,7 +90,7 @@ function BitcoinDepositPage(){
       setError(err&&err.message?err.message:"Bitcoin address could not be refreshed from Fystack.");
     }finally{setLoading(false);}
   };
-  p.useEffect(()=>{load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")load()},30000);return()=>window.clearInterval(timer)},[]);
+  p.useEffect(()=>{load()},[]);
   const copyAddress=async()=>{
     const value=String(wallet&&wallet.address||"");
     if(!value)return;
