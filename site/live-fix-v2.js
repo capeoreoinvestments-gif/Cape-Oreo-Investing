@@ -64,7 +64,7 @@
     var row=findData(body,function(x){return x.chart&&Array.isArray(x.chart.result)});
     var result=row&&row.chart.result[0],meta=result&&result.meta;
     var price=meta&&Number(meta.regularMarketPrice??meta.postMarketPrice);
-    if(!usable(price))throw new Error("No usable Yahoo fallback quote");
+    if(!usable(price))throw new Error("No usable market quote");
     var previous=Number(meta.chartPreviousClose??meta.previousClose);
     var changePct=usable(previous)?((price-previous)/previous)*100:null;
     return {price:price,time:meta.regularMarketTime,changePct:changePct,stale:staleResponse(body),source:"Market information"};
@@ -77,7 +77,7 @@
       var price=row&&Number(row.lastPrice??row.last_price??row.price);
       var changePct=row&&Number(row.priceChangePercent??row.price_change_percent);
       if(usable(price))return {price:price,time:row.closeTime??row.close_time??row.time,changePct:Number.isFinite(changePct)?changePct:null,stale:staleResponse(body),source:"Market information"};
-      firstError=new Error("No usable Binance quote");
+      firstError=new Error("Primary market quote unavailable");
     }catch(error){firstError=error}
     try{
       var fallback=await request("/api/market/yahoo/v8/finance/chart/"+encodeURIComponent(yahooSymbol)+"?interval=1m&range=1d");
@@ -85,7 +85,7 @@
       quote.source="Market information";
       return quote;
     }catch(error){
-      throw new Error("Primary and fallback unavailable ("+String(firstError&&firstError.message||"Binance")+"; "+String(error&&error.message||"Yahoo")+")");
+      throw new Error("Primary and fallback unavailable ("+"market quote; fallback quote"+")");
     }
   }
   function publish(symbol,quote,suffix){
@@ -123,9 +123,9 @@
       request("/api/market/coingecko/global").then(function(body){
         var row=findData(body,function(x){return x.total_market_cap&&x.total_market_cap.usd!==undefined});
         var cap=row&&Number(row.total_market_cap.usd);
-        if(!usable(cap))throw new Error("No usable market-cap quote");
+        if(!usable(cap))throw new Error("Market capitalization is temporarily unavailable");
         var globalChange=Number(row.change_percentage_24h&&row.change_percentage_24h.usd);
-        publish("global",{price:cap/1e12,time:row.updated_at,changePct:Number.isFinite(globalChange)?globalChange:null,stale:staleResponse(body),source:"CoinGecko"},"T");
+        publish("global",{price:cap/1e12,time:row.updated_at,changePct:Number.isFinite(globalChange)?globalChange:null,stale:staleResponse(body),source:"Market information"},"T");
       }).catch(function(e){fail("global",e)})
     ];
     try{
