@@ -119,7 +119,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_mobile_navigation_is_accessible_and_fits_short_viewports(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn('"aria-controls":"public-mobile-menu"', bundle)
+        self.assertIn('"aria-controls":CA==="dashboard"&&K?"customer-dashboard-navigation":"public-mobile-menu"', bundle)
         self.assertIn('id:"public-mobile-menu"', bundle)
         self.assertIn('"aria-controls":CA==="dashboard"&&K?"customer-dashboard-navigation":"public-mobile-menu"', bundle)
         self.assertIn('id:"customer-dashboard-navigation"', bundle)
