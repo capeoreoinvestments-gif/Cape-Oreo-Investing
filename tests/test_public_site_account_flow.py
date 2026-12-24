@@ -204,6 +204,39 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("min-height: 48px", mobile_css)
         self.assertIn("prefers-reduced-motion", mobile_css)
 
+    def test_signed_in_dashboard_uses_only_one_mobile_menu(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn('K&&CA==="dashboard"?null:l("button",{"aria-label":"Menu"', bundle)
+        self.assertIn('u&&!(K&&CA==="dashboard")&&f("div",{id:"public-mobile-menu"', bundle)
+        self.assertIn("position: fixed !important", css)
+        self.assertIn("top: calc(var(--co-safe-top) + 8px) !important", css)
+        self.assertIn("customer-dashboard-sidebar.is-open", css)
+
+    def test_market_and_activity_tables_keep_their_width_on_mobile(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn('className:"market-table-scroll mt-4 overflow-x-auto"', bundle)
+        self.assertIn('className:"market-data-table w-full min-w-[980px]', bundle)
+        self.assertIn('className:"activity-table-scroll mt-3 overflow-x-auto"', bundle)
+        self.assertIn('className:"activity-data-table w-full min-w-[720px]', bundle)
+        self.assertIn("min-width: 980px !important", css)
+        self.assertIn("min-width: 720px !important", css)
+        self.assertIn("position: sticky", css)
+        self.assertIn("overflow-x: auto !important", css)
+        self.assertIn("Swipe horizontally to view all market columns.", bundle)
+
+    def test_crypto_address_refresh_prevents_duplicate_requests_and_reports_timeouts_clearly(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("function CryptoDepositAddressesPage()")
+        end = bundle.index("function BitcoinWithdrawPage()", start)
+        page = bundle[start:end]
+        self.assertIn("const requestInFlight=p.useRef(false)", page)
+        self.assertIn("if(requestInFlight.current)return", page)
+        self.assertIn('}},75000)', page)
+        self.assertIn("The address service took too long to respond.", page)
+        self.assertNotIn("setAddresses([])", page)
+
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
@@ -632,7 +665,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v40-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v41-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
