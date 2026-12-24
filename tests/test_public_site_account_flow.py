@@ -177,7 +177,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v1"', homepage)
         self.assertIn("@media (max-width: 1023px)", mobile_css)
         self.assertIn("100dvh", mobile_css)
-        self.assertIn("env(safe-area-inset-top)", mobile_css)
+        self.assertIn("--co-safe-top: env(safe-area-inset-top, 0px)", mobile_css)
         self.assertIn("overflow-x: clip", mobile_css)
         self.assertIn("min-height: 48px", mobile_css)
         self.assertIn("prefers-reduced-motion", mobile_css)
