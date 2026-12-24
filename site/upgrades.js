@@ -210,7 +210,7 @@
     var supportLabel=st.sla?esc(st.sla):"Support response information temporarily unavailable.";
     var latencyLabel=up.latency_ms==null?"—":esc(up.latency_ms);
     var checksCount=Array.isArray(up.checks)?up.checks.length:0;
-    var html = '<h2 style="margin:0 0 6px;">Status</h2>' + card('<b>Service:</b> ' + serviceLabel + ' • <b>Support:</b> ' + supportLabel + '<br><b>Health-check latency:</b> ' + latencyLabel + ' ms • Health checks recorded: ' + checksCount + '<br><span style="color:#FBBF24;">Deposits, withdrawals, trading and identity verification are currently disabled.</span>');
+    var html = '<h2 style="margin:0 0 6px;">Status</h2>' + card('<b>Service:</b> ' + serviceLabel + ' • <b>Support:</b> ' + supportLabel + '<br><b>Health-check latency:</b> ' + latencyLabel + ' ms • Health checks recorded: ' + checksCount + '<br><span style="color:#FBBF24;">Fystack Hyper deposit addresses and confirmed deposit settlement are available for verified customers with assigned wallets. Bitcoin withdrawal requests are available from confirmed balances and require owner review plus Fystack signer approval. Broker trading and identity-document verification are not enabled.</span>');
     html += '<h3>FAQ — search</h3><input id="co-faq-q" style="'+inputStyle()+'" placeholder="Search FAQ — e.g. deposit, withdraw, KYC"><button id="co-faq-btn" style="'+btnStyle(true)+'">Search</button><div id="co-faq-out"></div>';
     setBody(html);
     function showFaq(list){ document.getElementById("co-faq-out").innerHTML = (list||[]).map(function(f){ return card('<b>'+esc(f.q)+'</b><br>'+esc(f.a)); }).join("") || "<p>No FAQ matched.</p>"; }
@@ -250,7 +250,7 @@
     var pl = await api("/api/plans"); var pay = await api("/api/payouts"); var cfg = await api("/api/config");
     var fmtUSDT = function(v){ var n=Number(v||0); return (Number.isFinite(n)?n:0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+" USDT"; };
     var html = '<h2 style="margin:0 0 6px;">Account tiers — reference only</h2>';
-    html += '<p style="font-size:13px;opacity:.8;margin:0 0 14px;">These are account categories, not investment products or deposit instructions. Deposits, withdrawals and trading are currently disabled. No returns are offered or promised.</p>';
+    html += '<p style="font-size:13px;opacity:.8;margin:0 0 14px;">These are account categories, not investment products or deposit instructions. Eligible customers can access Fystack Hyper deposit addresses and request Bitcoin withdrawals against confirmed balances, subject to the approval workflow. No returns are offered or promised.</p>';
     html += (pl.plans||[]).map(function(p){ return card('<b>'+esc(p.name)+'</b> • Account category only'); }).join("") || "<p>No account tiers are currently configured.</p>";
     html += '<h3>Owner-verified payouts</h3>' + card('<b>Total:</b> '+fmtUSDT(pay.total||0)+' • <b>Count:</b> '+esc(pay.count||0));
     var receipts = Array.isArray(pay.historical_receipts) ? pay.historical_receipts : [];
