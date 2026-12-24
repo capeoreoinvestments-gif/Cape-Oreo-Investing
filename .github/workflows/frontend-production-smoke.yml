@@ -41,6 +41,8 @@ jobs:
               "/sw.js": {"body": b"service", "service_worker": True},
               "/js/cape-inline-1.js": {"body": b"No asset records yet"},
               "/js/cape-inline-3.js": {"body": b"updateViaCache"},
+              "/mobile-layout.css?v=20261224-mobile-v2": {"body": b"width: min(82vw, 330px) !important", "content_type": "text/css"},
+              "/upgrades.js": {"body": b"bottom:calc(92px + env(safe-area-inset-bottom, 0px))"},
               "/live-fix-v2.js": {"body": b"changePct"},
           }
 
@@ -94,8 +96,10 @@ jobs:
                               raise AssertionError("dashboard portfolio still contains hardcoded sample tags or weights")
                           if b"Of.current=null,n(e)" not in body:
                               raise AssertionError("top-level navigation does not clear stale scroll restoration")
-                      if path == "/live-fix-v2.js" and b"Yahoo Finance fallback" not in body:
-                          raise AssertionError("live ticker fallback quote logic missing")
+                      if path == "/live-fix-v2.js" and b"market quote; fallback quote" not in body:
+                          raise AssertionError("neutral market fallback quote logic missing")
+                      if expected.get("content_type") and expected["content_type"] not in (headers.get("Content-Type") or ""):
+                          raise AssertionError(f"unexpected content type for {path}: {headers.get('Content-Type')!r}")
                       if expected.get("frame_ancestors") and expected["frame_ancestors"] not in (headers.get("Content-Security-Policy") or ""):
                           raise AssertionError(f"missing CSP framing directive {expected['frame_ancestors']!r}")
                       if expected.get("private"):
