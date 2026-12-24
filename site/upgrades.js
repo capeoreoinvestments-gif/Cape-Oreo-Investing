@@ -91,7 +91,7 @@
     }
     syncHubFabLabel();
     window.addEventListener("resize", syncHubFabLabel, {passive:true});
-    fab.style.cssText = "position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));z-index:99990;background:#F5C518;color:#111827;border:0;border-radius:999px;padding:12px 16px;min-height:44px;max-width:calc(100vw - 24px);font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;";
+    fab.style.cssText = "position:fixed;right:12px;bottom:calc(92px + env(safe-area-inset-bottom, 0px));z-index:99990;background:#F5C518;color:#111827;border:0;border-radius:999px;padding:12px 16px;min-height:44px;max-width:calc(100vw - 24px);font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;";
     fab.onclick = function(){ openHub(); };
     document.body.appendChild(fab);
     var overlay = document.createElement("div");
