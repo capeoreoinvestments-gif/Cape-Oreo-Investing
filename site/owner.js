@@ -477,8 +477,9 @@
         };
 } else if(tab==="fystack"){
         body.innerHTML = card("<b>Fystack Production diagnostics</b><p style='font-size:13px;opacity:.82;'>Read-only checks of Production API access, Bitcoin Mainnet catalog, webhook-key match, wallet inventory, webhook inbox and transaction-read permission. These checks do not move funds, credit balances, sign transactions or enable money movement.</p>" + btn("co-fy-run","Run read-only checks") + "<div id='co-fy-out' role='status' aria-live='polite' style='font-size:13px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
-          + card("<b>Existing Fystack wallet</b><p style='font-size:13px;opacity:.82;'>Inspect the existing provider wallet and its ownership state. No wallet will be created or replaced. Provider IDs are shown only for owner reconciliation; they do not prove customer ownership.</p>" + btn("co-fy-wallets","Load existing wallet inventory") + "<div id='co-fy-wallet-list' style='font-size:13px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;'></div><p style='font-size:12px;opacity:.72;'>Bind the wallet only after independently verifying the customer relationship and unused status. Never infer ownership from a provider user ID alone.</p>")
-          + card("<b>Production safety</b><p style='font-size:13px;opacity:.82;margin-bottom:0;'>Deposits, Bitcoin settlement and withdrawals remain disabled. Customer-facing address access stays off until the customer ownership record is verified.</p>");
+          + card("<b>Existing MPC treasury wallet</b><p style='font-size:13px;opacity:.82;'>The existing MPC / general wallet is retained as the treasury vault. It is not assigned to an individual customer and will not be replaced.</p>" + btn("co-fy-wallets","Refresh wallet inventory") + "<div id='co-fy-wallet-list' style='font-size:13px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
+          + card("<b>Create a customer Hyper deposit wallet</b><p style='font-size:13px;opacity:.82;'>Creates one dedicated Fystack Hyper (standard / user) wallet for an existing email-verified Cape Oreo customer, then records its Bitcoin Mainnet address against that customer. Repeat requests reuse the same provisioning record. The treasury MPC wallet remains unchanged.</p><label style='display:block;margin:8px 0 4px;'>Verified customer email</label><input id='co-fy-customer-email' type='email' autocomplete='off' placeholder='customer@example.com' style='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:#020617;color:#fff;border:1px solid #475569;'><label style='display:block;margin:8px 0 4px;'>Ownership verification reference</label><input id='co-fy-customer-proof' type='text' autocomplete='off' placeholder='KYC record or internal verification reference' style='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:#020617;color:#fff;border:1px solid #475569;'><label style='display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:13px;'><input id='co-fy-customer-confirmed' type='checkbox' style='margin-top:3px;'><span>I confirm this email belongs to the verified customer and the evidence reference is accurate.</span></label>" + btn("co-fy-provision","Create customer Hyper wallet") + "<div id='co-fy-provision-out' role='status' aria-live='polite' style='font-size:13px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;'></div><p style='font-size:12px;opacity:.72;margin-bottom:0;'>Customer deposits remain disabled after provisioning. Automatic consolidation to the MPC treasury vault is shown as configured only when a Fystack sweep task is attached.</p>")
+          + card("<b>Production safety</b><p style='font-size:13px;opacity:.82;margin-bottom:0;'>Deposits, Bitcoin settlement and withdrawals remain OFF. Creating a Hyper wallet and deposit address does not move funds or enable customer deposits.</p>");
         async function fystackCheck(path){
           try{
             return await api(path,{allowErrorResponses:true,timeoutMs:30000});
@@ -506,12 +507,54 @@
                 "Principal ID: "+(item.principal_id||"not supplied"),
                 "Wallet type: "+(item.wallet_type||"not supplied"),
                 "Purpose: "+(item.wallet_purpose||"not supplied"),
+                "Role: "+(item.wallet_role||"other"),
                 "Ownership: "+(item.ownership_status||"unbound")
-              ].join("\\n");
-              return "<div style='padding:10px;border:1px solid #334155;border-radius:10px;margin:8px 0;'><b>"+esc(item.wallet_type||"Provider wallet")+" · "+esc(item.ownership_status||"unbound")+"</b><pre style='font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;'>"+esc(detail)+"</pre></div>";
+              ].join("\n");
+              var roleLabel=item.wallet_role==="treasury"?"TREASURY VAULT":item.wallet_role==="customer_hyper_deposit"?"CUSTOMER HYPER DEPOSIT":"OTHER";
+              return "<div style='padding:10px;border:1px solid #334155;border-radius:10px;margin:8px 0;'><b>"+esc(roleLabel)+" · "+esc(item.wallet_type||"Provider wallet")+"</b><pre style='font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;'>"+esc(detail)+"</pre></div>";
             }).join("");
           }catch(err){target.textContent=err.message||"Wallet inventory could not be loaded.";}
           finally{button.disabled=false;button.textContent="Refresh existing wallet inventory";}
+        };
+        document.getElementById("co-fy-provision").onclick = async function(){
+          var button=document.getElementById("co-fy-provision");
+          var out=document.getElementById("co-fy-provision-out");
+          var email=(document.getElementById("co-fy-customer-email").value||"").trim().toLowerCase();
+          var proof=(document.getElementById("co-fy-customer-proof").value||"").trim();
+          var confirmed=document.getElementById("co-fy-customer-confirmed").checked;
+          if(!email||!proof||proof.length<5||!confirmed){
+            out.style.color="#FCA5A5";
+            out.textContent="Enter the verified customer email and evidence reference, then confirm the customer relationship.";
+            return;
+          }
+          if(!confirm("Create or resume this customer's dedicated Fystack Hyper wallet and Bitcoin Mainnet deposit address? The existing MPC treasury wallet will not be changed. No funds will move and customer deposits will remain disabled."))return;
+          button.disabled=true;
+          button.textContent="Provisioning customer wallet…";
+          out.style.color="#CBD5E1";
+          out.textContent="Checking the verified customer, Fystack Mainnet configuration and any previous wallet request. Duplicate wallet creation is prevented.";
+          try{
+            var result=await api("/api/owner/fystack/bitcoin-wallets/provision",{method:"POST",timeoutMs:60000,body:{
+              ownerToken:getOwnerToken(),
+              customer_email:email,
+              ownership_verification_reference:proof,
+              customer_relationship_confirmed:true
+            }});
+            if(result.status==="creating"){
+              out.textContent=result.message||"Fystack is finishing wallet creation. Refresh and retry shortly; the same provisioning record will be reused.";
+            }else{
+              out.style.color="#86EFAC";
+              out.textContent="Customer Hyper wallet is ready.\nCustomer: "+(result.customer_email||email)+"\nWallet ID: "+(result.provider_wallet_id||"stored")+"\nBitcoin Mainnet address: "+(result.address||"stored")+"\nOwnership: "+(result.ownership_status||"verified")+"\nAutomatic treasury sweep: "+(result.automatic_treasury_sweep||"not configured")+"\nCustomer deposits: OFF";
+              document.getElementById("co-fy-customer-proof").value="";
+              document.getElementById("co-fy-customer-confirmed").checked=false;
+              document.getElementById("co-fy-wallets").click();
+            }
+          }catch(err){
+            out.style.color="#FCA5A5";
+            out.textContent=err.message||"Customer Hyper wallet provisioning could not be completed.";
+          }finally{
+            button.disabled=false;
+            button.textContent="Create customer Hyper wallet";
+          }
         };
         document.getElementById("co-fy-run").onclick = async function(){
           var runButton=document.getElementById("co-fy-run");
@@ -545,12 +588,17 @@
             keyOK?"Render's configured Ed25519 public key matches the Fystack Production workspace key. Neither key was displayed."
             :(k.data&&k.data.matches_provider===false?(k.data.configured===false?"Render webhook public key is missing or malformed.":"Configured key does not match the provider key."):(k.data&&k.data.error?k.data.error:"HTTP "+k.httpStatus+" — key match not verified."))));
           var walletOK=w.httpStatus===200&&w.data&&w.data.ok===true;
-          var statuses={unbound:0,pending:0,verified:0,suspended:0,rejected:0};
+          var statuses={unbound:0,pending:0,verified:0,suspended:0,rejected:0,treasury:0};
+          var hyperWallets=0;
           if(walletOK&&Array.isArray(w.data.wallets)){
-            w.data.wallets.forEach(function(item){var st=String(item.ownership_status||"unbound");statuses[st]=(statuses[st]||0)+1;});
+            w.data.wallets.forEach(function(item){
+              var st=String(item.ownership_status||"unbound");
+              statuses[st]=(statuses[st]||0)+1;
+              if(item.wallet_role==="customer_hyper_deposit")hyperWallets++;
+            });
           }
-          rows.push(line("Fystack wallet inventory and ownership records",walletOK&&w.data.binding_records_available===true,
-            walletOK?("Provider wallets returned: "+Number(w.data.count||0)+"; ownership table available: "+(w.data.binding_records_available?"yes":"no")+"; verified bindings: "+statuses.verified+"; unbound: "+statuses.unbound+"; pending: "+statuses.pending+". No wallet IDs or customer details are displayed.")
+          rows.push(line("Fystack wallets: treasury and customer Hyper",walletOK&&w.data.binding_records_available===true,
+            walletOK?("Provider wallets: "+Number(w.data.count||0)+"; existing MPC treasury vaults: "+statuses.treasury+"; customer Hyper wallets: "+hyperWallets+"; verified customer bindings: "+statuses.verified+"; unbound customer wallets: "+statuses.unbound+". No addresses or customer details are displayed.")
             :(w.data&&w.data.error?w.data.error:"HTTP "+w.httpStatus+" — inventory could not be reconciled.")));
           var inboxOK=h.httpStatus===200&&h.data&&h.data.ok===true;
           rows.push(line("Production webhook inbox / migration",inboxOK,
