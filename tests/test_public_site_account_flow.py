@@ -168,7 +168,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("HISTORICAL PAYOUT RECEIPTS", bundle)
         self.assertIn("Historical receipt records", homepage)
 
-    def test_dashboard_drawer_has_internal_close_button_and_compact_mobile_width(self):
+    def test_dashboard_drawer_uses_header_close_and_compact_mobile_width(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         index = Path("site/index.html").read_text(encoding="utf-8")
@@ -226,10 +226,13 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
     def test_signed_in_dashboard_uses_only_one_mobile_menu(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
-        self.assertIn('K&&CA==="dashboard"?null:l("button",{"aria-label":"Menu"', bundle)
-        self.assertIn('u&&!(K&&CA==="dashboard")&&f("div",{id:"public-mobile-menu"', bundle)
-        self.assertIn("position: fixed !important", css)
-        self.assertIn("top: calc(var(--co-safe-top) + 8px) !important", css)
+        self.assertEqual(bundle.count('className:"site-mobile-menu-toggle lg:hidden'), 1)
+        self.assertIn('onClick:()=>{if(CA==="dashboard"&&K)Ju(!af);else r(!u)}', bundle)
+        self.assertIn('u&&!(CA==="dashboard"&&K)&&f("div",{id:"public-mobile-menu"', bundle)
+        self.assertNotIn('!af&&f("button"', bundle)
+        self.assertNotIn("customer-dashboard-menu-toggle", bundle)
+        self.assertIn("#root #public-mobile-menu", css)
+        self.assertIn("max-height: calc(100dvh - var(--co-safe-top) - var(--co-site-header-height) - var(--co-safe-bottom) - 20px) !important", css)
         self.assertIn("customer-dashboard-sidebar.is-open", css)
 
     def test_market_and_activity_tables_keep_their_width_on_mobile(self):
