@@ -479,7 +479,8 @@
         body.innerHTML = card("<b>Fystack Production diagnostics</b><p style='font-size:13px;opacity:.82;'>Read-only checks of Production API access, Bitcoin Mainnet catalog, webhook-key match, wallet inventory, webhook inbox and transaction-read permission. These checks do not move funds, credit balances, sign transactions or enable money movement.</p>" + btn("co-fy-run","Run read-only checks") + "<div id='co-fy-out' role='status' aria-live='polite' style='font-size:13px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
           + card("<b>Existing MPC treasury wallet</b><p style='font-size:13px;opacity:.82;'>The existing MPC / general wallet is retained as the treasury vault. It is not assigned to an individual customer and will not be replaced.</p>" + btn("co-fy-wallets","Refresh wallet inventory") + "<div id='co-fy-wallet-list' style='font-size:13px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
           + card("<b>Create a customer Hyper deposit wallet</b><p style='font-size:13px;opacity:.82;'>Creates one dedicated Fystack Hyper (standard / user) wallet for an existing email-verified Cape Oreo customer, then records its Bitcoin Mainnet address against that customer. Repeat requests reuse the same provisioning record. The treasury MPC wallet remains unchanged.</p><label style='display:block;margin:8px 0 4px;'>Verified customer email</label><input id='co-fy-customer-email' type='email' autocomplete='off' placeholder='customer@example.com' style='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:#020617;color:#fff;border:1px solid #475569;'><label style='display:block;margin:8px 0 4px;'>Customer's own active referral code</label>" + btn("co-fy-referral-load","Load customer referral code") + "<input id='co-fy-customer-referral' type='text' readonly autocomplete='off' placeholder='Load code using the customer email above' style='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:#020617;color:#fff;border:1px solid #475569;'><div id='co-fy-referral-status' style='font-size:12px;margin-top:6px;opacity:.8;'>Use the customer's own code, not the inviter's code. This matches the Cape Oreo account; it is not an identity document or referral reward.</div><label style='display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:13px;'><input id='co-fy-customer-confirmed' type='checkbox' style='margin-top:3px;'><span>I confirm this is the customer's own referral code and I have verified the customer relationship with this Cape Oreo account.</span></label>" + btn("co-fy-provision","Create customer Hyper wallet") + "<div id='co-fy-provision-out' role='status' aria-live='polite' style='font-size:13px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;'></div><p style='font-size:12px;opacity:.72;margin-bottom:0;'>Customer deposits remain disabled after provisioning. Automatic consolidation to the MPC treasury vault is shown as configured only when a Fystack sweep task is attached.</p>")
-          + card("<b>Production safety</b><p style='font-size:13px;opacity:.82;margin-bottom:0;'>Deposits, Bitcoin settlement and withdrawals remain OFF. Creating a Hyper wallet and deposit address does not move funds or enable customer deposits.</p>");
+          + card("<b>Bitcoin withdrawal queue</b><p style='font-size:13px;opacity:.82;'>Review customer Bitcoin withdrawal requests. Approving a request submits it once to Fystack using its saved idempotency key. Fystack workspace signers must approve before any Bitcoin Mainnet broadcast.</p>" + btn("co-fy-wd-load","Load Bitcoin withdrawals") + "<div id='co-fy-wd-list' style='font-size:13px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
+          + card("<b>Production safety</b><p style='font-size:13px;opacity:.82;margin-bottom:0;'>Bitcoin withdrawals are submitted through Fystack's maker-checker approval flow. The provider's signer threshold remains required before on-chain broadcast. Deposits and settlement use the separate Bitcoin switches.</p>");
         async function fystackCheck(path){
           try{
             return await api(path,{allowErrorResponses:true,timeoutMs:30000});
@@ -595,6 +596,52 @@
             button.disabled=false;
             button.textContent="Create customer Hyper wallet";
           }
+        };
+        document.getElementById("co-fy-wd-load").onclick=async function(){
+          var button=document.getElementById("co-fy-wd-load");
+          var target=document.getElementById("co-fy-wd-list");
+          button.disabled=true;button.textContent="Loading queue…";
+          target.textContent="Loading Bitcoin withdrawal requests.";
+          async function loadQueue(){
+            var result=await api("/api/owner/fystack/bitcoin-withdrawals?limit=100&offset=0");
+            var items=Array.isArray(result.withdrawals)?result.withdrawals:[];
+            if(!items.length){target.textContent="No Bitcoin withdrawal requests are waiting in the queue.";return;}
+            target.innerHTML=items.map(function(item){
+              var detail="Request: "+item.request_id+"\nAmount: "+item.amount_btc+" BTC\nStatus: "+item.status+"\nFystack: "+(item.provider_status||"not submitted")+"\nDestination: "+item.destination_address+"\nTransaction: "+(item.tx_hash||"not broadcast/confirmed");
+              var action="";
+              if(["pending_approval","owner_approved","submitting"].includes(String(item.status||""))&&!item.provider_withdrawal_id){
+                action="<button type='button' data-co-fy-approve='"+esc(item.request_id)+"' data-fingerprint='"+esc(item.request_fingerprint||"")+"' style='padding:8px 12px;border-radius:999px;background:#D6AC18;color:#111827;font-weight:700;'>Approve &amp; submit to Fystack</button>";
+              }else if(item.provider_withdrawal_id&&!["completed","failed","cancelled","rejected"].includes(String(item.status||""))){
+                action="<button type='button' data-co-fy-sync='"+esc(item.request_id)+"' style='padding:8px 12px;border-radius:999px;background:#1E293B;color:#fff;border:1px solid #64748B;'>Refresh provider status &amp; reconcile</button>";
+              }
+              return "<div style='padding:12px;border:1px solid #334155;border-radius:10px;margin:8px 0;'><pre style='font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;'>"+esc(detail)+"</pre>"+action+"</div>";
+            }).join("");
+            Array.from(target.querySelectorAll("[data-co-fy-approve]")).forEach(function(b){
+              b.onclick=async function(){
+                var requestId=b.getAttribute("data-co-fy-approve"),fingerprint=b.getAttribute("data-fingerprint");
+                if(!confirm("Approve this exact "+(items.find(function(x){return x.request_id===requestId;})||{}).amount_btc+" BTC withdrawal and submit the saved request to Fystack? Fystack's own signer threshold must approve before broadcast. Verify the full destination address before continuing."))return;
+                b.disabled=true;b.textContent="Submitting…";
+                try{
+                  var result=await api("/api/owner/fystack/bitcoin-withdrawals/approve",{method:"POST",timeoutMs:45000,body:{ownerToken:getOwnerToken(),request_id:requestId,request_fingerprint:fingerprint}});
+                  target.insertAdjacentHTML("afterbegin","<p style='color:#86EFAC;margin:8px 0;'>Fystack status: "+esc(result.provider_status||result.status||"submitted")+". Signer approval is still required before broadcast.</p>");
+                  await loadQueue();
+                }catch(err){target.insertAdjacentHTML("afterbegin","<p style='color:#FCA5A5;margin:8px 0;'>"+esc(err.message||"Fystack submission failed.")+"</p>");b.disabled=false;b.textContent="Retry same approved request";}
+              };
+            });
+            Array.from(target.querySelectorAll("[data-co-fy-sync]")).forEach(function(b){
+              b.onclick=async function(){
+                b.disabled=true;b.textContent="Checking provider…";
+                try{
+                  var result=await api("/api/owner/fystack/bitcoin-withdrawals/sync",{method:"POST",timeoutMs:45000,body:{ownerToken:getOwnerToken(),request_id:b.getAttribute("data-co-fy-sync")}});
+                  target.insertAdjacentHTML("afterbegin","<p style='color:#86EFAC;margin:8px 0;'>Provider status: "+esc(result.provider_status||result.status||"updated")+". Ledger debit: "+(result.ledger_debit_posted?"posted":"not posted")+".</p>");
+                  await loadQueue();
+                }catch(err){target.insertAdjacentHTML("afterbegin","<p style='color:#FCA5A5;margin:8px 0;'>"+esc(err.message||"Provider reconciliation failed.")+"</p>");b.disabled=false;b.textContent="Retry reconciliation";}
+              };
+            });
+          }
+          try{await loadQueue();}
+          catch(err){target.textContent=err.message||"Bitcoin withdrawal queue is unavailable.";}
+          finally{button.disabled=false;button.textContent="Refresh Bitcoin withdrawal queue";}
         };
         document.getElementById("co-fy-run").onclick = async function(){
           var runButton=document.getElementById("co-fy-run");
