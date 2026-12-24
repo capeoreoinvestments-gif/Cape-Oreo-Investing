@@ -102,7 +102,7 @@
       + '<button id="co-hub-close" style="background:#fff;color:#111827;border:0;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;">Close ✕</button></div>'
       + '<div id="co-hub-tabs" style="display:flex;flex-wrap:wrap;gap:6px;padding:16px 20px;background:#0F172A;"></div>'
       + '<div id="co-hub-body" style="padding:clamp(20px,4vw,32px);min-height:320px;"></div>'
-      + '<div style="padding:12px 20px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;opacity:.75;">Service connection: <span id="co-hub-api"></span> • Market information only. No return is promised or represented.</div></div>';
+      + '<div style="padding:12px 20px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;opacity:.75;">For account help, FAQs and service information. Market information is provided for general reference only.</div></div>';
     document.body.appendChild(overlay);
     if(!document.getElementById("co-hub-style")){
       var st=document.createElement("style"); st.id="co-hub-style";
@@ -119,7 +119,6 @@
     o.style.display="block";
     var fab=document.getElementById("co-hub-fab");
     if(fab)fab.setAttribute("aria-expanded","true");
-    document.getElementById("co-hub-api").textContent = apiBase();
     renderTabs(); renderTab(currentTab);
     var close=document.getElementById("co-hub-close");
     if(close)close.focus();
@@ -210,7 +209,7 @@
     var supportLabel=st.sla?esc(st.sla):"Support response information temporarily unavailable.";
     var latencyLabel=up.latency_ms==null?"—":esc(up.latency_ms);
     var checksCount=Array.isArray(up.checks)?up.checks.length:0;
-    var html = '<h2 style="margin:0 0 6px;">Status</h2>' + card('<b>Service:</b> ' + serviceLabel + ' • <b>Support:</b> ' + supportLabel + '<br><b>Health-check latency:</b> ' + latencyLabel + ' ms • Health checks recorded: ' + checksCount + '<br><span style="color:#FBBF24;">Fystack Hyper deposit addresses and confirmed deposit settlement are available for verified customers with assigned wallets. Bitcoin withdrawal requests are available from confirmed balances and require owner review plus Fystack signer approval. Broker trading and identity-document verification are not enabled.</span>');
+    var html = '<h2 style="margin:0 0 6px;">Status</h2>' + card('<b>Service:</b> ' + serviceLabel + ' • <b>Support:</b> ' + supportLabel + '<br><b>Health-check latency:</b> ' + latencyLabel + ' ms • Health checks recorded: ' + checksCount + '<br><span style="color:#FBBF24;">Digital-asset receiving addresses and confirmed deposits are available for verified customers with assigned wallets. Bitcoin withdrawal requests are available from confirmed balances and require owner review plus additional security approval. Broker trading and identity-document verification are not part of these account tools.</span>');
     html += '<h3>FAQ — search</h3><input id="co-faq-q" style="'+inputStyle()+'" placeholder="Search FAQ — e.g. deposit, withdraw, KYC"><button id="co-faq-btn" style="'+btnStyle(true)+'">Search</button><div id="co-faq-out"></div>';
     setBody(html);
     function showFaq(list){ document.getElementById("co-faq-out").innerHTML = (list||[]).map(function(f){ return card('<b>'+esc(f.q)+'</b><br>'+esc(f.a)); }).join("") || "<p>No FAQ matched.</p>"; }
@@ -225,7 +224,7 @@
   }
   /* KYC intentionally unavailable until a qualified verification provider and privacy controls are integrated. */
   async function renderKYC(){
-    setBody('<h2 style="margin:0 0 8px;">Identity Verification</h2><div style="border:1px solid rgba(251,191,36,.45);background:rgba(120,53,15,.22);border-radius:12px;padding:14px;line-height:1.6;">Identity verification is currently disabled. Do not enter or send passport, national ID, driver licence, date-of-birth or other identity details through this site. A secure verification provider has not been connected.</div>');
+    setBody('<h2 style="margin:0 0 8px;">Identity Verification</h2><div style="border:1px solid rgba(251,191,36,.45);background:rgba(120,53,15,.22);border-radius:12px;padding:14px;line-height:1.6;">Identity-document verification is not currently offered through this website. Do not send identity documents through this form. Contact Support for account questions.</div>');
   }
 
   /* Referral (Upgrades 6, 17) */
@@ -250,7 +249,7 @@
     var pl = await api("/api/plans"); var pay = await api("/api/payouts"); var cfg = await api("/api/config");
     var fmtUSDT = function(v){ var n=Number(v||0); return (Number.isFinite(n)?n:0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+" USDT"; };
     var html = '<h2 style="margin:0 0 6px;">Account tiers — reference only</h2>';
-    html += '<p style="font-size:13px;opacity:.8;margin:0 0 14px;">These are account categories, not investment products or deposit instructions. Eligible customers can access Fystack Hyper deposit addresses and request Bitcoin withdrawals against confirmed balances, subject to the approval workflow. No returns are offered or promised.</p>';
+    html += '<p style="font-size:13px;opacity:.8;margin:0 0 14px;">These are account categories, not investment products or deposit instructions. Eligible customers can access digital-asset receiving addresses and request Bitcoin withdrawals against confirmed balances, subject to review and additional security approval. No returns are offered or promised.</p>';
     html += (pl.plans||[]).map(function(p){ return card('<b>'+esc(p.name)+'</b> • Account category only'); }).join("") || "<p>No account tiers are currently configured.</p>";
     html += '<h3>Owner-verified payouts</h3>' + card('<b>Total:</b> '+fmtUSDT(pay.total||0)+' • <b>Count:</b> '+esc(pay.count||0));
     var receipts = Array.isArray(pay.historical_receipts) ? pay.historical_receipts : [];

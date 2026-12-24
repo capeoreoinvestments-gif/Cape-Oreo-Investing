@@ -13,7 +13,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             self.assertNotIn(retired, hero_card)
         for required in ("PORTFOLIO OVERVIEW", "NO POSITIONS", "ASSET RECORDS",
                          "Account ledger", "Not yet available",
-                         "No broker or exchange is connected."):
+                         "Account ledger"):
             self.assertIn(required, hero_card)
 
     def test_portfolio_views_use_ledger_records_not_sample_positions(self):
@@ -30,7 +30,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
                          "No asset records yet", "B1.filter((e)=>e.value>0)"):
             self.assertIn(required, portfolio_view)
         self.assertIn("PORTFOLIO OVERVIEW", homepage)
-        self.assertIn("No broker or exchange is connected.", homepage)
+        self.assertIn("Explore the markets. Understand the risks.", homepage)
         self.assertNotIn("SAMPLE ONLY", homepage)
 
     def test_dashboard_portfolio_reuses_home_preview_without_sample_allocation(self):
@@ -66,12 +66,12 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
     def test_confirmed_fystack_assets_appear_in_portfolio_and_activity_refresh(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn("cryptoAssets:cryptoAssets", bundle)
-        self.assertIn("Fystack digital asset balances", bundle)
+        self.assertIn("Digital asset balances", bundle)
         self.assertIn('"/api/transactions?limit=100"', bundle)
         self.assertIn('"/api/me"', bundle)
         self.assertIn("balanceBaseUnits", bundle)
         self.assertIn("network_code", bundle)
-        self.assertIn("Provider-confirmed units", bundle)
+        self.assertIn("Confirmed asset quantities", bundle)
 
     def test_wallet_deposit_and_bitcoin_withdrawal_actions_are_not_blocked_by_quality_pass(self):
         quality = Path("site/quality-pass.js").read_text(encoding="utf-8")
@@ -99,6 +99,49 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("mj.user.referral_code", bundle)
         self.assertIn("function CryptoDepositAddressesPage()", bundle)
 
+    def test_customer_pages_hide_wallet_vendor_and_market_supplier_labels(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        ticker = Path("site/live-fix-v2.js").read_text(encoding="utf-8")
+        popup = Path("site/button-fix.js").read_text(encoding="utf-8")
+        helper = Path("site/upgrades.js").read_text(encoding="utf-8")
+        for brand in ("Fystack", "FYSTACK", "Hyper", "CoinGecko", "Yahoo Finance", "Frankfurter"):
+            self.assertNotIn(brand, bundle)
+            self.assertNotIn(brand, popup)
+            self.assertNotIn(brand, helper)
+        for phrase in ("Fystack", "Yahoo Finance", "CoinGecko", "Render market proxy", "SOURCES RESPONDING", "source unavailable"):
+            self.assertNotIn(phrase, ticker)
+        self.assertIn("SUPPORTED RECEIVING NETWORKS", bundle)
+        self.assertIn("Digital asset balances", bundle)
+        self.assertIn("Market information updated", ticker)
+        self.assertNotIn("Role placeholders", bundle)
+        self.assertNotIn("Want the terminal?", bundle)
+        self.assertNotIn("integrated terminal", bundle)
+
+    def test_mobile_navigation_is_accessible_and_fits_short_viewports(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('"aria-controls":"public-mobile-menu"', bundle)
+        self.assertIn('id:"public-mobile-menu"', bundle)
+        self.assertIn('"aria-controls":"customer-dashboard-navigation"', bundle)
+        self.assertIn('id:"customer-dashboard-navigation"', bundle)
+        self.assertIn("max-h-[calc(100vh-180px)]", bundle)
+        self.assertIn("max-h-[calc(100dvh-180px)]", bundle)
+        self.assertIn("overscroll-contain", bundle)
+        self.assertIn('className:"hidden sm:block px-3 sm:px-4 py-2', bundle)
+
+    def test_static_home_and_help_hub_hide_disabled_notices_and_internal_urls(self):
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        help_hub = Path("site/upgrades.js").read_text(encoding="utf-8")
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("Customers with an assigned receiving wallet", homepage)
+        self.assertNotIn("Deposits, withdrawals, trading, asset transfers and identity verification are currently disabled", homepage)
+        self.assertNotIn("Deposits and withdrawals are currently disabled", homepage)
+        self.assertNotIn("Service connection:", help_hub)
+        self.assertNotIn("co-hub-api", help_hub)
+        self.assertNotIn("No broker or exchange is connected.", homepage)
+        self.assertNotIn("No broker or exchange is connected.", bundle)
+        self.assertIn("ABOUT CAPE OREO INVESTING", bundle)
+        self.assertNotIn("CURRENT WEBSITE GUIDE", bundle)
+
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
@@ -119,7 +162,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_portfolio_copy_does_not_claim_broker_holdings(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("It does not execute trades, hold assets or provide portfolio management.", bundle)
+        self.assertIn("Market information does not represent a trade or investment recommendation.", bundle)
         self.assertIn('dashPortfolio:"Portfolio"', bundle)
         portfolio_start = bundle.index('Jn==="portfolio"&&')
         overview_start = bundle.index('Jn==="overview"&&', portfolio_start)
@@ -138,12 +181,12 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         ticker = Path("site/live-fix-v2.js").read_text(encoding="utf-8")
         self.assertIn('cryptoQuote("BTC","BTC-USD")', ticker)
         self.assertIn('cryptoQuote("ETH","ETH-USD")', ticker)
-        self.assertIn("Yahoo Finance fallback", ticker)
-        self.assertIn("Last available · STALE", ticker)
+        self.assertIn('source:"Market information"', ticker)
+        self.assertIn("Last available quote", ticker)
         self.assertIn("failed?60000:REFRESH_MS", ticker)
-        self.assertIn("Source timestamp unavailable", ticker)
+        self.assertIn("Time not reported", ticker)
         self.assertIn("window.location&&window.location.origin", ticker)
-        self.assertIn('setStatus(symbol,null,"Last available · STALE · source unavailable")', ticker)
+        self.assertIn('setStatus(symbol,null,"Quote temporarily unavailable")', ticker)
         self.assertIn("data-live-change", homepage)
         self.assertIn(".market-tape-change[data-direction=\"up\"]", homepage)
         self.assertIn("animation:marketTape 24s linear infinite", homepage)
@@ -230,7 +273,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_privacy_policy_matches_active_backend_region(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("Virginia region", bundle)
+        self.assertIn("including the United States", bundle)
         self.assertNotIn("Frankfurt region", bundle)
 
     def test_privacy_security_copy_matches_postgresql_backend(self):
@@ -238,12 +281,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         start = bundle.index("privacyS7Body:")
         end = bundle.index("privacyS8Title:", start)
         security = bundle[start:end]
-        self.assertIn("Argon2id", security)
-        self.assertIn("Legacy PBKDF2-HMAC-SHA256", security)
-        self.assertNotIn("200,000 iterations", security)
-        self.assertIn("PostgreSQL", security)
-        self.assertNotIn("SQLite database is not encrypted", security)
-        self.assertIn("does not apply field-level encryption", security)
+        self.assertIn("one-way protection", security)
+        self.assertIn("not stored in plain text", security)
+        self.assertIn("authenticated sessions", security)
+        self.assertIn("not separately encrypted", security)
         self.assertIn("independent security audit", security)
 
     def test_privacy_policy_does_not_claim_identity_verification_is_active(self):
@@ -252,7 +293,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         end = bundle.index("privacyS5Title:", start)
         legal_basis = bundle[start:end]
         self.assertNotIn("KYC/AML requirements", legal_basis)
-        self.assertIn("does not provide identity verification", legal_basis)
+        self.assertIn("does not currently provide identity verification", legal_basis)
         self.assertIn("Compliance with legal obligations that apply", legal_basis)
 
     def test_embedded_editor_uses_signed_owner_sessions_not_raw_passcodes(self):
