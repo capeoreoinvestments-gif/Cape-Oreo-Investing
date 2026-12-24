@@ -77,6 +77,18 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('["withdrawals","Withdrawals",null]', bundle)
         self.assertNotIn("bitcoin-wallet-dashboard.js", Path("site/index.html").read_text(encoding="utf-8"))
 
+    def test_owner_hyper_wallet_flow_matches_multi_asset_customer_addresses_and_referral_codes(self):
+        owner = Path("site/owner.js").read_text(encoding="utf-8")
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("/api/owner/fystack/customer-referral-code?email=", owner)
+        self.assertIn("customer_referral_code:referralCode", owner)
+        self.assertIn("dashboard refreshes the assets Fystack currently whitelists", owner)
+        self.assertNotIn("customer deposits will remain disabled", owner)
+        self.assertIn("Copy referral code", bundle)
+        self.assertIn("j.user?.referral_code", bundle)
+        self.assertIn("mj.user.referral_code", bundle)
+        self.assertIn("function CryptoDepositAddressesPage()", bundle)
+
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
