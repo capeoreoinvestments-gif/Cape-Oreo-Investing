@@ -583,7 +583,7 @@
               out.textContent=result.message||"Fystack is finishing wallet creation. Refresh and retry shortly; the same provisioning record will be reused.";
             }else{
               out.style.color="#86EFAC";
-              out.textContent="Customer Hyper wallet is ready.\nCustomer: "+(result.customer_email||email)+"\nWallet ID: "+(result.provider_wallet_id||"stored")+"\nBitcoin Mainnet address: "+(result.address||"stored")+"\nOwnership: "+(result.ownership_status||"verified")+"\nAutomatic treasury sweep: "+(result.automatic_treasury_sweep||"not configured")+"\nCustomer deposits: OFF";
+              out.textContent="Customer Hyper wallet is ready.\nCustomer: "+(result.customer_email||email)+"\nWallet ID: "+(result.provider_wallet_id||"stored")+"\nBitcoin Mainnet address: "+(result.address||"stored")+"\nOwnership: "+(result.ownership_status||"verified")+"\nAutomatic treasury sweep: "+(result.automatic_treasury_sweep||"not configured")+"\nCustomer deposits: "+(result.customer_deposits_enabled?"ON":"OFF");
               document.getElementById("co-fy-customer-referral").value="";
               document.getElementById("co-fy-customer-referral").dataset.customerEmail="";
               document.getElementById("co-fy-customer-confirmed").checked=false;
