@@ -103,26 +103,26 @@ function BitcoinWithdrawalsPage(){
   };
   const statusLabel=(value)=>{
     const labels={
-      pending_approval:"Awaiting owner review",
-      owner_approved:"Owner approved",
-      submitting:"Submitting to the wallet service",
-      provider_pending_approval:"Awaiting additional security approval",
+      pending_approval:"In review",
+      owner_approved:"Approved",
+      submitting:"Processing",
+      provider_pending_approval:"Final approval pending",
       queued:"Queued",
-      funding_gas:"Funding network fee",
+      funding_gas:"Preparing network fee",
       processing:"Processing",
-      executed:"Executed",
+      executed:"Broadcast",
       completed:"Completed",
       failed:"Failed",
       cancelled:"Cancelled",
-      rejected:"Rejected"
+      rejected:"Declined"
     };
-    return labels[String(value||"").toLowerCase()]||String(value||"Pending").replace(/_/g," ");
+    return labels[String(value||"").toLowerCase()]||"In progress";
   };
   const available=Number(balance&&balance.available_btc!=null?balance.available_btc:balance&&balance.balance_btc||0);
   return f("div",{className:"fade-up max-w-[980px] mx-auto px-4 sm:px-6 py-8 sm:py-12",children:[
     l("p",{className:"eyebrow",children:"ACCOUNT • BITCOIN"}),
     l("h1",{className:"text-[clamp(32px,4vw,48px)] mt-3",children:"Bitcoin withdrawals"}),
-    l("p",{className:"text-white/80 mt-3 text-[15px] max-w-[780px]",children:"Submit a request from your confirmed Bitcoin Mainnet balance. Each request is reserved against your available balance and reviewed by Cape Oreo before authorised reviewers approve any broadcast."}),
+    l("p",{className:"text-white/80 mt-3 text-[15px] max-w-[780px]",children:"Request a Bitcoin withdrawal from your confirmed available balance. The amount is reserved while your request is reviewed. A separate security approval is required before the transaction can be broadcast."}),
     f("div",{className:"grid sm:grid-cols-3 gap-3 mt-5",children:[
       f("div",{className:"glass p-4",children:[l("p",{className:"text-[11px] tracking-[.14em] text-white/60 font-bold",children:"CONFIRMED BTC"}),l("p",{className:"text-2xl font-extrabold mt-2",children:balance?String(balance.balance_btc||"0.00000000")+" BTC":"—"})]}),
       f("div",{className:"glass p-4",children:[l("p",{className:"text-[11px] tracking-[.14em] text-white/60 font-bold",children:"RESERVED"}),l("p",{className:"text-2xl font-extrabold mt-2",children:balance?String(((Number(balance.reserved_sats)||0)/100000000).toFixed(8))+" BTC":"—"})]}),
@@ -170,6 +170,21 @@ function BitcoinWithdrawalsPage(){
     ]})
   ]});
 }
+function customerNetworkName(value){
+  const raw=String(value||"").trim();
+  const key=raw.toUpperCase();
+  const labels={
+    BTC_MAINNET:"Bitcoin",
+    ETHEREUM_MAINNET:"Ethereum",
+    BASE_MAINNET:"Base",
+    POLYGON_MAINNET:"Polygon",
+    BSC_MAINNET:"BNB Smart Chain",
+    SOL_MAINNET:"Solana",
+    TRON_MAINNET:"Tron"
+  };
+  if(labels[key])return labels[key];
+  return raw.replace(/_MAINNET$/i,"").replace(/_/g," ").toLowerCase().replace(/\b\w/g,ch=>ch.toUpperCase());
+}
 function CryptoDepositAddressesPage(){
   const [addresses,setAddresses]=p.useState([]),[loading,setLoading]=p.useState(true),[error,setError]=p.useState(""),[warnings,setWarnings]=p.useState([]),[refreshedAt,setRefreshedAt]=p.useState(""),[copyState,setCopyState]=p.useState("");
   const load=async()=>{
@@ -180,16 +195,16 @@ function CryptoDepositAddressesPage(){
       if(!response.ok||data.ok!==true){
         if(response.status===404&&data.wallet_status==="not_provisioned"){
           setAddresses([]);setWarnings([]);
-          throw new Error(data.message||"Your customer Hyper wallet has not been assigned yet.");
+          throw new Error("A receiving wallet has not yet been assigned to your account. Please contact Support.");
         }
-        throw new Error(data.error||"the wallet service deposit addresses could not be refreshed.");
+        throw new Error("Your receiving addresses are temporarily unavailable. Please refresh or contact Support.");
       }
       setAddresses(Array.isArray(data.addresses)?data.addresses:[]);
       setWarnings(Array.isArray(data.warnings)?data.warnings:[]);
       setRefreshedAt(data.refreshed_at||new Date().toISOString());
     }catch(err){
       setAddresses([]);
-      setError(err&&err.message?err.message:"the wallet service deposit addresses are temporarily unavailable.");
+      setError("Your receiving addresses are temporarily unavailable. Please refresh or contact Support.");
     }finally{setLoading(false);}
   };
   p.useEffect(()=>{load()},[]);
@@ -208,16 +223,16 @@ function CryptoDepositAddressesPage(){
   return f("div",{className:"fade-up max-w-[980px] mx-auto px-4 sm:px-6 py-8 sm:py-12",children:[
     l("p",{className:"eyebrow",children:"ACCOUNT • CRYPTO DEPOSITS"}),
     l("h1",{className:"text-[clamp(32px,4vw,48px)] mt-3",children:"Your crypto deposit addresses"}),
-    l("p",{className:"text-white/80 mt-3 text-[15px] max-w-[780px]",children:"These addresses come directly from your assigned digital-asset wallet. Select the exact asset and network before sending. The same EVM address can appear on more than one supported EVM network."}),
+    l("p",{className:"text-white/80 mt-3 text-[15px] max-w-[780px]",children:"View the receiving address for each supported asset below. Before sending, match both the asset and network exactly. The same address may be used on more than one supported network, so always check the network label."}),
     f("div",{className:"glass p-5 sm:p-6 mt-5",children:[
       f("div",{className:"flex flex-wrap items-center justify-between gap-3",children:[
-        l("div",{className:"pill",children:"FYSTACK HYPER • MAINNET ADDRESSES"}),
-        f("button",{type:"button",onClick:load,disabled:loading,className:"btn-gold px-4 py-2 text-[13px] disabled:opacity-50",children:loading?"Refreshing from the wallet service…":"Refresh all addresses"})
+        l("div",{className:"pill",children:"SUPPORTED RECEIVING NETWORKS"}),
+        f("button",{type:"button",onClick:load,disabled:loading,className:"btn-gold px-4 py-2 text-[13px] disabled:opacity-50",children:loading?"Refreshing…":"Refresh addresses"})
       ]}),
       loading?l("p",{className:"text-white/70 mt-4",children:"Fetching your assigned wallet and current mainnet addresses from the wallet service…"}):null,
       error?l("p",{className:"text-[#FF9A9A] mt-4",children:error}):null,
       copyState?l("p",{className:"text-emerald-300 text-sm mt-3",children:copyState}):null,
-      !loading&&!error&&addresses.length===0?l("p",{className:"text-white/70 mt-4",children:"No whitelisted, healthy mainnet assets are currently available for this Hyper wallet."}):null,
+      !loading&&!error&&addresses.length===0?l("p",{className:"text-white/70 mt-4",children:"No receiving assets are available for your account right now. Please contact Support if you believe this is unexpected."}):null,
       addresses.length?f("div",{className:"grid md:grid-cols-2 gap-3 mt-5",children:addresses.map((item,index)=>f("article",{className:"rounded-xl border border-[#00E5FF]/25 bg-black/20 p-4 min-w-0",children:[
         f("div",{className:"flex items-start justify-between gap-3",children:[
           f("div",{children:[l("p",{className:"text-[11px] tracking-[.14em] text-[#00E5FF] font-extrabold",children:String(item.network_name||item.network_code||"MAINNET").toUpperCase()}),l("h2",{className:"text-xl font-extrabold mt-1",children:String(item.asset_name||item.symbol||"Crypto asset")+" ("+String(item.symbol||"")+")"})]}),
@@ -233,13 +248,10 @@ function CryptoDepositAddressesPage(){
         ]}),
         l("p",{className:"text-[11px] text-amber-100/80 mt-3",children:"Send only "+String(item.symbol||"")+" on "+String(item.network_name||item.network_code)+". Deposits on another network may not be recoverable."})
       ]},String(item.network_code)+"-"+String(item.asset_id||index))) }):null,
-      warnings.length?f("div",{className:"mt-4 rounded-lg border border-amber-400/25 bg-amber-400/5 p-3",children:[
-        l("p",{className:"text-xs font-bold text-amber-100",children:"Some networks are not currently available"}),
-        l("ul",{className:"text-xs text-white/70 mt-2 space-y-1",children:warnings.map((warning,index)=>l("li",{children:warning},index))})
-      ]}):null,
-      refreshedAt?l("p",{className:"text-[11px] text-white/50 mt-4",children:"Last refreshed from the wallet service: "+new Date(refreshedAt).toLocaleString()}):null
+      warnings.length?l("p",{className:"mt-4 rounded-lg border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100",children:"Some receiving networks are temporarily unavailable. The available addresses above remain specific to the asset and network shown."}):null,
+      refreshedAt?l("p",{className:"text-[11px] text-white/50 mt-4",children:"Updated "+new Date(refreshedAt).toLocaleString()}):null
     ]}),
-    l("p",{className:"text-xs text-white/55 mt-4",children:"Address availability is limited to mainnet networks and assets that the wallet service has whitelisted and reports healthy. Only confirmed, exactly matched provider deposits are credited to the corresponding asset ledger."})
+    l("p",{className:"text-xs text-white/55 mt-4",children:"Only send the exact asset on the network displayed with its address. Deposits are added to your account after the network confirms the transfer and the transaction is matched to your account."})
   ]});
 }
 
@@ -300,17 +312,17 @@ function BitcoinWithdrawPage(){
         message?l("p",{className:"text-[#86EFAC] text-sm",children:message}):null,
         f("button",{type:"submit",disabled:submitting||!wallet||!wallet.receiving_enabled,className:"btn-gold px-5 py-3 disabled:opacity-50",children:submitting?"Submitting…":"Request Bitcoin withdrawal"})
       ]}),
-      l("p",{className:"text-xs text-white/60 mt-4",children:"Withdrawals are available only against confirmed BTC ledger balance. Cape Oreo approval creates the withdrawal request; the wallet service's workspace signer threshold must approve it before Bitcoin Mainnet broadcast."})
+      l("p",{className:"text-xs text-white/60 mt-4",children:"Withdrawals are available only against confirmed BTC balance. Each request is reviewed before an additional security approval is required for broadcast."})
     ]}),
     f("div",{className:"glass p-5 mt-5",children:[
       l("h2",{className:"text-xl",children:"Withdrawal history"}),
       history.length?l("div",{className:"mt-3 space-y-3",children:history.map((item,index)=>f("div",{className:"border-t border-white/10 pt-3",children:[
         f("div",{className:"flex flex-wrap justify-between gap-2",children:[
           l("b",{className:"text-[#00E5FF]",children:String(item.amount_btc||"0.00000000")+" BTC"}),
-          l("span",{className:"text-xs uppercase tracking-wide text-white/70",children:String(item.provider_status||item.status||"pending").replaceAll("_"," ")})
+          l("span",{className:"text-xs uppercase tracking-wide text-white/70",children:statusLabel(item.status)})
         ]}),
         l("p",{className:"font-mono text-xs text-white/70 break-all mt-2",children:item.destination_address}),
-        item.tx_hash?l("a",{href:"https://mempool.space/tx/"+encodeURIComponent(item.tx_hash),target:"_blank",rel:"noopener noreferrer",className:"text-xs underline",children:"View transaction on mempool.space"}):null
+        item.tx_hash?l("a",{href:"https://mempool.space/tx/"+encodeURIComponent(item.tx_hash),target:"_blank",rel:"noopener noreferrer",className:"text-xs underline",children:"View transaction details"}):null
       ]},item.request_id||index))}):l("p",{className:"text-sm text-white/65 mt-3",children:loading?"Loading withdrawal history…":"No Bitcoin withdrawal requests yet."})
     ]})
   ]});
@@ -686,7 +698,7 @@ l("p",{className:"text-[13px] text-white/65 mt-2 max-w-xl mx-auto",children:"Con
 ]}),
 f("section",{className:"glass p-5 mt-4",children:[
   f("div",{className:"flex flex-wrap items-center justify-between gap-3",children:[
-    f("div",{children:[l("h3",{className:"text-xl",children:"the wallet service digital asset balances"}),l("p",{className:"text-[12px] text-white/60 mt-1",children:"Provider-confirmed units, kept separate from the legacy USD account balance."})]}),
+    f("div",{children:[l("h3",{className:"text-xl",children:"Digital asset balances"}),l("p",{className:"text-[12px] text-white/60 mt-1",children:"Confirmed asset quantities, shown separately from your cash account balance."})]}),
     l("button",{type:"button",onClick:()=>qh(K?.email),disabled:transactionHistoryLoading,className:"btn-glass px-3 py-2 text-[12px] disabled:opacity-50",children:transactionHistoryLoading?"Refreshing…":"Refresh account balances"})
   ]}),
   aA?.cryptoAssets?.length?f("div",{className:"grid sm:grid-cols-2 xl:grid-cols-3 gap-3 mt-4",children:aA.cryptoAssets.map((asset,index)=>f("article",{className:"rounded-xl border border-[#00E5FF]/20 bg-white/[.025] p-4",children:[
@@ -695,11 +707,10 @@ f("section",{className:"glass p-5 mt-4",children:[
       l("span",{className:"pill",children:"LEDGER"})
     ]}),
     l("p",{className:"font-mono text-[20px] font-bold mt-3 break-all",children:asset.balance+" "+asset.symbol}),
-    l("p",{className:"text-[11px] text-white/55 mt-2",children:asset.network}),
-    l("p",{className:"text-[10px] text-white/45 mt-1 break-all",children:"Base units: "+asset.balanceBaseUnits+" • Precision: "+asset.decimals})
-  ]},asset.network+"-"+asset.symbol+"-"+index))}):l("p",{className:"text-[13px] text-white/65 mt-4",children:"No provider-confirmed digital asset balances have been posted yet. Once a deposit is confirmed and reconciled, its exact token balance appears here."}),
-  l("p",{className:"text-[11px] text-white/50 mt-4",children:"These are token quantities from confirmed ledgers. No USD valuation is shown unless a separately verified market price is available."})
-]}),l("p",{className:"text-[12px] text-white/55 mt-4",children:"This page displays your posted account-ledger information and confirmed crypto asset records. Use Deposit Addresses for current provider receiving addresses and Activity for transaction details. It does not execute trades, hold assets or provide portfolio management."})
+    l("p",{className:"text-[11px] text-white/55 mt-2",children:customerNetworkName(asset.network)})
+  ]},asset.network+"-"+asset.symbol+"-"+index))}):l("p",{className:"text-[13px] text-white/65 mt-4",children:"No confirmed digital-asset balances have been recorded yet. After a deposit is confirmed and credited, the asset quantity will appear here."}),
+  l("p",{className:"text-[11px] text-white/50 mt-4",children:"These figures show the quantity of each asset, not its cash value. Market prices are shown separately for information only."})
+]}),l("p",{className:"text-[12px] text-white/55 mt-4",children:"This page displays your account activity and confirmed digital-asset balances. Use Deposit Addresses to view current receiving addresses and Activity to review transactions. Market information does not represent a trade or investment recommendation."})
 ]}),
 f("section",{className:"glass p-5",children:[
 l("h3",{className:"text-xl",children:"Portfolio information"}),
@@ -724,8 +735,8 @@ l("p",{className:"text-[13px] text-white/65 mt-4",children:"Figures are calculat
 ]}),
 f("section",{className:"glass p-5",children:[
 l("h3",{className:"text-xl",children:"Asset-level records"}),
-l("p",{className:"text-white/75 mt-3 text-[15px]",children:"This section summarizes posted asset records and ledger activity. Use Deposit Addresses to view live digital-asset balances and balances; external broker positions appear only when a broker connection is configured."}),
-l("p",{className:"text-amber-100 text-[13px] mt-4 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3",children:"Your account ledger shows posted balances and transaction history. Open Deposit Addresses to refresh the supported assets on your assigned digital-asset wallet, or Withdrawals to request a Bitcoin payout from confirmed BTC balance."})
+l("p",{className:"text-white/75 mt-3 text-[15px]",children:"This section summarizes assets recorded in your account. Use Deposit Addresses to view current receiving addresses and Activity to review transaction details."}),
+l("p",{className:"text-amber-100 text-[13px] mt-4 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3",children:"Your account shows posted balances and transaction history. Open Deposit Addresses to view supported receiving assets, or Withdrawals to request a Bitcoin payout from your confirmed BTC balance."})
 ]})
 ]}),
 f("section",{className:"glass p-5",children:[
@@ -859,7 +870,7 @@ l("h2",{className:"text-[clamp(24px,3vw,34px)] mt-2 mb-2 gold-text",children:"Wh
 l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"Cape Oreo Investing currently provides selected market information, educational material, account registration and sign-in, account-ledger views where records exist, customer support forms, and access to published terms, privacy information and risk disclosures."}),
 l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"Account balances displayed in the signed-in area are calculated from posted ledger records. They are not proof of assets held in custody, exchange balances, brokerage holdings or an independently verified investment portfolio."}),
 l("h2",{className:"text-[clamp(24px,3vw,34px)] mt-10 mb-2 gold-text",children:"Wallets and account tools"}),
-l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"The dashboard provides account-ledger views, assigned digital-asset receiving addresses for provider-supported mainnet assets, Bitcoin withdrawal requests, account activity, market information and support. Deposit addresses are retrieved from the wallet service. Bitcoin withdrawal requests remain subject to a confirmed balance, Cape Oreo review and additional security approval."}),
+l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"The dashboard provides account activity, receiving addresses for supported digital assets, Bitcoin withdrawal requests, market information and customer support. Bitcoin withdrawal requests require a confirmed balance, Cape Oreo review and additional security approval."}),
 l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"The four account-tier reference bands shown on the Plans page are configured account categories only. They are not investment products, deposit instructions, promises of service levels or a promise of returns."}),
 l("h2",{className:"text-[clamp(24px,3vw,34px)] mt-10 mb-2 gold-text",children:"Creating and accessing an account"}),
 l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"To register, provide your name, email address and password, accept the published terms and risk disclosures, and confirm that you meet the stated age requirement. Verify your email using the link sent to your inbox. After email verification, new accounts can sign in without owner approval. If you cannot sign in, use the password-reset or support options shown on the site."}),
@@ -869,6 +880,6 @@ l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"Mark
 l("h2",{className:"text-[clamp(24px,3vw,34px)] mt-10 mb-2 gold-text",children:"Support and referral information"}),
 l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"Use the Contact form or the Help & Account Hub to submit a support request and review replies. The support target is a first response within 24 hours on business days. Referral codes can be checked, but the referral-rewards programme is inactive; no commission, percentage or account credit is currently offered."}),
 l("h2",{className:"text-[clamp(24px,3vw,34px)] mt-10 mb-2 gold-text",children:"Risk and important limitations"}),
-l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"Gold, currency and digital-asset markets can move sharply and can lose value. No profit, yield or return is promised. Digital-asset transfers can be irreversible, so independently verify recipients and networks before sending assets anywhere. Verified customers can receive supported digital assets through provider-managed digital-asset wallets. Confirmed deposits are matched to the customer wallet and recorded in the corresponding asset ledger; treasury consolidation uses the configured MPC wallet and additional signing controls. The website does not connect to a broker or exchange for trade execution."}),
-l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"Broker-based trade execution and identity-document collection are not part of the current account tools. Digital-asset activity is limited to the supported wallet, network and approval processes described in these Terms. Any additional financial service requires its own provider integration, terms and regulatory arrangements before it is offered."})
-]}),f("div",{className:"mt-8 flex flex-wrap gap-3",children:[l("button",{onClick:()=>gA("home"),className:"btn-glass px-5 py-3 text-[15px]",children:"Back to Home"}),l("button",{onClick:()=>gA("register"),className:"btn-gold px-5 py-3 text-[15px]",children:"Create Account"}),l("button",{onClick:()=>gA("risk"),className:"btn-glass px-5 py-3 text-[15px]",children:"Risk Disclosure"})]})]}),Ph&&null,Oh&&null,V&&l("div",{className:"fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm pt-[max(1rem,var(--safe-area-inset-top))] pb-6",children:l("div",{className:"min-h-full flex items-center justify-center px-4",children:f("div",{className:"w-full max-w-[440px] bg-[#020617] border border-[#00E5FF]/40 rounded-[14px] p-6",children:[f("div",{className:"flex justify-between",children:[l("h2",{className:"text-2xl",children:"Withdraw"}),l("button",{"aria-label":"Close withdraw",onClick:()=>T(!1),className:"w-10 h-10 grid place-items-center rounded-lg bg-white/10",children:l(Bn,{size:18})})]}),l("p",{className:"text-[15px] text-white/70 mt-2",children:"Open the full Withdraw page to complete your request."}),l("button",{onClick:()=>{T(!1),FA("withdraw")},className:"btn-gold w-full py-3.5 mt-4",children:"Open Withdraw Page →"})]})})}),N!==null&&re.find((e)=>e.id===N)&&l("div",{className:"fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-sm pt-[max(1rem,var(--safe-area-inset-top))] pb-6",children:l("div",{className:"min-h-full flex items-start justify-center px-4",children:f("div",{className:"w-full max-w-[760px] bg-white text-[#020617] rounded-[14px] p-6 sm:p-8 my-4",children:[f("div",{className:"flex justify-between gap-3",children:[l("span",{className:"pill !bg-[#FFF7CC] !text-[#6A4D00] !border-[#FFD700]",children:re.find((e)=>e.id===N).tag}),l("button",{"aria-label":"Close article",onClick:()=>H(null),className:"w-10 h-10 grid place-items-center rounded-lg bg-slate-100 shrink-0",children:l(Bn,{size:18})})]}),l("h2",{className:"text-[clamp(28px,5vw,44px)] mt-4",children:re.find((e)=>e.id===N).title}),l("p",{className:"text-slate-700 mt-3 text-[18px]",children:re.find((e)=>e.id===N).intro}),re.find((e)=>e.id===N).body.map((e,o)=>l("p",{className:"mt-4 leading-relaxed text-slate-700 text-[17px]",children:e},o)),l("h3",{className:"text-xl mt-6",children:"Key takeaways"}),l("ul",{className:"mt-3 space-y-2",children:re.find((e)=>e.id===N).takeaways.map((e)=>f("li",{className:"flex gap-2",children:[l(Ae,{className:"text-emerald-600 shrink-0"}),e]},e))}),l("p",{className:"mt-6 bg-[#FFF7CC] border border-[#FFD700] rounded-lg p-4 text-[15px] font-semibold",children:re.find((e)=>e.id===N).risk})]})})}),Uh&&l("div",{className:"fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm pt-[max(1rem,var(--safe-area-inset-top))] pb-6",children:l("div",{className:"min-h-full flex items-center justify-center px-4",children:f("div",{className:"w-full max-w-[440px] bg-[#020617] border border-[#00E5FF]/40 rounded-[14px] p-6",children:[f("div",{className:"flex justify-between gap-3",children:[f("div",{children:[l("h2",{className:"text-2xl",children:av===!1?"Set Owner Passcode":"Owner Login"}),l("p",{className:"text-[14px] text-white/70 mt-1",children:av===!1?"Choose a passcode only you know. It will be stored as a hash, never as plain text.":"Enter your owner passcode to unlock the Editor."})]}),l("button",{"aria-label":"Close owner login",onClick:()=>{ie(!1),kl("")},className:"w-10 h-10 grid place-items-center rounded-lg bg-white/10 shrink-0",children:l(Bn,{size:18})})]}),f("form",{onSubmit:G4,className:"dark-input mt-5 space-y-4",children:[f("label",{className:"block text-[15px] font-bold",children:["Owner Passcode",l("input",{autoFocus:!0,type:"password",value:Gc,onChange:(e)=>Cc(e.target.value),placeholder:"Owner passcode",autoComplete:"current-password"})]}),hv&&l("p",{role:"alert",className:"rounded-lg bg-red-500/15 border border-red-400/40 text-red-200 px-3 py-2.5 text-[14px] font-semibold",children:hv}),Date.now()<Ec&&l("p",{className:"text-[14px] text-amber-200 font-semibold",children:"Too many attempts. Try again later."}),f("div",{className:"flex gap-2",children:[l("button",{type:"button",onClick:()=>{ie(!1),kl("")},className:"btn-glass flex-1 py-3.5",children:"Cancel"}),l("button",{disabled:A4||Date.now()<Ec,className:"btn-gold flex-1 py-3.5 disabled:opacity-60",children:"Unlock Editor"})]})]}),Ba()]})})}),A1&&l("div",{className:"fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm pt-[max(1rem,var(--safe-area-inset-top))] pb-6",children:l("div",{className:"min-h-full flex items-center justify-center px-4",children:f("div",{className:"w-full max-w-[560px] bg-[#020617] border border-[#00E5FF]/40 rounded-[14px] p-6",children:[f("div",{className:"flex justify-between",children:[l("h2",{className:"text-2xl capitalize",children:A1}),l("button",{"aria-label":"Close legal",onClick:()=>Fv(null),className:"w-10 h-10 grid place-items-center rounded-lg bg-white/10",children:l(Bn,{size:18})})]}),l("p",{className:"text-white/80 mt-3 text-[15px] leading-relaxed",children:A1==="terms"?"Terms: The platform provides the wallet service Hyper receiving addresses for provider-supported digital assets and Bitcoin withdrawal requests from confirmed BTC balances. Deposit settlement is recorded only after provider confirmation and exact wallet, asset, network and address matching. Outgoing Bitcoin requests require Cape Oreo review and additional security approval. The platform does not execute broker or exchange trades. Investing involves risk, including possible loss of principal.":"Privacy: The site processes account details, provider wallet identifiers, confirmed transaction records, withdrawal requests and support messages to operate the account and digital-asset wallet services. Identity documents are not requested through ordinary support messages. Read the full Privacy Policy for hosting, retention and security limitations."}),l("p",{className:"text-white/70 text-[14px] mt-3",children:X.riskDisclosure}),l("button",{onClick:()=>Fv(null),className:"btn-gold px-5 py-3 mt-4",children:"Close"})]})})}),m&&f("div",{className:"fixed left-1/2 -translate-x-1/2 bottom-6 z-[60] max-w-[calc(100vw-2rem)] bg-white text-black px-5 py-3 rounded-full shadow-2xl font-bold text-[15px] flex items-center gap-2",children:[l(Ae,{size:17,className:"text-emerald-600 shrink-0"}),l("span",{className:"overflow-wrap-anywhere",children:m})]})]})})}ch.createRoot(document.getElementById("root")).render(l(ih.default.StrictMode,{children:l(i9,{})}));
+l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"Gold, currency and digital-asset markets can move sharply and can lose value. No profit, yield or return is promised. Digital-asset transfers can be irreversible, so independently verify recipients and networks before sending assets anywhere. Supported digital assets are received through assigned customer wallets. Confirmed deposits are matched to the correct account and recorded in the corresponding asset balance. Bitcoin withdrawals require review and additional security approval. The website does not connect to a broker or exchange for trade execution."}),
+l("p",{className:"text-white/80 mt-3 leading-relaxed text-[16px]",children:"Broker-based trade execution and identity-document collection are not part of the current account tools. Only services expressly described on this website are available. Additional services will be described here with their applicable terms before they are offered."})
+]}),f("div",{className:"mt-8 flex flex-wrap gap-3",children:[l("button",{onClick:()=>gA("home"),className:"btn-glass px-5 py-3 text-[15px]",children:"Back to Home"}),l("button",{onClick:()=>gA("register"),className:"btn-gold px-5 py-3 text-[15px]",children:"Create Account"}),l("button",{onClick:()=>gA("risk"),className:"btn-glass px-5 py-3 text-[15px]",children:"Risk Disclosure"})]})]}),Ph&&null,Oh&&null,V&&l("div",{className:"fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm pt-[max(1rem,var(--safe-area-inset-top))] pb-6",children:l("div",{className:"min-h-full flex items-center justify-center px-4",children:f("div",{className:"w-full max-w-[440px] bg-[#020617] border border-[#00E5FF]/40 rounded-[14px] p-6",children:[f("div",{className:"flex justify-between",children:[l("h2",{className:"text-2xl",children:"Withdraw"}),l("button",{"aria-label":"Close withdraw",onClick:()=>T(!1),className:"w-10 h-10 grid place-items-center rounded-lg bg-white/10",children:l(Bn,{size:18})})]}),l("p",{className:"text-[15px] text-white/70 mt-2",children:"Open the full Withdraw page to complete your request."}),l("button",{onClick:()=>{T(!1),FA("withdraw")},className:"btn-gold w-full py-3.5 mt-4",children:"Open Withdraw Page →"})]})})}),N!==null&&re.find((e)=>e.id===N)&&l("div",{className:"fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-sm pt-[max(1rem,var(--safe-area-inset-top))] pb-6",children:l("div",{className:"min-h-full flex items-start justify-center px-4",children:f("div",{className:"w-full max-w-[760px] bg-white text-[#020617] rounded-[14px] p-6 sm:p-8 my-4",children:[f("div",{className:"flex justify-between gap-3",children:[l("span",{className:"pill !bg-[#FFF7CC] !text-[#6A4D00] !border-[#FFD700]",children:re.find((e)=>e.id===N).tag}),l("button",{"aria-label":"Close article",onClick:()=>H(null),className:"w-10 h-10 grid place-items-center rounded-lg bg-slate-100 shrink-0",children:l(Bn,{size:18})})]}),l("h2",{className:"text-[clamp(28px,5vw,44px)] mt-4",children:re.find((e)=>e.id===N).title}),l("p",{className:"text-slate-700 mt-3 text-[18px]",children:re.find((e)=>e.id===N).intro}),re.find((e)=>e.id===N).body.map((e,o)=>l("p",{className:"mt-4 leading-relaxed text-slate-700 text-[17px]",children:e},o)),l("h3",{className:"text-xl mt-6",children:"Key takeaways"}),l("ul",{className:"mt-3 space-y-2",children:re.find((e)=>e.id===N).takeaways.map((e)=>f("li",{className:"flex gap-2",children:[l(Ae,{className:"text-emerald-600 shrink-0"}),e]},e))}),l("p",{className:"mt-6 bg-[#FFF7CC] border border-[#FFD700] rounded-lg p-4 text-[15px] font-semibold",children:re.find((e)=>e.id===N).risk})]})})}),Uh&&l("div",{className:"fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm pt-[max(1rem,var(--safe-area-inset-top))] pb-6",children:l("div",{className:"min-h-full flex items-center justify-center px-4",children:f("div",{className:"w-full max-w-[440px] bg-[#020617] border border-[#00E5FF]/40 rounded-[14px] p-6",children:[f("div",{className:"flex justify-between gap-3",children:[f("div",{children:[l("h2",{className:"text-2xl",children:av===!1?"Set Owner Passcode":"Owner Login"}),l("p",{className:"text-[14px] text-white/70 mt-1",children:av===!1?"Choose a passcode only you know. It will be stored as a hash, never as plain text.":"Enter your owner passcode to unlock the Editor."})]}),l("button",{"aria-label":"Close owner login",onClick:()=>{ie(!1),kl("")},className:"w-10 h-10 grid place-items-center rounded-lg bg-white/10 shrink-0",children:l(Bn,{size:18})})]}),f("form",{onSubmit:G4,className:"dark-input mt-5 space-y-4",children:[f("label",{className:"block text-[15px] font-bold",children:["Owner Passcode",l("input",{autoFocus:!0,type:"password",value:Gc,onChange:(e)=>Cc(e.target.value),placeholder:"Owner passcode",autoComplete:"current-password"})]}),hv&&l("p",{role:"alert",className:"rounded-lg bg-red-500/15 border border-red-400/40 text-red-200 px-3 py-2.5 text-[14px] font-semibold",children:hv}),Date.now()<Ec&&l("p",{className:"text-[14px] text-amber-200 font-semibold",children:"Too many attempts. Try again later."}),f("div",{className:"flex gap-2",children:[l("button",{type:"button",onClick:()=>{ie(!1),kl("")},className:"btn-glass flex-1 py-3.5",children:"Cancel"}),l("button",{disabled:A4||Date.now()<Ec,className:"btn-gold flex-1 py-3.5 disabled:opacity-60",children:"Unlock Editor"})]})]}),Ba()]})})}),A1&&l("div",{className:"fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm pt-[max(1rem,var(--safe-area-inset-top))] pb-6",children:l("div",{className:"min-h-full flex items-center justify-center px-4",children:f("div",{className:"w-full max-w-[560px] bg-[#020617] border border-[#00E5FF]/40 rounded-[14px] p-6",children:[f("div",{className:"flex justify-between",children:[l("h2",{className:"text-2xl capitalize",children:A1}),l("button",{"aria-label":"Close legal",onClick:()=>Fv(null),className:"w-10 h-10 grid place-items-center rounded-lg bg-white/10",children:l(Bn,{size:18})})]}),l("p",{className:"text-white/80 mt-3 text-[15px] leading-relaxed",children:A1==="terms"?"Terms: The platform provides receiving addresses for supported digital assets and Bitcoin withdrawal requests from confirmed BTC balances. Deposits are recorded after network confirmation and exact account, asset, network and address matching. Bitcoin withdrawal requests require Cape Oreo review and additional security approval. The platform does not execute broker or exchange trades. Investing involves risk, including possible loss of principal.":"Privacy: The site processes account details, digital-asset receiving addresses, confirmed transaction records, withdrawal requests and support messages to operate your account. Identity documents are not requested through ordinary support messages. Read the full Privacy Policy for details about data use, sharing and retention."}),l("p",{className:"text-white/70 text-[14px] mt-3",children:X.riskDisclosure}),l("button",{onClick:()=>Fv(null),className:"btn-gold px-5 py-3 mt-4",children:"Close"})]})})}),m&&f("div",{className:"fixed left-1/2 -translate-x-1/2 bottom-6 z-[60] max-w-[calc(100vw-2rem)] bg-white text-black px-5 py-3 rounded-full shadow-2xl font-bold text-[15px] flex items-center gap-2",children:[l(Ae,{size:17,className:"text-emerald-600 shrink-0"}),l("span",{className:"overflow-wrap-anywhere",children:m})]})]})})}ch.createRoot(document.getElementById("root")).render(l(ih.default.StrictMode,{children:l(i9,{})}));
