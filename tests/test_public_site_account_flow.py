@@ -142,6 +142,19 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("ABOUT CAPE OREO INVESTING", bundle)
         self.assertNotIn("CURRENT WEBSITE GUIDE", bundle)
 
+    def test_help_hub_hides_technical_diagnostics_and_unavailable_identity_tab(self):
+        helper = Path("site/upgrades.js").read_text(encoding="utf-8")
+        self.assertNotIn("co-hub-api", helper)
+        self.assertNotIn("Service connection:", helper)
+        self.assertNotIn("Health-check latency", helper)
+        self.assertNotIn("Health checks recorded", helper)
+        self.assertNotIn("sessionStorage", helper)
+        self.assertNotIn("Market data refresh interval", helper)
+        self.assertNotIn("Owner-verified payouts", helper)
+        self.assertIn('var TABS = [["support","Support"],["status","Status & FAQs"],["referral","Referral"],["plans","Plans & Payouts"]];', helper)
+        self.assertIn("Digital-asset receiving addresses and confirmed deposits are available", helper)
+        self.assertIn("Bitcoin withdrawal requests are available from confirmed balances", helper)
+
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
