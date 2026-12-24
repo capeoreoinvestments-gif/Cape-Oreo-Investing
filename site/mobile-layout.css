@@ -932,3 +932,31 @@ body {
     min-width: 175px !important;
   }
 }
+
+
+/* Compact public mobile menu on signed-out pages. */
+@media (max-width: 1023px) {
+  #root #public-mobile-menu {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: min(360px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    margin: 8px max(12px, var(--co-safe-right)) 12px auto;
+    padding: 10px;
+    gap: 6px;
+    border: 1px solid rgba(0,229,255,.24);
+    border-radius: 16px;
+    background: rgba(8,15,36,.985);
+    box-shadow: 0 18px 52px rgba(0,0,0,.42);
+  }
+
+  #root #public-mobile-menu > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 12px 14px;
+    text-align: left;
+    border-radius: 11px;
+    white-space: normal;
+  }
+}
