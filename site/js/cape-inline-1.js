@@ -115,7 +115,7 @@ function CryptoDepositAddressesPage(){
       !loading&&!error&&addresses.length===0?l("p",{className:"text-white/70 mt-4",children:"No whitelisted, healthy mainnet assets are currently available for this Hyper wallet."}):null,
       addresses.length?f("div",{className:"grid md:grid-cols-2 gap-3 mt-5",children:addresses.map((item,index)=>f("article",{className:"rounded-xl border border-[#00E5FF]/25 bg-black/20 p-4 min-w-0",children:[
         f("div",{className:"flex items-start justify-between gap-3",children:[
-          f("div",{children:[l("p",{className:"text-[11px] tracking-[.14em] text-[#00E5FF] font-extrabold",children:String(item.network_name||item.network_code||"MAINNET").toUpperCase()}),l("h2",{className:"text-xl font-extrabold mt-1",children:String(item.asset_name||item.symbol||"Crypto asset")+" ("+String(item.symbol||"")+")")}]}),
+          f("div",{children:[l("p",{className:"text-[11px] tracking-[.14em] text-[#00E5FF] font-extrabold",children:String(item.network_name||item.network_code||"MAINNET").toUpperCase()}),l("h2",{className:"text-xl font-extrabold mt-1",children:String(item.asset_name||item.symbol||"Crypto asset")+" ("+String(item.symbol||"")+")"})]}),
           l("span",{className:"pill shrink-0",children:"RECEIVING"})
         ]}),
         f("div",{className:"mt-4 rounded-lg bg-white/5 border border-white/10 p-3",children:[
