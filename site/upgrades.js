@@ -129,7 +129,7 @@
     var fab=document.getElementById("co-hub-fab");
     if(fab){fab.setAttribute("aria-expanded","false");fab.focus();}
   }
-  var TABS = [["support","Support"],["status","Status & FAQ"],["kyc","Identity"],["referral","Referral"],["plans","Plans & Payouts"]];
+  var TABS = [["support","Support"],["status","Status & FAQs"],["referral","Referral"],["plans","Plans & Payouts"]];
   function renderTabs(){
     var el = document.getElementById("co-hub-tabs"); el.innerHTML="";
     el.setAttribute("role","tablist");
@@ -166,7 +166,7 @@
     setBody('<h2 style="margin:0 0 6px;">Support — Open a ticket</h2><p style="opacity:.8;font-size:13px;">You get a ticket ID. The owner replies by email. SLA: first response within 24 hours on business days.</p>'
       + card('<label>Your name</label><input id="co-tk-name" style="'+inputStyle()+'" placeholder="Full name"><label>Email</label><input id="co-tk-email" style="'+inputStyle()+'" placeholder="you@example.com"><label>Message</label><textarea id="co-tk-msg" rows="4" style="'+inputStyle()+'" placeholder="What do you need help with?"></textarea><button id="co-tk-send" style="'+btnStyle(true)+'">Send ticket</button><div id="co-tk-out" style="font-size:13px;margin-top:8px;"></div>')
       + card('<b>Your tickets (login required)</b><div><button id="co-tk-my" style="'+btnStyle(false)+'">Load my tickets</button><div id="co-tk-my-out"></div></div>')
-      + card('<b>Login to see your tickets</b><br><input id="co-login-email" style="'+inputStyle()+'" placeholder="Email"><input id="co-login-pw" type="password" style="'+inputStyle()+'" placeholder="Password"><button id="co-login-btn" style="'+btnStyle(true)+'">Login</button><div id="co-login-out" style="font-size:13px;"></div><div style="font-size:12px;opacity:.7;margin-top:6px;">Login stores a token in this tab only (sessionStorage). It is not shared with other tabs.</div>')
+      + card('<b>Login to see your tickets</b><br><input id="co-login-email" style="'+inputStyle()+'" placeholder="Email"><input id="co-login-pw" type="password" style="'+inputStyle()+'" placeholder="Password"><button id="co-login-btn" style="'+btnStyle(true)+'">Login</button><div id="co-login-out" style="font-size:13px;"></div><div style="font-size:12px;opacity:.7;margin-top:6px;">For your security, sign in again when using a separate browser tab.</div>')
       + card('<b>Forgot password?</b><br><input id="co-fg-email" style="'+inputStyle()+'" placeholder="Email"><button id="co-fg-btn" style="'+btnStyle(false)+'">Send reset link</button><div id="co-fg-out"></div>')
       + card('<b>Resend verification email</b><br><input id="co-rv-email" style="'+inputStyle()+'" placeholder="Email"><button id="co-rv-btn" style="'+btnStyle(false)+'">Resend verification</button><div id="co-rv-out"></div>'));
     document.getElementById("co-tk-send").onclick = async function(){
@@ -198,24 +198,20 @@
   }
   /* Status + FAQ (Upgrades 8, 18) */
   async function renderStatus(){
-    setBody('<p>Loading status…</p>');
+    setBody('<p>Loading account information…</p>');
     var requests=await Promise.all([
       api("/api/status").catch(function(){return null;}),
-      api("/api/uptime").catch(function(){return null;}),
       api("/api/faq").catch(function(){return null;})
     ]);
-    var st=requests[0]||{}, up=requests[1]||{}, faq=requests[2]||{};
-    var serviceLabel=st.status?esc(st.status):"Temporarily unavailable";
-    var supportLabel=st.sla?esc(st.sla):"Support response information temporarily unavailable.";
-    var latencyLabel=up.latency_ms==null?"—":esc(up.latency_ms);
-    var checksCount=Array.isArray(up.checks)?up.checks.length:0;
-    var html = '<h2 style="margin:0 0 6px;">Status</h2>' + card('<b>Service:</b> ' + serviceLabel + ' • <b>Support:</b> ' + supportLabel + '<br><b>Health-check latency:</b> ' + latencyLabel + ' ms • Health checks recorded: ' + checksCount + '<br><span style="color:#FBBF24;">Digital-asset receiving addresses and confirmed deposits are available for verified customers with assigned wallets. Bitcoin withdrawal requests are available from confirmed balances and require owner review plus additional security approval. Broker trading and identity-document verification are not part of these account tools.</span>');
-    html += '<h3>FAQ — search</h3><input id="co-faq-q" style="'+inputStyle()+'" placeholder="Search FAQ — e.g. deposit, withdraw, KYC"><button id="co-faq-btn" style="'+btnStyle(true)+'">Search</button><div id="co-faq-out"></div>';
+    var st=requests[0]||{}, faq=requests[1]||{};
+    var supportLabel=st.sla?esc(st.sla):"Contact Support for assistance.";
+    var html = '<h2 style="margin:0 0 6px;">Account information</h2>' + card('<b>Support:</b> ' + supportLabel + '<br><span style="color:#FBBF24;">Customers with an assigned receiving wallet can view supported digital-asset addresses. Deposits are recorded after network confirmation. Bitcoin withdrawal requests are available from confirmed balances and require review plus additional security approval. Broker trading and identity-document verification are not offered through these account tools.</span>');
+    html += '<h3>Frequently asked questions</h3><input id="co-faq-q" style="'+inputStyle()+'" placeholder="Search FAQs — e.g. deposits, withdrawals, account access"><button id="co-faq-btn" style="'+btnStyle(true)+'">Search</button><div id="co-faq-out"></div>';
     setBody(html);
     function showFaq(list){ document.getElementById("co-faq-out").innerHTML = (list||[]).map(function(f){ return card('<b>'+esc(f.q)+'</b><br>'+esc(f.a)); }).join("") || "<p>No FAQ matched.</p>"; }
     var initialFaqs=Array.isArray(faq.faqs)?faq.faqs:[];
     if(initialFaqs.length)showFaq(initialFaqs);
-    else document.getElementById("co-faq-out").innerHTML=card("FAQ is temporarily unavailable. Please try again later.");
+    else document.getElementById("co-faq-out").innerHTML=card("FAQs are temporarily unavailable. Please try again later.");
     document.getElementById("co-faq-btn").onclick = async function(){
       var q=document.getElementById("co-faq-q").value.trim();
       try{var r=await api("/api/faq?q="+encodeURIComponent(q));showFaq(Array.isArray(r.faqs)?r.faqs:[]);}
@@ -250,12 +246,12 @@
     var fmtUSDT = function(v){ var n=Number(v||0); return (Number.isFinite(n)?n:0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+" USDT"; };
     var html = '<h2 style="margin:0 0 6px;">Account tiers — reference only</h2>';
     html += '<p style="font-size:13px;opacity:.8;margin:0 0 14px;">These are account categories, not investment products or deposit instructions. Eligible customers can access digital-asset receiving addresses and request Bitcoin withdrawals against confirmed balances, subject to review and additional security approval. No returns are offered or promised.</p>';
-    html += (pl.plans||[]).map(function(p){ return card('<b>'+esc(p.name)+'</b> • Account category only'); }).join("") || "<p>No account tiers are currently configured.</p>";
-    html += '<h3>Owner-verified payouts</h3>' + card('<b>Total:</b> '+fmtUSDT(pay.total||0)+' • <b>Count:</b> '+esc(pay.count||0));
+    html += (pl.plans||[]).map(function(p){ return card('<b>'+esc(p.name)+'</b> • Account category only'); }).join("") || "<p>Account categories are temporarily unavailable. Please contact Support.</p>";
+    html += '<h3>Payout summary</h3>' + card('<b>Total:</b> '+fmtUSDT(pay.total||0)+' • <b>Count:</b> '+esc(pay.count||0));
     var receipts = Array.isArray(pay.historical_receipts) ? pay.historical_receipts : [];
-    html += '<h3 style="margin-top:18px;">Historical payout receipts</h3><p style="font-size:12px;opacity:.75;">These are historical reference records only and are not owner-verified payouts.</p>';
-    html += receipts.map(function(r){ var href=String(r.url||""); var link=href.indexOf("https://")===0 ? '<br><a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Open receipt reference →</a>' : ""; return card('<b>'+fmtUSDT(r.amount||0)+'</b> • '+esc(r.status||"Historical receipt — not owner verified")+link); }).join("") || "<p>No historical receipts have been published.</p>";
-    html += '<p style="font-size:12px;opacity:.7;">Market data refresh interval: '+esc(cfg.market_cache_seconds||60)+'s • Support: '+esc(cfg.support_sla||"")+'</p>';
+    html += '<h3 style="margin-top:18px;">Historical payout receipts</h3><p style="font-size:12px;opacity:.75;">These records are shown as historical references only; they do not confirm a current payment.</p>';
+    html += receipts.map(function(r){ var href=String(r.url||""); var link=href.indexOf("https://")===0 ? '<br><a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Open receipt reference →</a>' : ""; return card('<b>'+fmtUSDT(r.amount||0)+'</b> • '+esc(r.status||"Historical reference")+link); }).join("") || "<p>No historical receipts have been published.</p>";
+    html += '<p style="font-size:12px;opacity:.7;">Support response target: '+esc(cfg.support_sla||"Please contact Support for assistance.")+'</p>';
     setBody(html);
   }
   /* Admin (Upgrade 9) */
