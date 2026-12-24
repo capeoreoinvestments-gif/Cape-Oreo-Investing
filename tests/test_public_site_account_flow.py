@@ -66,12 +66,12 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
     def test_confirmed_fystack_assets_appear_in_portfolio_and_activity_refresh(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn("cryptoAssets:cryptoAssets", bundle)
-        self.assertIn("Fystack digital asset balances", bundle)
+        self.assertIn("Digital asset balances", bundle)
         self.assertIn('"/api/transactions?limit=100"', bundle)
         self.assertIn('"/api/me"', bundle)
         self.assertIn("balanceBaseUnits", bundle)
         self.assertIn("network_code", bundle)
-        self.assertIn("Provider-confirmed units", bundle)
+        self.assertIn("Confirmed asset quantities", bundle)
 
     def test_wallet_deposit_and_bitcoin_withdrawal_actions_are_not_blocked_by_quality_pass(self):
         quality = Path("site/quality-pass.js").read_text(encoding="utf-8")
@@ -99,6 +99,35 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("mj.user.referral_code", bundle)
         self.assertIn("function CryptoDepositAddressesPage()", bundle)
 
+    def test_customer_pages_hide_wallet_vendor_and_market_supplier_labels(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        ticker = Path("site/live-fix-v2.js").read_text(encoding="utf-8")
+        popup = Path("site/button-fix.js").read_text(encoding="utf-8")
+        helper = Path("site/upgrades.js").read_text(encoding="utf-8")
+        for brand in ("Fystack", "FYSTACK", "Hyper", "CoinGecko", "Yahoo Finance", "Frankfurter"):
+            self.assertNotIn(brand, bundle)
+            self.assertNotIn(brand, popup)
+            self.assertNotIn(brand, helper)
+        for phrase in ("Fystack", "Yahoo Finance", "CoinGecko", "Render market proxy", "SOURCES RESPONDING", "source unavailable"):
+            self.assertNotIn(phrase, ticker)
+        self.assertIn("SUPPORTED RECEIVING NETWORKS", bundle)
+        self.assertIn("Digital asset balances", bundle)
+        self.assertIn("Market information updated", ticker)
+        self.assertNotIn("Role placeholders", bundle)
+        self.assertNotIn("Want the terminal?", bundle)
+        self.assertNotIn("integrated terminal", bundle)
+
+    def test_mobile_navigation_is_accessible_and_fits_short_viewports(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('aria-controls:"public-mobile-menu"', bundle)
+        self.assertIn('id:"public-mobile-menu"', bundle)
+        self.assertIn('aria-controls:"customer-dashboard-navigation"', bundle)
+        self.assertIn('id:"customer-dashboard-navigation"', bundle)
+        self.assertIn("max-h-[calc(100vh-180px)]", bundle)
+        self.assertIn("max-h-[calc(100dvh-180px)]", bundle)
+        self.assertIn("overscroll-contain", bundle)
+        self.assertIn('className:"hidden sm:block px-3 sm:px-4 py-2', bundle)
+
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
@@ -119,7 +148,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_portfolio_copy_does_not_claim_broker_holdings(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("It does not execute trades, hold assets or provide portfolio management.", bundle)
+        self.assertIn("Market information does not represent a trade or investment recommendation.", bundle)
         self.assertIn('dashPortfolio:"Portfolio"', bundle)
         portfolio_start = bundle.index('Jn==="portfolio"&&')
         overview_start = bundle.index('Jn==="overview"&&', portfolio_start)
