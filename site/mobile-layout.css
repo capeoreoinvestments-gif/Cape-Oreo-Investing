@@ -535,3 +535,269 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Mobile dashboard visual correction v2 — apply to the real site header. */
+:root {
+  --co-site-header-height: 70px;
+}
+
+@media (max-width: 1023px) {
+  #root > div > header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 90 !important;
+    min-height: calc(var(--co-site-header-height) + var(--co-safe-top));
+    padding-top: var(--co-safe-top);
+    box-sizing: border-box;
+  }
+
+  #root > div > header > div {
+    height: var(--co-site-header-height) !important;
+    min-height: var(--co-site-header-height) !important;
+    padding-left: max(12px, var(--co-safe-left)) !important;
+    padding-right: max(12px, var(--co-safe-right)) !important;
+    gap: 8px !important;
+  }
+
+  #root > div > header nav {
+    display: none !important;
+  }
+
+  #root > div > header > div > button:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: min(68vw, 340px);
+    gap: 8px;
+  }
+
+  #root > div > header > div > button:first-child b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #root .customer-dashboard-shell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-top: 0 !important;
+    padding: 58px 0 0 !important;
+    gap: 0 !important;
+  }
+
+  #root .customer-dashboard-menu-toggle {
+    position: fixed !important;
+    display: grid !important;
+    place-items: center !important;
+    top: calc(var(--co-safe-top) + var(--co-site-header-height) + 8px) !important;
+    right: max(12px, var(--co-safe-right)) !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    max-width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    flex: 0 0 48px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 14px;
+    z-index: 100002 !important;
+    line-height: 1;
+    font-size: 23px;
+  }
+
+  #root .customer-dashboard-overlay {
+    position: fixed !important;
+    inset: calc(var(--co-safe-top) + var(--co-site-header-height)) 0 var(--co-safe-bottom) 0 !important;
+    display: block !important;
+    width: 100vw;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0;
+    border-radius: 0;
+    z-index: 100000 !important;
+    background: rgba(1, 5, 20, .76) !important;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  #root .customer-dashboard-sidebar:not(.is-open) {
+    display: none !important;
+  }
+
+  #root .customer-dashboard-sidebar.is-open {
+    position: fixed !important;
+    top: calc(var(--co-safe-top) + var(--co-site-header-height)) !important;
+    right: auto !important;
+    bottom: var(--co-safe-bottom) !important;
+    left: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: min(82vw, 330px) !important;
+    min-width: 0 !important;
+    max-width: min(82vw, 330px) !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 16px 14px calc(16px + var(--co-safe-bottom)) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid rgba(0, 229, 255, .24) !important;
+    border-left: 0 !important;
+    border-radius: 0 20px 20px 0 !important;
+    background: #080f24 !important;
+    box-shadow: 22px 0 70px rgba(0, 0, 0, .52) !important;
+    transform: none !important;
+    z-index: 100001 !important;
+  }
+
+  #root .customer-dashboard-sidebar.is-open > div:first-child {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    flex: 0 0 auto;
+    min-height: 56px;
+    padding: 0 0 14px !important;
+  }
+
+  #root .customer-dashboard-close {
+    display: grid !important;
+    place-items: center;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    font-size: 25px !important;
+    line-height: 1 !important;
+    z-index: 2;
+  }
+
+  #root .customer-dashboard-sidebar.is-open nav {
+    display: grid !important;
+    gap: 4px !important;
+    flex: 0 0 auto;
+    margin-top: 8px;
+  }
+
+  #root .customer-dashboard-sidebar.is-open nav button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 48px !important;
+    padding: 12px 13px !important;
+    border-radius: 12px;
+    font-size: 15px !important;
+    line-height: 1.3;
+    text-align: left;
+  }
+
+  #root .customer-dashboard-sidebar.is-open > div:nth-of-type(2) {
+    flex: 0 0 auto;
+    margin-top: 14px !important;
+  }
+
+  #root .customer-dashboard-sidebar.is-open > button:last-child {
+    flex: 0 0 auto;
+    margin-top: 14px !important;
+  }
+
+  #root .customer-dashboard-content {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 var(--co-mobile-gutter) calc(28px + var(--co-safe-bottom)) !important;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
+  #root .customer-dashboard-content > .fade-up {
+    width: 100% !important;
+    max-width: 980px;
+    margin: 0 auto !important;
+    padding: 12px 0 32px !important;
+  }
+
+  #root .customer-dashboard-content .glass,
+  #root .customer-dashboard-content .portfolio-shell,
+  #root .customer-dashboard-content .portfolio-card {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere;
+  }
+
+  #root .customer-dashboard-content .flex > *,
+  #root .customer-dashboard-content .grid > * {
+    min-width: 0;
+  }
+
+  #root .customer-dashboard-content input,
+  #root .customer-dashboard-content select,
+  #root .customer-dashboard-content textarea {
+    min-height: 48px;
+    max-width: 100%;
+    font-size: 16px !important;
+  }
+
+  #root .customer-dashboard-content table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #root .customer-dashboard-content .font-mono,
+  #root .customer-dashboard-content code,
+  #root .customer-dashboard-content pre {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  #root [role="dialog"],
+  #root [role="alertdialog"] {
+    width: min(calc(100vw - 24px), 560px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - var(--co-safe-top) - var(--co-safe-bottom) - 24px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    margin: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  #root .customer-dashboard-sidebar.is-open {
+    width: min(84vw, 320px) !important;
+    max-width: min(84vw, 320px) !important;
+  }
+}
+
+@media (max-width: 360px) {
+  #root .customer-dashboard-sidebar.is-open {
+    width: min(86vw, 300px) !important;
+    max-width: min(86vw, 300px) !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  #root .customer-dashboard-sidebar.is-open nav button {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    font-size: 14px !important;
+  }
+}
