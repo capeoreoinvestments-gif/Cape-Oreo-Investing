@@ -69,7 +69,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("Fystack digital asset balances", bundle)
         self.assertIn('"/api/transactions?limit=100"', bundle)
         self.assertIn('"/api/me"', bundle)
-        self.assertIn("baseUnits", bundle)
+        self.assertIn("balanceBaseUnits", bundle)
         self.assertIn("network_code", bundle)
         self.assertIn("Provider-confirmed units", bundle)
 
