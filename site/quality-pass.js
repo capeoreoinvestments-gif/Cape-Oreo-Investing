@@ -12,14 +12,13 @@
   function blockedAction(el){
     var label = textOf(el);
     if(!label) return null;
-    if(/^(deposit|open deposit page|submit deposit|submit deposit request|confirm deposit|confirm deposit request|send deposit)$/.test(label) || /^(deposit|submit deposit|confirm deposit)/.test(label))
-      return {feature:"deposit",message:"Deposits are disabled. Do not send funds or transfer cryptocurrency to any address."};
-    if(/^(withdraw|open withdraw page|submit withdrawal|submit withdrawal request|confirm withdrawal|request withdrawal)$/.test(label) || /^(withdraw|submit withdrawal|confirm withdrawal)/.test(label))
-      return {feature:"withdrawal",message:"Withdrawals are disabled. Contact Support about an existing account record."};
+    // Deposit and BTC withdrawal now have real customer pages. Never intercept
+    // their menu links, quick actions, address-copy controls or request forms.
+    // The only blocked actions are capabilities that still have no execution API.
     if(/^(buy \/ sell|buy|sell|add asset|place order|execute trade|trade|trade now|open trade|confirm trade|rebalance|allocate|invest|invest now|start investing|confirm order)$/.test(label))
-      return {feature:"trading",message:"Trading and portfolio allocation are not connected. This website does not place trades, rebalance assets or manage investments."};
+      return {feature:"trading",message:"Market information is available, but broker trade execution is not connected. No trade was placed."};
     if(/^(send \/ transfer|send|transfer|send assets|send funds|confirm transfer)$/.test(label))
-      return {feature:"transfer",message:"Asset transfers are unavailable. No funds or assets can be moved through this website."};
+      return {feature:"transfer",message:"Internal asset transfers are not part of the current account flow. Use the supported Bitcoin withdrawal request for BTC payouts."};
     return null;
   }
   function installStyles(){
