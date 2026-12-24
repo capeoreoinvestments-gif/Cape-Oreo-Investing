@@ -102,7 +102,7 @@
       + '<button id="co-hub-close" style="background:#fff;color:#111827;border:0;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;">Close ✕</button></div>'
       + '<div id="co-hub-tabs" style="display:flex;flex-wrap:wrap;gap:6px;padding:16px 20px;background:#0F172A;"></div>'
       + '<div id="co-hub-body" style="padding:clamp(20px,4vw,32px);min-height:320px;"></div>'
-      + '<div style="padding:12px 20px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;opacity:.75;">Service connection: <span id="co-hub-api"></span> • Market information only. No return is promised or represented.</div></div>';
+      + '<div style="padding:12px 20px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;opacity:.75;">For account help, FAQs and service information. Market information is provided for general reference only.</div></div>';
     document.body.appendChild(overlay);
     if(!document.getElementById("co-hub-style")){
       var st=document.createElement("style"); st.id="co-hub-style";
@@ -119,7 +119,6 @@
     o.style.display="block";
     var fab=document.getElementById("co-hub-fab");
     if(fab)fab.setAttribute("aria-expanded","true");
-    document.getElementById("co-hub-api").textContent = apiBase();
     renderTabs(); renderTab(currentTab);
     var close=document.getElementById("co-hub-close");
     if(close)close.focus();
