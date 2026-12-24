@@ -123,9 +123,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('id:"public-mobile-menu"', bundle)
         self.assertIn('"aria-controls":"customer-dashboard-navigation"', bundle)
         self.assertIn('id:"customer-dashboard-navigation"', bundle)
-        self.assertIn("max-h-[calc(100vh-180px)]", bundle)
-        self.assertIn("max-h-[calc(100dvh-180px)]", bundle)
-        self.assertIn("overscroll-contain", bundle)
+        self.assertIn("customer-dashboard-sidebar is-open block fixed", bundle)
+        mobile_css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn("width: min(82vw, 330px) !important", mobile_css)
+        self.assertIn("overflow-y: auto !important", mobile_css)
+        self.assertIn("overscroll-behavior: contain", mobile_css)
         self.assertIn('className:"hidden sm:block px-3 sm:px-4 py-2', bundle)
 
     def test_static_home_and_help_hub_hide_disabled_notices_and_internal_urls(self):
@@ -165,6 +167,26 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("HISTORICAL PAYOUT RECEIPTS", bundle)
         self.assertIn("Historical receipt records", homepage)
 
+    def test_dashboard_drawer_has_internal_close_button_and_compact_mobile_width(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        index = Path("site/index.html").read_text(encoding="utf-8")
+        sw = Path("site/sw.js").read_text(encoding="utf-8")
+        self.assertIn('!af&&f("button"', bundle)
+        self.assertIn('"aria-label":"Open dashboard menu"', bundle)
+        self.assertIn('"aria-label":"Close dashboard menu"', bundle)
+        self.assertIn("customer-dashboard-close", bundle)
+        self.assertIn("width: min(82vw, 330px) !important", css)
+        self.assertIn("right: auto !important", css)
+        self.assertIn("top: calc(var(--co-safe-top) + var(--co-site-header-height)) !important", css)
+        self.assertIn("#root > div > header", css)
+        self.assertIn('mobile-layout.css?v=20261224-mobile-v2', index)
+        self.assertIn("'./mobile-layout.css'", sw)
+
+    def test_help_button_sits_above_mobile_browser_toolbar(self):
+        helper = Path("site/upgrades.js").read_text(encoding="utf-8")
+        self.assertIn('bottom:calc(92px + env(safe-area-inset-bottom, 0px))', helper)
+
     def test_dashboard_mobile_layout_uses_sticky_toggle_and_full_height_drawer(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
@@ -174,7 +196,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("customer-dashboard-sidebar is-open", bundle)
         self.assertIn('"aria-label":"Dashboard navigation"', bundle)
         self.assertIn("customer-dashboard-content", bundle)
-        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v1"', homepage)
+        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v2"', homepage)
         self.assertIn("@media (max-width: 1023px)", mobile_css)
         self.assertIn("100dvh", mobile_css)
         self.assertIn("--co-safe-top: env(safe-area-inset-top, 0px)", mobile_css)
@@ -610,7 +632,8 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v39-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v40-shell';", worker)
+        self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
         self.assertIn("const isScript = url.pathname.endsWith('.js');", worker)
