@@ -69,13 +69,26 @@ function BitcoinDepositPage(){
   const [wallet,setWallet]=p.useState(null),[loading,setLoading]=p.useState(true),[error,setError]=p.useState(""),[copyState,setCopyState]=p.useState("");
   const load=async()=>{
     setLoading(true);setError("");
+    setWallet(current=>current?{...current,address:null,receiving_enabled:false}:null);
     try{
-      const response=await capeRawFetch(capeApiBase()+"/api/bitcoin/wallet-status",{method:"GET",headers:{"Cache-Control":"no-store"}},20000);
+      const base=capeApiBase();
+      const response=await capeRawFetch(base+"/api/bitcoin/wallet-status",{method:"GET",headers:{"Cache-Control":"no-store"}},20000);
       const data=await response.json().catch(()=>({}));
       if(!response.ok||data.ok!==true)throw new Error(data.error||"Bitcoin wallet status is unavailable.");
-      setWallet(data);
-    }catch(err){setError(err&&err.message?err.message:"Bitcoin wallet status is unavailable.");}
-    finally{setLoading(false);}
+      if(data.wallet_status==="not_provisioned"){
+        setWallet(data);
+        return;
+      }
+      // The address tab never trusts the saved copy. Every open and every
+      // refresh asks the backend to fetch the current address from Fystack Production.
+      const addressResponse=await capeRawFetch(base+"/api/bitcoin/deposit-address",{method:"GET",headers:{"Cache-Control":"no-store","Pragma":"no-cache"}},20000);
+      const addressData=await addressResponse.json().catch(()=>({}));
+      if(!addressResponse.ok||addressData.ok!==true||!addressData.address)throw new Error(addressData.error||"Fystack could not refresh your Bitcoin address. Please retry.");
+      setWallet({...data,address:addressData.address,receiving_enabled:true,address_source:addressData.source||"fystack_production",address_refreshed_at:addressData.refreshed_at||null});
+    }catch(err){
+      setWallet(current=>current?{...current,address:null,receiving_enabled:false}:null);
+      setError(err&&err.message?err.message:"Bitcoin address could not be refreshed from Fystack.");
+    }finally{setLoading(false);}
   };
   p.useEffect(()=>{load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")load()},30000);return()=>window.clearInterval(timer)},[]);
   const copyAddress=async()=>{
@@ -92,12 +105,12 @@ function BitcoinDepositPage(){
   const entries=Array.isArray(wallet&&wallet.transactions)?wallet.transactions:[];
   return f("div",{className:"fade-up max-w-[980px] mx-auto px-4 sm:px-6 py-8 sm:py-12",children:[
     l("p",{className:"eyebrow",children:"ACCOUNT • BITCOIN"}),
-    l("h1",{className:"text-[clamp(32px,4vw,48px)] mt-3",children:"Your Bitcoin wallet"}),
+    l("h1",{className:"text-[clamp(32px,4vw,48px)] mt-3",children:"Your Bitcoin address & wallet"}),
     l("p",{className:"text-white/80 mt-3 text-[15px] max-w-[760px]",children:"Your customer Hyper wallet and Bitcoin Mainnet address are retrieved from Cape Oreo's verified Fystack wallet record."}),
     f("div",{className:"glass p-5 sm:p-6 mt-5",children:[
       f("div",{className:"flex flex-wrap items-center justify-between gap-3",children:[
         l("div",{className:"pill",children:"BITCOIN MAINNET • BTC"}),
-        f("button",{type:"button",onClick:load,disabled:loading,className:"btn-glass px-4 py-2 text-[13px] disabled:opacity-50",children:loading?"Refreshing…":"Refresh wallet"})
+        f("button",{type:"button",onClick:load,disabled:loading,className:"btn-glass px-4 py-2 text-[13px] disabled:opacity-50",children:loading?"Refreshing from Fystack…":"Refresh from Fystack"})
       ]}),
       error?l("p",{className:"text-[#FF9A9A] mt-4",children:error}):null,
       loading&&!wallet?l("p",{className:"text-white/70 mt-4",children:"Loading your Fystack wallet…"}):null,
@@ -109,6 +122,7 @@ function BitcoinDepositPage(){
         ready?f("div",{className:"mt-5 rounded-xl border border-[#00E5FF]/30 bg-[#00E5FF]/5 p-4",children:[
           l("p",{className:"text-xs font-bold tracking-wider text-[#00E5FF]",children:"YOUR BITCOIN DEPOSIT ADDRESS"}),
           l("p",{className:"font-mono text-[14px] sm:text-[16px] break-all mt-3 select-all",children:wallet.address}),
+          l("p",{className:"text-[11px] text-white/55 mt-2",children:"Live source: Fystack Production"+(wallet.address_refreshed_at?" • Refreshed "+String(wallet.address_refreshed_at).replace("T"," ").replace("Z"," UTC"):"")}),
           f("button",{type:"button",onClick:copyAddress,className:"btn-gold px-5 py-3 mt-4",children:"Copy Bitcoin address"}),
           copyState?l("p",{className:"text-sm text-[#86EFAC] mt-2",children:copyState}):null,
           l("p",{className:"text-xs text-white/65 mt-3",children:"Send Bitcoin (BTC) on Bitcoin Mainnet only. Sending another asset or using another network may result in permanent loss."})
