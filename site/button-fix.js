@@ -211,7 +211,7 @@ Rules:
         var li=document.createElement("li");li.textContent=item;list.appendChild(li);
       });
     }
-    warning.textContent="Verified customers with an assigned Fystack Hyper wallet can view supported deposit addresses and refreshed asset balances. Bitcoin withdrawals can be requested from confirmed BTC balances and proceed through Cape Oreo review and Fystack signer approval. Broker trade execution and identity-document verification are not part of these account tools. No investment return is promised.";
+    warning.textContent="Verified customers with an assigned receiving wallet can view supported deposit addresses and confirmed asset balances. Bitcoin withdrawals can be requested from confirmed BTC balances and proceed through Cape Oreo review and additional security approval. Broker trade execution and identity-document verification are not part of these account tools. No investment return is promised.";
     actions.appendChild(support);actions.appendChild(close);
     panel.appendChild(title);panel.appendChild(intro);panel.appendChild(note);
     if(list.children.length)panel.appendChild(list);
