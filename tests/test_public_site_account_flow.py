@@ -148,11 +148,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn("Service connection:", helper)
         self.assertNotIn("Health-check latency", helper)
         self.assertNotIn("Health checks recorded", helper)
-        self.assertNotIn("sessionStorage", helper)
+        self.assertNotIn("Login stores a token in this tab", helper)
         self.assertNotIn("Market data refresh interval", helper)
         self.assertNotIn("Owner-verified payouts", helper)
         self.assertIn('var TABS = [["support","Support"],["status","Status & FAQs"],["referral","Referral"],["plans","Plans & Payouts"]];', helper)
-        self.assertIn("Digital-asset receiving addresses and confirmed deposits are available", helper)
+        self.assertIn("Customers with an assigned receiving wallet can view supported digital-asset addresses.", helper)
         self.assertIn("Bitcoin withdrawal requests are available from confirmed balances", helper)
 
     def test_registration_copy_matches_email_verified_self_service_access(self):
