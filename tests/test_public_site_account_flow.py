@@ -119,10 +119,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_mobile_navigation_is_accessible_and_fits_short_viewports(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn('"aria-controls":"public-mobile-menu"', bundle)
+        self.assertIn('"aria-controls":CA==="dashboard"&&K?"customer-dashboard-navigation":"public-mobile-menu"', bundle)
         self.assertIn('id:"public-mobile-menu"', bundle)
-        self.assertIn('"aria-controls":"customer-dashboard-navigation"', bundle)
+        self.assertIn('"aria-controls":CA==="dashboard"&&K?"customer-dashboard-navigation":"public-mobile-menu"', bundle)
         self.assertIn('id:"customer-dashboard-navigation"', bundle)
+        self.assertIn('className:"site-mobile-menu-toggle lg:hidden', bundle)
         self.assertIn("customer-dashboard-sidebar is-open block fixed", bundle)
         mobile_css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn("width: min(82vw, 330px) !important", mobile_css)
@@ -167,20 +168,22 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("HISTORICAL PAYOUT RECEIPTS", bundle)
         self.assertIn("Historical receipt records", homepage)
 
-    def test_dashboard_drawer_has_internal_close_button_and_compact_mobile_width(self):
+    def test_dashboard_drawer_uses_header_close_and_compact_mobile_width(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         index = Path("site/index.html").read_text(encoding="utf-8")
         sw = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn('!af&&f("button"', bundle)
-        self.assertIn('"aria-label":"Open dashboard menu"', bundle)
-        self.assertIn('"aria-label":"Close dashboard menu"', bundle)
-        self.assertIn("customer-dashboard-close", bundle)
+        self.assertIn('if(CA==="dashboard"&&K)Ju(!af);else r(!u)', bundle)
+        self.assertIn('aria-label":CA==="dashboard"&&K?', bundle)
+        self.assertNotIn('!af&&f("button"', bundle)
+        self.assertNotIn('"aria-label":"Open dashboard menu"', bundle)
+        self.assertIn('af&&f("button",{type:"button","aria-label":"Close dashboard menu"', bundle)
+        self.assertNotIn("customer-dashboard-close", bundle)
         self.assertIn("width: min(82vw, 330px) !important", css)
         self.assertIn("right: auto !important", css)
         self.assertIn("top: calc(var(--co-safe-top) + var(--co-site-header-height)) !important", css)
         self.assertIn("#root > div > header", css)
-        self.assertIn('mobile-layout.css?v=20261224-mobile-v3', index)
+        self.assertIn('mobile-layout.css?v=20261224-mobile-v4', index)
         self.assertIn("'./mobile-layout.css'", sw)
 
     def test_help_button_sits_above_mobile_browser_toolbar(self):
@@ -192,11 +195,12 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         homepage = Path("site/index.html").read_text(encoding="utf-8")
         mobile_css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn("customer-dashboard-shell", bundle)
-        self.assertIn("customer-dashboard-menu-toggle", bundle)
+        self.assertIn("site-mobile-menu-toggle", bundle)
+        self.assertNotIn('!af&&f("button"', bundle)
         self.assertIn("customer-dashboard-sidebar is-open", bundle)
         self.assertIn('"aria-label":"Dashboard navigation"', bundle)
         self.assertIn("customer-dashboard-content", bundle)
-        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v3"', homepage)
+        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v4"', homepage)
         self.assertIn("@media (max-width: 1023px)", mobile_css)
         self.assertIn("100dvh", mobile_css)
         self.assertIn("--co-safe-top: env(safe-area-inset-top, 0px)", mobile_css)
@@ -204,13 +208,31 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("min-height: 48px", mobile_css)
         self.assertIn("prefers-reduced-motion", mobile_css)
 
+    def test_mobile_navigation_uses_one_header_control_for_public_and_dashboard_pages(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn('className:"site-mobile-menu-toggle lg:hidden', bundle)
+        self.assertIn('onClick:()=>{if(CA==="dashboard"&&K)Ju(!af);else r(!u)}', bundle)
+        self.assertIn('aria-expanded":CA==="dashboard"&&K?af:u', bundle)
+        self.assertIn('aria-controls":CA==="dashboard"&&K?"customer-dashboard-navigation":"public-mobile-menu"', bundle)
+        self.assertNotIn('!af&&f("button"', bundle)
+        self.assertIn('af&&f("button",{type:"button","aria-label":"Close dashboard menu"', bundle)
+        self.assertIn('p.useEffect(()=>{if(K&&(CA==="login"||CA==="register")){hA("dashboard");Rn("overview")}r(false);Ju(false);i(false)},[K,CA])', bundle)
+        self.assertIn("position: fixed !important", css)
+        self.assertIn("max-height: calc(100dvh - var(--co-safe-top) - var(--co-site-header-height) - var(--co-safe-bottom) - 20px) !important", css)
+        self.assertIn("grid-template-columns: minmax(0, 1fr) !important", css)
+        self.assertIn("overflow-y: auto !important", css)
+
     def test_signed_in_dashboard_uses_only_one_mobile_menu(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
-        self.assertIn('K&&CA==="dashboard"?null:l("button",{"aria-label":"Menu"', bundle)
-        self.assertIn('u&&!(K&&CA==="dashboard")&&f("div",{id:"public-mobile-menu"', bundle)
-        self.assertIn("position: fixed !important", css)
-        self.assertIn("top: calc(var(--co-safe-top) + 8px) !important", css)
+        self.assertEqual(bundle.count('className:"site-mobile-menu-toggle lg:hidden'), 1)
+        self.assertIn('onClick:()=>{if(CA==="dashboard"&&K)Ju(!af);else r(!u)}', bundle)
+        self.assertIn('u&&!(CA==="dashboard"&&K)&&f("div",{id:"public-mobile-menu"', bundle)
+        self.assertNotIn('!af&&f("button"', bundle)
+        self.assertNotIn("customer-dashboard-menu-toggle", bundle)
+        self.assertIn("#root #public-mobile-menu", css)
+        self.assertIn("max-height: calc(100dvh - var(--co-safe-top) - var(--co-site-header-height) - var(--co-safe-bottom) - 20px) !important", css)
         self.assertIn("customer-dashboard-sidebar.is-open", css)
 
     def test_market_and_activity_tables_keep_their_width_on_mobile(self):
@@ -671,7 +693,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v41-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v42-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)

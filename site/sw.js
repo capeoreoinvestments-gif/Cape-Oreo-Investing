@@ -5,7 +5,7 @@ Fixes:
 - Keep a cached fallback only when the network is unavailable.
 - Never cache API, backend, market, owner/editor pages.
 */
-const CACHE = 'cape-oreo-v41-shell';
+const CACHE = 'cape-oreo-v42-shell';
 const SHELL = ['./', './index.html', './upgrades.js', './button-fix.js', './live-fix-v2.js', './quality-pass.js', './security-ui.js', './mobile-layout.css', './js/cape-inline-0.js', './js/cape-inline-1.js', './js/cape-inline-2.js', './js/cape-inline-3.js'];
 const NEVER_CACHE = ['/api/', 'onrender.com', 'coingecko', 'binance', 'tronscan', 'alternative.me', 'frankfurter', 'yahoo', 'supabase.co', '/rest/', '/auth/', 'owner.html', 'owner.js', 'editor.html', 'editor.js'];
 self.addEventListener('install', (event) => {

@@ -960,3 +960,104 @@ body {
     white-space: normal;
   }
 }
+
+
+/* Single page-aware mobile navigation controller v4 */
+@media (max-width: 1023px) {
+  #root .site-mobile-menu-toggle {
+    position: relative !important;
+    display: grid !important;
+    place-items: center !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 2 !important;
+    line-height: 1;
+    touch-action: manipulation;
+  }
+
+  /* The old in-content dashboard hamburger is deliberately retired. */
+  #root .customer-dashboard-menu-toggle {
+    display: none !important;
+  }
+
+  #root #public-mobile-menu {
+    position: fixed !important;
+    top: calc(var(--co-safe-top) + var(--co-site-header-height) + 8px) !important;
+    right: max(12px, var(--co-safe-right)) !important;
+    bottom: auto !important;
+    left: auto !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-content: start;
+    width: min(360px, calc(100vw - 24px)) !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 24px) !important;
+    height: auto !important;
+    max-height: calc(100dvh - var(--co-safe-top) - var(--co-site-header-height) - var(--co-safe-bottom) - 20px) !important;
+    margin: 0 !important;
+    padding: 10px !important;
+    gap: 6px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid rgba(0,229,255,.28) !important;
+    border-radius: 16px !important;
+    background: rgba(8,15,36,.985) !important;
+    box-shadow: 0 18px 52px rgba(0,0,0,.55) !important;
+    z-index: 100100 !important;
+  }
+
+  #root #public-mobile-menu > button {
+    display: flex !important;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    padding: 12px 14px !important;
+    border-radius: 11px !important;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+    font-size: 14px !important;
+    touch-action: manipulation;
+  }
+
+  #root .customer-dashboard-overlay {
+    top: calc(var(--co-safe-top) + var(--co-site-header-height)) !important;
+    right: 0 !important;
+    bottom: var(--co-safe-bottom) !important;
+    left: 0 !important;
+    z-index: 100000 !important;
+  }
+
+  #root .customer-dashboard-sidebar.is-open {
+    top: calc(var(--co-safe-top) + var(--co-site-header-height)) !important;
+    right: auto !important;
+    bottom: var(--co-safe-bottom) !important;
+    left: 0 !important;
+    max-height: calc(100dvh - var(--co-safe-top) - var(--co-site-header-height) - var(--co-safe-bottom)) !important;
+    z-index: 100001 !important;
+  }
+
+  #root .customer-dashboard-content {
+    padding-top: 0 !important;
+  }
+}
+@media (max-width: 380px) {
+  #root #public-mobile-menu {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    right: 10px !important;
+  }
+}
