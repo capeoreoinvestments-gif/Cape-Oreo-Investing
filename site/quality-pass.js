@@ -16,7 +16,7 @@
     // their menu links, quick actions, address-copy controls or request forms.
     // The only blocked actions are capabilities that still have no execution API.
     if(/^(buy \/ sell|buy|sell|add asset|place order|execute trade|trade|trade now|open trade|confirm trade|rebalance|allocate|invest|invest now|start investing|confirm order)$/.test(label))
-      return {feature:"trading",message:"Market information is available, but broker trade execution is not connected. No trade was placed."};
+      return {feature:"trading",message:"Trade orders cannot be placed through this account. No trade was submitted and no funds or holdings were changed."};
     if(/^(send \/ transfer|send|transfer|send assets|send funds|confirm transfer)$/.test(label))
       return {feature:"transfer",message:"Internal asset transfers are not part of the current account flow. Use the supported Bitcoin withdrawal request for BTC payouts."};
     return null;
