@@ -237,6 +237,12 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("The address service took too long to respond.", page)
         self.assertNotIn("setAddresses([])", page)
 
+    def test_public_mobile_menu_is_compact_and_stacked(self):
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn("grid-template-columns: minmax(0, 1fr) !important", css)
+        self.assertIn("width: min(360px, calc(100vw - 24px))", css)
+        self.assertIn("#root #public-mobile-menu > button", css)
+
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
