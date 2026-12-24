@@ -476,8 +476,9 @@
           }catch(e){out.textContent=e.message;out.style.color="#FCA5A5";}
         };
 } else if(tab==="fystack"){
-        body.innerHTML = card("<b>Fystack Production diagnostics</b><p style='font-size:13px;opacity:.82;'>Read-only checks of Production API access, Bitcoin Mainnet catalog, webhook-key match, wallet inventory, webhook inbox and transaction-read permission. These checks do not create wallets or addresses, move funds, credit balances, sign transactions or enable any money movement.</p>" + btn("co-fy-run","Run read-only checks") + "<div id='co-fy-out' role='status' aria-live='polite' style='font-size:13px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
-          + card("<b>Production safety</b><p style='font-size:13px;opacity:.82;margin-bottom:0;'>Deposits, Bitcoin settlement and withdrawals must remain disabled until the production migration is reconciled and backed up, customer wallet ownership is verified, webhook delivery is accepted, and the operational/security review is complete. Do not send funds to an address until the customer-facing deposit flow is explicitly activated.</p>");
+        body.innerHTML = card("<b>Fystack Production diagnostics</b><p style='font-size:13px;opacity:.82;'>Read-only checks of Production API access, Bitcoin Mainnet catalog, webhook-key match, wallet inventory, webhook inbox and transaction-read permission. These checks do not move funds, credit balances, sign transactions or enable money movement.</p>" + btn("co-fy-run","Run read-only checks") + "<div id='co-fy-out' role='status' aria-live='polite' style='font-size:13px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
+          + card("<b>Existing Fystack wallet</b><p style='font-size:13px;opacity:.82;'>Inspect the existing provider wallet and its ownership state. No wallet will be created or replaced. Provider IDs are shown only for owner reconciliation; they do not prove customer ownership.</p>" + btn("co-fy-wallets","Load existing wallet inventory") + "<div id='co-fy-wallet-list' style='font-size:13px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;'></div><p style='font-size:12px;opacity:.72;'>Bind the wallet only after independently verifying the customer relationship and unused status. Never infer ownership from a provider user ID alone.</p>")
+          + card("<b>Production safety</b><p style='font-size:13px;opacity:.82;margin-bottom:0;'>Deposits, Bitcoin settlement and withdrawals remain disabled. Customer-facing address access stays off until the customer ownership record is verified.</p>");
         async function fystackCheck(path){
           try{
             return await api(path,{allowErrorResponses:true,timeoutMs:30000});
@@ -488,6 +489,30 @@
         function line(label,good,detail){
           return "<div style='padding:10px 0;border-bottom:1px solid #243247;'><b style='color:"+(good?"#86EFAC":"#FCA5A5")+";'>"+(good?"PASS":"BLOCKED")+"</b> &nbsp; <b>"+esc(label)+"</b><div style='opacity:.82;margin-top:3px;'>"+esc(detail)+"</div></div>";
         }
+        document.getElementById("co-fy-wallets").onclick = async function(){
+          var button=document.getElementById("co-fy-wallets");
+          var target=document.getElementById("co-fy-wallet-list");
+          button.disabled=true;
+          button.textContent="Loading inventory…";
+          target.textContent="Reading existing provider wallet inventory. No wallet will be created or changed.";
+          try{
+            var inventory=await api("/api/owner/fystack/wallets?limit=100&offset=0");
+            var items=Array.isArray(inventory.wallets)?inventory.wallets:[];
+            if(!items.length){target.textContent="No provider wallets were returned.";return;}
+            target.innerHTML=items.map(function(item){
+              var detail=[
+                "Wallet ID: "+(item.wallet_id||"not supplied"),
+                "Provider user ID: "+(item.user_id||"not supplied"),
+                "Principal ID: "+(item.principal_id||"not supplied"),
+                "Wallet type: "+(item.wallet_type||"not supplied"),
+                "Purpose: "+(item.wallet_purpose||"not supplied"),
+                "Ownership: "+(item.ownership_status||"unbound")
+              ].join("\\n");
+              return "<div style='padding:10px;border:1px solid #334155;border-radius:10px;margin:8px 0;'><b>"+esc(item.wallet_type||"Provider wallet")+" · "+esc(item.ownership_status||"unbound")+"</b><pre style='font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;'>"+esc(detail)+"</pre></div>";
+            }).join("");
+          }catch(err){target.textContent=err.message||"Wallet inventory could not be loaded.";}
+          finally{button.disabled=false;button.textContent="Refresh existing wallet inventory";}
+        };
         document.getElementById("co-fy-run").onclick = async function(){
           var runButton=document.getElementById("co-fy-run");
           var out=document.getElementById("co-fy-out");
