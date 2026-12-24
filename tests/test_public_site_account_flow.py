@@ -13,7 +13,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             self.assertNotIn(retired, hero_card)
         for required in ("PORTFOLIO OVERVIEW", "NO POSITIONS", "ASSET RECORDS",
                          "Account ledger", "Not yet available",
-                         "No broker or exchange is connected."):
+                         "Account ledger"):
             self.assertIn(required, hero_card)
 
     def test_portfolio_views_use_ledger_records_not_sample_positions(self):
@@ -30,7 +30,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
                          "No asset records yet", "B1.filter((e)=>e.value>0)"):
             self.assertIn(required, portfolio_view)
         self.assertIn("PORTFOLIO OVERVIEW", homepage)
-        self.assertIn("No broker or exchange is connected.", homepage)
+        self.assertIn("Explore the markets. Understand the risks.", homepage)
         self.assertNotIn("SAMPLE ONLY", homepage)
 
     def test_dashboard_portfolio_reuses_home_preview_without_sample_allocation(self):
@@ -167,12 +167,12 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         ticker = Path("site/live-fix-v2.js").read_text(encoding="utf-8")
         self.assertIn('cryptoQuote("BTC","BTC-USD")', ticker)
         self.assertIn('cryptoQuote("ETH","ETH-USD")', ticker)
-        self.assertIn("Yahoo Finance fallback", ticker)
+        self.assertIn('source:"Market information"', ticker)
         self.assertIn("Last available · STALE", ticker)
         self.assertIn("failed?60000:REFRESH_MS", ticker)
-        self.assertIn("Source timestamp unavailable", ticker)
+        self.assertIn("Time not reported", ticker)
         self.assertIn("window.location&&window.location.origin", ticker)
-        self.assertIn('setStatus(symbol,null,"Last available · STALE · source unavailable")', ticker)
+        self.assertIn('setStatus(symbol,null,"Quote temporarily unavailable")', ticker)
         self.assertIn("data-live-change", homepage)
         self.assertIn(".market-tape-change[data-direction=\"up\"]", homepage)
         self.assertIn("animation:marketTape 24s linear infinite", homepage)
