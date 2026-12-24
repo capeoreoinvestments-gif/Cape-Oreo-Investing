@@ -128,6 +128,20 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("overscroll-contain", bundle)
         self.assertIn('className:"hidden sm:block px-3 sm:px-4 py-2', bundle)
 
+    def test_static_home_and_help_hub_hide_disabled_notices_and_internal_urls(self):
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        help_hub = Path("site/upgrades.js").read_text(encoding="utf-8")
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("Customers with an assigned receiving wallet", homepage)
+        self.assertNotIn("Deposits, withdrawals, trading, asset transfers and identity verification are currently disabled", homepage)
+        self.assertNotIn("Deposits and withdrawals are currently disabled", homepage)
+        self.assertNotIn("Service connection:", help_hub)
+        self.assertNotIn("co-hub-api", help_hub)
+        self.assertNotIn("No broker or exchange is connected.", homepage)
+        self.assertNotIn("No broker or exchange is connected.", bundle)
+        self.assertIn("ABOUT CAPE OREO INVESTING", bundle)
+        self.assertNotIn("CURRENT WEBSITE GUIDE", bundle)
+
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
