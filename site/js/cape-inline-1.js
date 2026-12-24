@@ -785,7 +785,7 @@ f("div",{className:"rounded-xl border border-white/10 bg-white/[.04] p-3",childr
 f("div",{className:"rounded-xl border border-white/10 bg-white/[.04] p-3",children:[l("span",{className:"block text-[9px] text-white/55 tracking-wider",children:"ALLOCATION"}),l("b",{className:"block text-[13px] mt-1",children:"—"})]}),
 f("div",{className:"rounded-xl border border-white/10 bg-white/[.04] p-3",children:[l("span",{className:"block text-[9px] text-white/55 tracking-wider",children:"RETURNS"}),l("b",{className:"block text-[13px] mt-1",children:"—"})]})
 ]}),
-l("p",{className:"text-[11px] leading-relaxed text-white/55 mt-4 border-t border-white/10 pt-3",children:"No broker or exchange is connected. This view does not represent assets held, traded or managed."}),
+l("p",{className:"text-[11px] leading-relaxed text-white/55 mt-4 border-t border-white/10 pt-3",children:"This view shows account records only. It does not represent brokerage holdings, executed trades or assets held on your behalf."}),
 l("button",{onClick:()=>XA("dashboard"),className:"mt-4 w-full py-3.5 rounded-lg bg-white text-[#020617] font-extrabold",children:"View Dashboard →"})
 ]})})]})]}),l("div",{className:"divider-neon"}),X.showLiveMarket&&l("section",{className:"market-tape","aria-label":"Live market prices",children:[
 l("div",{className:"market-tape-head",children:[
