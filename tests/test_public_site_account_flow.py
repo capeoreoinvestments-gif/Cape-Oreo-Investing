@@ -63,6 +63,20 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("refreshMountedMarketTape", live)
         self.assertIn("data-market-symbol", live)
 
+    def test_wallet_deposit_and_bitcoin_withdrawal_actions_are_not_blocked_by_quality_pass(self):
+        quality = Path("site/quality-pass.js").read_text(encoding="utf-8")
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("Deposit and BTC withdrawal now have real customer pages", quality)
+        self.assertNotIn('feature:"deposit"', quality)
+        self.assertNotIn('feature:"withdrawal"', quality)
+        self.assertIn('feature:"trading"', quality)
+        self.assertIn('feature:"transfer"', quality)
+        self.assertIn("function CryptoDepositAddressesPage()", bundle)
+        self.assertIn("function BitcoinWithdrawalsPage()", bundle)
+        self.assertIn('["deposits","Deposit Addresses",null]', bundle)
+        self.assertIn('["withdrawals","Withdrawals",null]', bundle)
+        self.assertNotIn("bitcoin-wallet-dashboard.js", Path("site/index.html").read_text(encoding="utf-8"))
+
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         homepage = Path("site/index.html").read_text(encoding="utf-8")
