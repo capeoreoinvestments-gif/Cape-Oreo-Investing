@@ -172,7 +172,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("customer-dashboard-shell", bundle)
         self.assertIn("customer-dashboard-menu-toggle", bundle)
         self.assertIn("customer-dashboard-sidebar is-open", bundle)
-        self.assertIn('aria-label:"Dashboard navigation"', bundle)
+        self.assertIn('"aria-label":"Dashboard navigation"', bundle)
         self.assertIn("customer-dashboard-content", bundle)
         self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v1"', homepage)
         self.assertIn("@media (max-width: 1023px)", mobile_css)
