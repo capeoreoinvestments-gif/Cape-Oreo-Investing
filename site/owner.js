@@ -30,8 +30,10 @@
           renderGate();
           throw new Error("Owner session expired. Enter your passcode again.");
         }
+        if(opts.allowErrorResponses) return {httpStatus:res.status,data:j};
         throw new Error(j.error || ("Request failed: " + res.status));
       }
+      if(opts.allowErrorResponses) return {httpStatus:res.status,data:j};
       return j;
     }catch(e){
       if(e && (e.name === "AbortError" || /abort/i.test(String(e.message||"")))) throw new Error("Backend is taking too long (it may be waking up). Wait a few seconds and try again.");
@@ -47,7 +49,7 @@
     return false;
   }
   function ownerBody(extra){ var o = {}; for(var k in extra) o[k]=extra[k]; return o; }
-  var TABS = [["overview","Overview"],["users","Users"],["deposits","Deposits"],["withdrawals","Withdrawals"],["wallets","Wallets"],["bank","Bank"],["payouts","Payouts"],["tickets","Tickets"],["markets","Markets"],["settings","Site Settings"],["editor","Editor"],["legal","Legal"],["analytics","Analytics"],["security","Security"]];
+  var TABS = [["overview","Overview"],["users","Users"],["deposits","Deposits"],["withdrawals","Withdrawals"],["wallets","Wallets"],["bank","Bank"],["payouts","Payouts"],["tickets","Tickets"],["markets","Markets"],["settings","Site Settings"],["editor","Editor"],["legal","Legal"],["analytics","Analytics"],["security","Security"],["fystack","Fystack"]];
   var tab = "overview";
   function renderGate(){
     root.innerHTML = '<div style="max-width:520px;margin:40px auto;padding:24px;background:#0B1220;border:1px solid #1E293B;border-radius:16px;color:#fff;font-family:system-ui;">'
@@ -473,7 +475,74 @@
             out.style.color="#86EFAC";
           }catch(e){out.textContent=e.message;out.style.color="#FCA5A5";}
         };
-} else if(tab==="security"){
+} else if(tab==="fystack"){
+        body.innerHTML = card("<b>Fystack Production diagnostics</b><p style='font-size:13px;opacity:.82;'>Read-only checks of Production API access, Bitcoin Mainnet catalog, webhook-key match, wallet inventory, webhook inbox and transaction-read permission. These checks do not create wallets or addresses, move funds, credit balances, sign transactions or enable any money movement.</p>" + btn("co-fy-run","Run read-only checks") + "<div id='co-fy-out' role='status' aria-live='polite' style='font-size:13px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
+          + card("<b>Production safety</b><p style='font-size:13px;opacity:.82;margin-bottom:0;'>Deposits, Bitcoin settlement and withdrawals must remain disabled until the production migration is reconciled and backed up, customer wallet ownership is verified, webhook delivery is accepted, and the operational/security review is complete. Do not send funds to an address until the customer-facing deposit flow is explicitly activated.</p>");
+        async function fystackCheck(path){
+          try{
+            return await api(path,{allowErrorResponses:true,timeoutMs:30000});
+          }catch(err){
+            return {httpStatus:0,data:{error:err && err.message ? err.message : "Request failed"}};
+          }
+        }
+        function line(label,good,detail){
+          return "<div style='padding:10px 0;border-bottom:1px solid #243247;'><b style='color:"+(good?"#86EFAC":"#FCA5A5")+";'>"+(good?"PASS":"BLOCKED")+"</b> &nbsp; <b>"+esc(label)+"</b><div style='opacity:.82;margin-top:3px;'>"+esc(detail)+"</div></div>";
+        }
+        document.getElementById("co-fy-run").onclick = async function(){
+          var runButton=document.getElementById("co-fy-run");
+          var out=document.getElementById("co-fy-out");
+          if(!out)return;
+          runButton.disabled=true;
+          runButton.textContent="Checking Production…";
+          out.textContent="Running bounded, read-only checks. No wallet or transaction operation will be submitted.";
+          var checks=await Promise.all([
+            fystackCheck("/api/owner/fystack/bitcoin-config"),
+            fystackCheck("/api/owner/fystack/webhook-key-status"),
+            fystackCheck("/api/owner/fystack/wallets?limit=100&offset=0"),
+            fystackCheck("/api/owner/fystack/webhooks?limit=1&offset=0"),
+            fystackCheck("/api/owner/fystack/transactions?direction=in&status=pending&status=confirmed&status=failed&limit=1&offset=0"),
+            fystackCheck("/api/capabilities")
+          ]);
+          if(!document.getElementById("co-fy-out"))return;
+          var c=checks[0],k=checks[1],w=checks[2],h=checks[3],t=checks[4],cap=checks[5];
+          var rows=[];
+          var configOK=c.httpStatus===200&&c.data&&c.data.ok===true;
+          var networks=configOK&&Array.isArray(c.data.network_matches)?c.data.network_matches:[];
+          var assets=configOK&&Array.isArray(c.data.asset_matches)?c.data.asset_matches:[];
+          var rpcHealthy=networks.some(function(n){return n&&n.is_rpc_active===true&&n.rpc_health_status==="healthy"&&n.disabled===false;});
+          rows.push(line("Fystack Production API / Bitcoin catalog",configOK,
+            configOK?("BTC Mainnet catalog entries: "+networks.length+"; qualifying native BTC assets: "+assets.length+"; RPC healthy: "+(rpcHealthy?"yes":"no")+". Provider catalog readiness: "+(c.data.ready_for_address_issuance?"yes":"no")+"; this does not prove customer ownership.")
+            :(c.data&&c.data.error?c.data.error:"HTTP "+c.httpStatus+" — provider catalog could not be verified.")));
+          var keyOK=k.httpStatus===200&&k.data&&k.data.matches_provider===true;
+          rows.push(line("Fystack webhook verification key",keyOK,
+            keyOK?"Render's configured Ed25519 public key matches the Fystack Production workspace key. Neither key was displayed."
+            :(k.data&&k.data.matches_provider===false?(k.data.configured===false?"Render webhook public key is missing or malformed.":"Configured key does not match the provider key."):(k.data&&k.data.error?k.data.error:"HTTP "+k.httpStatus+" — key match not verified."))));
+          var walletOK=w.httpStatus===200&&w.data&&w.data.ok===true;
+          var statuses={unbound:0,pending:0,verified:0,suspended:0,rejected:0};
+          if(walletOK&&Array.isArray(w.data.wallets)){
+            w.data.wallets.forEach(function(item){var st=String(item.ownership_status||"unbound");statuses[st]=(statuses[st]||0)+1;});
+          }
+          rows.push(line("Fystack wallet inventory and ownership records",walletOK&&w.data.binding_records_available===true,
+            walletOK?("Provider wallets returned: "+Number(w.data.count||0)+"; ownership table available: "+(w.data.binding_records_available?"yes":"no")+"; verified bindings: "+statuses.verified+"; unbound: "+statuses.unbound+"; pending: "+statuses.pending+". No wallet IDs or customer details are displayed.")
+            :(w.data&&w.data.error?w.data.error:"HTTP "+w.httpStatus+" — inventory could not be reconciled.")));
+          var inboxOK=h.httpStatus===200&&h.data&&h.data.ok===true;
+          rows.push(line("Production webhook inbox / migration",inboxOK,
+            inboxOK?"Webhook inbox table is readable; the migration component required by this endpoint is present."
+            :(h.data&&h.data.error?h.data.error:"HTTP "+h.httpStatus+" — webhook inbox not verified; reconcile and apply the migration only after backup.")));
+          var txOK=t.httpStatus===200&&t.data&&t.data.ok===true;
+          rows.push(line("Fystack transaction read permission",txOK,
+            txOK?("Read-only transaction endpoint responded; records returned: "+Number(t.data.count||0)+".")
+            :(t.data&&t.data.error?t.data.error:"HTTP "+t.httpStatus+" — transaction-read permission or provider connection not verified.")));
+          var capsOK=cap.httpStatus===200&&cap.data;
+          var moneyDisabled=capsOK&&cap.data.deposits_enabled===false&&cap.data.bitcoin_deposits_enabled===false&&cap.data.bitcoin_settlement_enabled===false&&cap.data.bitcoin_withdrawals_enabled===false&&cap.data.withdrawals_enabled===false;
+          rows.push(line("Money-movement safety switches",moneyDisabled,
+            capsOK?("Deposits: "+(cap.data.deposits_enabled?"ON":"OFF")+"; Bitcoin deposits: "+(cap.data.bitcoin_deposits_enabled?"ON":"OFF")+"; Bitcoin settlement: "+(cap.data.bitcoin_settlement_enabled?"ON":"OFF")+"; Bitcoin withdrawals: "+(cap.data.bitcoin_withdrawals_enabled?"ON":"OFF")+"; withdrawals: "+(cap.data.withdrawals_enabled?"ON":"OFF")+".")
+            :"Capabilities endpoint could not be verified."));
+          out.innerHTML=rows.join("")+"<p style='margin-top:14px;color:#CBD5E1;'>A PASS confirms only the named read-only check. It does not authorize customer wallet assignment, address issuance, settlement, signing or broadcasting.</p>";
+          runButton.disabled=false;
+          runButton.textContent="Run checks again";
+        };
+      } else if(tab==="security"){
         body.innerHTML = card("<b>Security — Rotate signing key (owner)</b><p style='font-size:13px;opacity:.8;'>Rotation takes effect immediately and invalidates all existing user login sessions. Users must sign in again. Only rotate when you intend to force fresh logins.</p>" + btn("co-sec-rot","Rotate Key") + "<div id='co-sec-out' style='font-size:12px;opacity:.8;margin-top:8px;'></div>")
           + card("<b>Failed logins / Audit</b><br><button id='co-sec-audit' style='padding:8px 12px;border-radius:999px;border:1px solid #334155;background:#0B1220;color:#fff;cursor:pointer;'>Load Security Activity</button><div id='co-sec-audit-out' style='font-size:12px;opacity:.8;margin-top:8px;white-space:pre-wrap;'></div>");
         document.getElementById("co-sec-rot").onclick = async function(){ if(!confirm("Rotate the signing key now? This will invalidate all existing user login sessions, and users will need to sign in again.")) return; try{ var j = await api("/api/security/rotate", {method:"POST", body: ownerBody({})}); document.getElementById("co-sec-out").textContent = j.message || "Rotated"; }catch(e){ document.getElementById("co-sec-out").textContent = e.message; } };
