@@ -801,3 +801,134 @@ body {
     font-size: 14px !important;
   }
 }
+
+
+/* Mobile navigation, data table and deposit-refresh corrections v3 */
+@media (max-width: 1023px) {
+  #root .customer-dashboard-shell {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+  }
+
+  #root .customer-dashboard-menu-toggle {
+    position: fixed !important;
+    top: calc(var(--co-safe-top) + 8px) !important;
+    right: max(12px, var(--co-safe-right)) !important;
+    left: auto !important;
+    bottom: auto !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    max-width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    margin: 0 !important;
+    z-index: 100002 !important;
+    box-shadow: 0 8px 26px rgba(0,0,0,.38);
+  }
+
+  #root .customer-dashboard-content {
+    padding-top: 14px !important;
+  }
+
+  #root .market-table-scroll,
+  #root .activity-table-scroll {
+    display: block;
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    border: 1px solid rgba(0,229,255,.16);
+    border-radius: 12px;
+    background: rgba(2,6,23,.42);
+  }
+
+  #root .customer-dashboard-content table.market-data-table {
+    display: table !important;
+    width: max-content !important;
+    min-width: 980px !important;
+    max-width: none !important;
+    table-layout: auto !important;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  #root .customer-dashboard-content table.market-data-table th,
+  #root .customer-dashboard-content table.market-data-table td {
+    min-width: 100px;
+    padding: 12px 14px;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  #root .customer-dashboard-content table.market-data-table th:first-child,
+  #root .customer-dashboard-content table.market-data-table td:first-child {
+    position: sticky;
+    left: 0;
+    min-width: 190px !important;
+    max-width: 220px;
+    white-space: normal;
+    overflow-wrap: break-word;
+    background: #0c142a;
+    z-index: 2;
+  }
+
+  #root .customer-dashboard-content table.market-data-table th:first-child {
+    z-index: 4;
+    background: #101b32;
+  }
+
+  #root .customer-dashboard-content table.activity-data-table {
+    display: table !important;
+    width: max-content !important;
+    min-width: 720px !important;
+    max-width: none !important;
+    table-layout: auto !important;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  #root .customer-dashboard-content table.activity-data-table th,
+  #root .customer-dashboard-content table.activity-data-table td {
+    min-width: 88px;
+    padding: 11px 12px;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  #root .customer-dashboard-content table.activity-data-table th:first-child,
+  #root .customer-dashboard-content table.activity-data-table td:first-child {
+    min-width: 150px;
+    max-width: 190px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #root .customer-dashboard-content table.activity-data-table td:first-child {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  #root .market-table-hint {
+    display: block;
+    text-align: right;
+    letter-spacing: .02em;
+  }
+}
+@media (max-width: 639px) {
+  #root .market-table-scroll,
+  #root .activity-table-scroll {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  #root .customer-dashboard-content table.market-data-table th:first-child,
+  #root .customer-dashboard-content table.market-data-table td:first-child {
+    min-width: 175px !important;
+  }
+}
