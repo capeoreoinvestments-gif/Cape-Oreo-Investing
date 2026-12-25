@@ -6,6 +6,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
     def test_portfolio_network_name_helper_is_defined_before_use(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn("function customerNetworkName(value)", bundle)
+        self.assertLess(bundle.index("function customerNetworkName(value)"), bundle.index("children:customerNetworkName(asset.network)"))
         self.assertIn("children:customerNetworkName(asset.network)", bundle)
         self.assertIn(r".replace(/\b\w/g", bundle)
 
