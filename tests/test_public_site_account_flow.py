@@ -3,6 +3,19 @@ import unittest
 
 
 class PublicAccountFlowCopyTests(unittest.TestCase):
+    def test_withdrawal_network_selector_uses_declared_networks_and_state_setters(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("function BitcoinWithdrawalsPage")
+        end = bundle.index("function CryptoDepositAddressesPage", start)
+        component = bundle[start:end]
+        self.assertIn("const networks=assets.filter(x=>x.symbol===symbol)", component)
+        self.assertIn("const x=networks.find(y=>y.network_id===e.target.value)", component)
+        self.assertIn("children:networks.map", component)
+        for stale in ("nets.find", "nets.map", "N(e.target.value)", "I(x?x.asset_id", "D(e.target.value)", 'D("")', "L(e.target.value)", "M(e.target.value)", "Q(e.target.checked)"):
+            self.assertNotIn(stale, component)
+        for setter in ("setNetworkId(e.target.value)", "setAssetId(x?x.asset_id", "setAddress(e.target.value)", "setLabel(e.target.value)", "setAmount(e.target.value)", "setConfirmed(e.target.checked)"):
+            self.assertIn(setter, component)
+
     def test_portfolio_network_name_helper_is_defined_before_use(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn("function customerNetworkName(value)", bundle)
@@ -314,10 +327,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261224-mobile-v5', homepage)
-        self.assertIn('cape-inline-1.js?v=20261225-dashboard-fix-v51', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v51-shell';", worker)
+        self.assertIn('cape-inline-1.js?v=20261225-withdrawal-networks-v52', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v52-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261224-mobile-v5'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-dashboard-fix-v51'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-withdrawal-networks-v52'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -811,7 +824,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v51-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v52-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
