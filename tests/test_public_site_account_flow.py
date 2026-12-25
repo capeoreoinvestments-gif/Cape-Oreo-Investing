@@ -49,10 +49,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         index = Path("site/index.html").read_text(encoding="utf-8")
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("mobile-layout.css?v=20261225-customer-layout-v6", index)
-        self.assertIn("cape-inline-1.js?v=20261225-session-layout-v54", index)
-        self.assertIn("const CACHE = 'cape-oreo-v54-shell';", worker)
+        self.assertIn("cape-inline-1.js?v=20261225-navigation-restore-v55", index)
+        self.assertIn("const CACHE = 'cape-oreo-v55-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-customer-layout-v6'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-session-layout-v54'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-navigation-restore-v55'", worker)
 
     def test_login_copy_matches_the_fourteen_day_tab_session(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -369,10 +369,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261225-customer-layout-v6', homepage)
-        self.assertIn('cape-inline-1.js?v=20261225-session-layout-v54', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v54-shell';", worker)
+        self.assertIn('cape-inline-1.js?v=20261225-navigation-restore-v55', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v55-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-customer-layout-v6'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-session-layout-v54'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-navigation-restore-v55'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -677,10 +677,20 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('In(HA),bc(""),setVerificationNoticeEmail(""),setResendVerificationFeedback(""),Ml(HA.name)', bundle)
         self.assertNotIn('bc("Registration request received.', bundle)
 
+    def test_customer_navigation_wins_over_delayed_initial_session_restore(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("const userNavigationIntentRef=p.useRef(false)", bundle)
+        self.assertIn('document.addEventListener("pointerdown",markRestoreIntent,true)', bundle)
+        self.assertIn('document.addEventListener("click",markRestoreIntent,true)', bundle)
+        self.assertIn('document.addEventListener("keydown",markRestoreIntent,true)', bundle)
+        self.assertIn('if(!userNavigationIntentRef.current&&z&&typeof z==="object")', bundle)
+        self.assertIn('if(!userNavigationIntentRef.current&&(!z||!z.user))', bundle)
+        self.assertIn("stopRestoreIntentTracking()", bundle)
+
     def test_public_page_renders_after_bounded_session_restore_wait(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn('let restoreFallback=window.setTimeout(()=>cv(!0),3000)', bundle)
-        self.assertIn('f2().catch(()=>{}).finally(()=>window.clearTimeout(restoreFallback))', bundle)
+        self.assertIn('f2().catch(()=>{}).finally(()=>{window.clearTimeout(restoreFallback);stopRestoreIntentTracking()})', bundle)
 
     def test_crypto_quotes_have_binance_fallback_when_primary_market_feed_is_missing(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -866,7 +876,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v54-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v55-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
