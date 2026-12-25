@@ -16,6 +16,13 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         for setter in ("setNetworkId(e.target.value)", "setAssetId(x?x.asset_id", "setAddress(e.target.value)", "setLabel(e.target.value)", "setAmount(e.target.value)", "setConfirmed(e.target.checked)"):
             self.assertIn(setter, component)
 
+    def test_withdrawal_action_button_wraps_on_narrow_screens(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("function BitcoinWithdrawalsPage")
+        end = bundle.index("function CryptoDepositAddressesPage", start)
+        component = bundle[start:end]
+        self.assertIn("min-w-0 max-w-full whitespace-normal break-words text-center leading-snug", component)
+
     def test_portfolio_network_name_helper_is_defined_before_use(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn("function customerNetworkName(value)", bundle)

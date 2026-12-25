@@ -174,7 +174,7 @@ function BitcoinWithdrawalsPage({email=""}={}){
     l("label",{className:"block text-[13px] font-bold",children:["Amount ("+symbol+")",l("input",{type:"number",min:"0",step:selected?String(1/Math.pow(10,Math.min(8,selected.decimals||8))):"0.00000001",value:amount,onChange:e=>setAmount(e.target.value),className:"dark-input mt-2",required:true})]}),
     l("label",{className:"flex items-start gap-3 text-sm",children:[l("input",{type:"checkbox",checked:confirmed,onChange:e=>setConfirmed(e.target.checked)}),l("span",{children:"I have checked the asset, network and destination address."})]}),
     error?l("p",{role:"alert",className:"text-red-300 text-sm",children:error}):null,message?l("p",{role:"status",className:"text-emerald-300 text-sm",children:message}):null,
-    f("button",{type:"submit",disabled:busy||!selected||Number(available)<=0||!confirmed||!address.trim()||(isBtc?!btcOn:!cryptoOn),className:"btn-gold w-full sm:w-auto px-6 py-3.5",children:busy?"Submitting…":(isBtc?btcOn:cryptoOn)?"Submit "+symbol+" withdrawal":"Withdrawals unavailable"}),
+    f("button",{type:"submit",disabled:busy||!selected||Number(available)<=0||!confirmed||!address.trim()||(isBtc?!btcOn:!cryptoOn),className:"btn-gold w-full sm:w-auto min-w-0 max-w-full whitespace-normal break-words text-center leading-snug px-6 py-3.5",children:busy?"Submitting…":(isBtc?btcOn:cryptoOn)?"Submit "+symbol+" withdrawal":"Withdrawals unavailable"}),
     !isBtc&&!cryptoOn?l("p",{className:"text-xs text-white/55",children:"You can manage addresses while the asset payout route is unavailable."}):null
    ]})
   ]}),
