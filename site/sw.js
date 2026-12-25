@@ -1,12 +1,12 @@
-/* Cape Oreo — Service Worker v54
+/* Cape Oreo — Service Worker v56
 Fixes:
 - Bump the shell cache so existing clients install a fresh shell after this release.
 - Use network-first for HTML and JavaScript so deployed frontend changes are not hidden by an old cache.
 - Keep a cached fallback only when the network is unavailable.
 - Never cache API, backend, market, owner/editor pages.
 */
-const CACHE = 'cape-oreo-v55-shell';
-const SHELL = ['./', './index.html', './upgrades.js', './button-fix.js', './live-fix-v2.js', './quality-pass.js', './security-ui.js', './mobile-layout.css', './mobile-layout.css?v=20261225-customer-layout-v6', './js/cape-inline-0.js', './js/cape-inline-1.js', './js/cape-inline-1.js?v=20261225-navigation-restore-v55', './js/cape-inline-2.js', './js/cape-inline-3.js'];
+const CACHE = 'cape-oreo-v56-shell';
+const SHELL = ['./', './index.html', './upgrades.js', './button-fix.js', './live-fix-v2.js', './quality-pass.js', './security-ui.js', './mobile-layout.css', './mobile-layout.css?v=20261225-customer-layout-v6', './js/cape-inline-0.js', './js/cape-inline-1.js', './js/cape-inline-1.js?v=20261225-post-login-nav-v56', './js/cape-inline-2.js', './js/cape-inline-3.js'];
 const NEVER_CACHE = ['/api/', 'onrender.com', 'coingecko', 'binance', 'tronscan', 'alternative.me', 'frankfurter', 'yahoo', 'supabase.co', '/rest/', '/auth/', 'owner.html', 'owner.js', 'editor.html', 'editor.js'];
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
