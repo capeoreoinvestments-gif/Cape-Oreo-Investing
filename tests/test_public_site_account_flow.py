@@ -82,7 +82,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('feature:"trading"', quality)
         self.assertIn('feature:"transfer"', quality)
         self.assertIn("function CryptoDepositAddressesPage()", bundle)
-        self.assertIn("function BitcoinWithdrawalsPage()", bundle)
+        self.assertIn("function BitcoinWithdrawalsPage({email=", bundle)
         self.assertIn('["deposits","Deposit",null]', bundle)
         self.assertIn('["withdrawals","Withdraw",null]', bundle)
         self.assertNotIn("bitcoin-wallet-dashboard.js", Path("site/index.html").read_text(encoding="utf-8"))
