@@ -34,7 +34,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn('children:"HISTORICAL PAYOUT RECEIPTS"', bundle)
         self.assertIn('id:"section-payouts"', bundle)
         self.assertIn('Fc.map((e,o)=>{let c=o+1;return f("a"', bundle)
-
+        self.assertIn('z.homePayoutsTitle="Payout History"', bundle)
+        self.assertIn('z.homePayoutsSubtitle="Every record below links to its transaction on the explorer, showing the amount and timing. Open one and check it for yourself."', bundle)
+        self.assertIn('v.payoutsTitle="Payout History"', bundle)
+        self.assertIn('v.payoutsSubtitle="Every record below links to its transaction on the explorer, showing the amount and timing. Open one and check it for yourself."', bundle)
     def test_payout_enhancer_keeps_only_the_react_receipt_list(self):
         enhancer = Path("site/quality-pass.js").read_text(encoding="utf-8")
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -167,10 +170,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         index = Path("site/index.html").read_text(encoding="utf-8")
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("mobile-layout.css?v=20261225-home-images-v7", index)
-        self.assertIn("cape-inline-1.js?v=20261225-homepage-cleanup-v61", index)
-        self.assertIn("const CACHE = 'cape-oreo-v61-shell';", worker)
+        self.assertIn("cape-inline-1.js?v=20261225-navigation-payout-v62", index)
+        self.assertIn("const CACHE = 'cape-oreo-v62-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-homepage-cleanup-v61'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-navigation-payout-v62'", worker)
 
     def test_login_copy_matches_the_fourteen_day_tab_session(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -420,8 +423,8 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             '"/api/transactions?limit=100"',
         ):
             self.assertIn(retained, homepage + bundle)
-        self.assertIn("20261225-homepage-cleanup-v61", homepage)
-        self.assertIn("20261225-homepage-cleanup-v61", service_worker)
+        self.assertIn("20261225-navigation-payout-v62", homepage)
+        self.assertIn("20261225-navigation-payout-v62", service_worker)
 
     def test_dashboard_drawer_uses_header_close_and_compact_mobile_width(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -525,10 +528,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261225-home-images-v7', homepage)
-        self.assertIn('cape-inline-1.js?v=20261225-homepage-cleanup-v61', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v61-shell';", worker)
+        self.assertIn('cape-inline-1.js?v=20261225-navigation-payout-v62', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v62-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-homepage-cleanup-v61'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-navigation-payout-v62'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -1009,13 +1012,18 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('Z4=async(e,o)=>{let result=await ga(e,o);return{...result,unreachable:result.status===0}}', bundle)
         self.assertIn('capeRawFetch(base+"/api/login"', bundle)
         self.assertIn('},30000),j=null', bundle)
-    def test_primary_navigation_scroll_resets_after_react_page_commit(self):
+    def test_primary_navigation_scroll_resets_document_containers_after_react_page_commit(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn(
-            'n(e),r(!1),i(!1);requestAnimationFrame(()=>requestAnimationFrame('
-            '()=>window.scrollTo({top:0,left:0,behavior:"instant"})))},jo=',
-            bundle,
-        )
+        helper_start = bundle.index("function resetNavigationScroll()")
+        helper_end = bundle.index("function Ah(", helper_start)
+        helper = bundle[helper_start:helper_end]
+        self.assertIn("document.scrollingElement||document.documentElement", helper)
+        self.assertIn("document.documentElement.scrollTop=0", helper)
+        self.assertIn("document.body.scrollTop=0", helper)
+        self.assertIn('window.scrollTo({top:0,left:0,behavior:"instant"})', helper)
+        self.assertIn("requestAnimationFrame(()=>{reset();requestAnimationFrame(reset)})", helper)
+        self.assertIn("window.setTimeout(reset,160)", helper)
+        self.assertIn('Of.current=null,n(e),r(!1),i(!1),resetNavigationScroll()', bundle)
 
     def test_transaction_history_uses_authenticated_backend_ledger_endpoint(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -1043,7 +1051,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v61-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v62-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
