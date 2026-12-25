@@ -270,10 +270,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261224-mobile-v5', homepage)
-        self.assertIn('cape-inline-1.js?v=20261224-menu-v43', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v43-shell';", worker)
+        self.assertIn('cape-inline-1.js?v=20261225-auth-referral-v44', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v44-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261224-mobile-v5'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261224-menu-v43'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-auth-referral-v44'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -285,6 +285,23 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("flex-direction: column !important", css)
         self.assertIn("overflow-y: auto !important", css)
         self.assertIn("max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 70px - env(safe-area-inset-bottom, 0px) - 24px) !important", css)
+
+    def test_referral_code_validator_accepts_legacy_and_backend_issued_codes(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        # Older account codes can contain 6 or 8 characters; the backend's
+        # current registration path can issue 16-character hexadecimal codes.
+        self.assertIn(r"function dc(A)", bundle)
+        self.assertIn(r"!/^[A-Z0-9]{6,16}$/.test(u)", bundle)
+        self.assertIn(r'referralCode:z||"NONE"', bundle)
+
+    def test_logged_out_header_shows_login_and_register_without_profile_icon(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertNotIn('"aria-label":"User account"', bundle)
+        self.assertIn('className:"hidden sm:block text-[14px] font-medium px-3 py-2 btn-glass !bg-transparent whitespace-nowrap",children:g.navLogin', bundle)
+        self.assertIn('children:g.navRegister', bundle)
+        # The profile/avatar remains available inside the authenticated branch.
+        self.assertIn('K?f(pA,{children:[f("span",{className:"hidden sm:inline-flex items-center gap-4', bundle)
+        self.assertIn('children:K.name', bundle)
 
     def test_registration_copy_matches_email_verified_self_service_access(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -714,7 +731,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v43-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v44-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
