@@ -1201,3 +1201,12 @@ body {
 #root img {
   max-width: 100%;
 }
+
+
+/* Full-bleed feature imagery: percentage-height images need responsive frame heights. */
+.co-cover-frame { position: relative !important; overflow: hidden !important; isolation: isolate; }
+.co-cover-frame--gold { height: clamp(420px, 42vw, 540px) !important; min-height: 420px !important; }
+.co-cover-frame--auth { height: clamp(320px, 34vw, 440px) !important; min-height: 320px !important; }
+.co-cover-frame > img.co-cover-media { position: absolute !important; inset: 0 !important; display: block !important; width: 100% !important; height: 100% !important; max-width: none !important; object-fit: cover !important; object-position: center center !important; }
+.co-cover-frame > .co-cover-caption { position: absolute !important; z-index: 2 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; max-width: none !important; box-sizing: border-box !important; }
+@media (max-width: 639px) { .co-cover-frame--gold { height: 420px !important; min-height: 420px !important; } .co-cover-caption { padding: 20px !important; } }

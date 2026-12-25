@@ -3,6 +3,103 @@ import unittest
 
 
 class PublicAccountFlowCopyTests(unittest.TestCase):
+    def test_homepage_payout_history_copy_and_summary_labels_are_current(self):
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        enhancer = Path("site/quality-pass.js").read_text(encoding="utf-8")
+        expected = (
+            "Payout History",
+            "Every record below links to its transaction on the explorer, showing the amount and timing. Open one and check it for yourself.",
+            "TOTAL RECORDED",
+            "RECORDS SHOWN",
+            "Gold and digital assets move for different reasons, and carry different risks. Comparing both side by side gives you a clearer picture before you decide.",
+        )
+        for copy in expected:
+            self.assertIn(copy, homepage)
+            self.assertIn(copy, bundle)
+        self.assertIn('children:zn.length', bundle)
+        self.assertIn('cv.textContent=String(receipts.length)', enhancer)
+        self.assertNotIn('children:[zn.length," Records"]', bundle)
+        self.assertNotIn('children:"RECORDED RECEIPT VALUE"', bundle)
+        self.assertNotIn('children:"RECEIPT RECORDS"', bundle)
+
+    def test_payout_enhancer_keeps_only_the_react_receipt_list(self):
+        enhancer = Path("site/quality-pass.js").read_text(encoding="utf-8")
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertNotIn("data-co-public-payouts", enhancer)
+        self.assertNotIn("Open receipt / explorer reference", enhancer)
+        self.assertIn("updatePayoutSummary();", enhancer)
+        self.assertIn('id:"section-payouts"', bundle)
+        self.assertEqual(bundle.count('Fc.map((e,o)=>{let c=o+1;return f("a"'), 1)
+
+    def test_homepage_principles_and_market_cards_use_approved_copy(self):
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        required = (
+            "Compound", "Time multiplies capital", "Stewardship", "Capital under protection",
+            "Mandate", "Disciplined allocation", "Legacy", "Wealth that endures",
+            "Capital in motion.", "Execution with clarity.", "Live Intelligence", "Active Positions",
+            "Dedicated Desk", "Controlled Exposure",
+            "Track gold alongside crypto to see the full market picture.",
+            "Follow price movement and volatility across leading digital assets.",
+            "Your balances, asset records, and account details at a glance.",
+            "How your account, data, and access are protected.",
+            "A clear history of deposits, withdrawals, and account activity.",
+        )
+        for copy in required:
+            self.assertIn(copy, homepage)
+            self.assertIn(copy, bundle)
+        self.assertIn('aria-label="Our principles"', homepage)
+        self.assertIn('aria-label":"Our principles"', bundle)
+        self.assertIn('homePayoutsTitle:"Payout History"', bundle)
+
+    def test_feature_images_fill_cards_and_anchor_captions_inside(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertGreaterEqual(bundle.count("co-cover-frame--gold"), 3)
+        self.assertEqual(bundle.count("co-cover-frame--auth"), 2)
+        self.assertGreaterEqual(bundle.count("co-cover-media"), 6)
+        self.assertIn("co-cover-frame--gold", homepage)
+        self.assertIn("height: clamp(420px, 42vw, 540px) !important", css)
+        self.assertIn("height: clamp(320px, 34vw, 440px) !important", css)
+        self.assertIn("object-fit: cover !important", css)
+        self.assertIn(".co-cover-frame > .co-cover-caption", css)
+        self.assertIn("object-fit:cover!important", homepage)
+        self.assertIn("bottom:0;width:100%", homepage)
+
+    def test_deposit_and_withdraw_selectors_show_only_branded_wallet_assets(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        allowlist = '["BTC","ETH","USDC","USDT","BNB","POL","SOL","TRX","BASE"]'
+        deposit_start = bundle.index("function CryptoDepositAddressesPage()")
+        deposit_end = bundle.index("function BitcoinWithdrawPage()", deposit_start)
+        deposit = bundle[deposit_start:deposit_end]
+        withdraw_start = bundle.index("function BitcoinWithdrawalsPage")
+        withdraw_end = bundle.index("function CryptoDepositAddressesPage", withdraw_start)
+        withdraw = bundle[withdraw_start:withdraw_end]
+        self.assertIn(allowlist, deposit)
+        self.assertIn("setAddresses((Array.isArray(data.addresses)?data.addresses:[]).filter", deposit)
+        self.assertIn(allowlist, withdraw)
+        self.assertIn(".filter(item=>[", withdraw)
+        self.assertIn("setAssets(rows)", withdraw)
+
+    def test_requested_customer_dashboard_helper_captions_are_not_rendered(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        retired = (
+            "Funds reserved for pending requests",
+            "Net amount recorded in the ledger",
+            "Asset records with a value",
+            "From posted asset records",
+            "No verified return history",
+            "Posted account-ledger entries only",
+            "Total posted ledger balance",
+            "After recorded reserves",
+            "Figures are calculated from posted account-ledger entries. They do not represent broker holdings or assets held by a custodian.",
+            "Your account shows posted balances and transaction history. Open Deposit to view your supported receiving assets, or Withdraw to review available crypto withdrawal options.",
+        )
+        for copy in retired:
+            self.assertNotIn(copy, bundle)
+
     def test_home_sample_portfolio_ring_text_is_compact_and_contained(self):
         page = Path("site/index.html").read_text(encoding="utf-8")
         self.assertIn(".preview-portfolio-layout .preview-portfolio-core", page)
@@ -57,11 +154,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
     def test_customer_layout_assets_and_service_worker_versions_match(self):
         index = Path("site/index.html").read_text(encoding="utf-8")
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("mobile-layout.css?v=20261225-customer-layout-v6", index)
-        self.assertIn("cape-inline-1.js?v=20261225-post-login-nav-v56", index)
-        self.assertIn("const CACHE = 'cape-oreo-v58-shell';", worker)
-        self.assertIn("'./mobile-layout.css?v=20261225-customer-layout-v6'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-post-login-nav-v56'", worker)
+        self.assertIn("mobile-layout.css?v=20261225-home-images-v7", index)
+        self.assertIn("cape-inline-1.js?v=20261225-home-payouts-v59", index)
+        self.assertIn("const CACHE = 'cape-oreo-v59-shell';", worker)
+        self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-home-payouts-v59'", worker)
 
     def test_login_copy_matches_the_fourteen_day_tab_session(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -291,7 +388,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("right: auto !important", css)
         self.assertIn("top: calc(var(--co-safe-top) + var(--co-site-header-height)) !important", css)
         self.assertIn("#root > div > header", css)
-        self.assertIn('mobile-layout.css?v=20261225-customer-layout-v6', index)
+        self.assertIn('mobile-layout.css?v=20261225-home-images-v7', index)
         self.assertIn("'./mobile-layout.css'", sw)
 
     def test_help_button_sits_above_mobile_browser_toolbar(self):
@@ -308,7 +405,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("customer-dashboard-sidebar is-open", bundle)
         self.assertIn('"aria-label":"Dashboard navigation"', bundle)
         self.assertIn("customer-dashboard-content", bundle)
-        self.assertIn('href="/mobile-layout.css?v=20261225-customer-layout-v6"', homepage)
+        self.assertIn('href="/mobile-layout.css?v=20261225-home-images-v7"', homepage)
         self.assertIn("@media (max-width: 1023px)", mobile_css)
         self.assertIn("100dvh", mobile_css)
         self.assertIn("--co-safe-top: env(safe-area-inset-top, 0px)", mobile_css)
@@ -377,11 +474,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         homepage = Path("site/index.html").read_text(encoding="utf-8")
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
-        self.assertIn('mobile-layout.css?v=20261225-customer-layout-v6', homepage)
-        self.assertIn('cape-inline-1.js?v=20261225-post-login-nav-v56', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v58-shell';", worker)
-        self.assertIn("'./mobile-layout.css?v=20261225-customer-layout-v6'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-post-login-nav-v56'", worker)
+        self.assertIn('mobile-layout.css?v=20261225-home-images-v7', homepage)
+        self.assertIn('cape-inline-1.js?v=20261225-home-payouts-v59', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v59-shell';", worker)
+        self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-home-payouts-v59'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -896,7 +993,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v58-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v59-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
