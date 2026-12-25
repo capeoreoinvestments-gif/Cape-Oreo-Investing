@@ -213,7 +213,8 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             self.assertIn(required, portfolio_view)
         for retired in ("45%", "32%", "13%", "Target allocation", "Sample portfolio"):
             self.assertNotIn(retired, portfolio_view)
-        self.assertIn("No verified return history", portfolio_view)
+        self.assertIn("Not yet available", portfolio_view)
+        self.assertNotIn("No verified return history", portfolio_view)
 
     def test_react_homepage_renders_live_market_pulse_cards(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
