@@ -28,6 +28,12 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn('children:[zn.length," Records"]', bundle)
         self.assertNotIn('children:"RECORDED RECEIPT VALUE"', bundle)
         self.assertNotIn('children:"RECEIPT RECORDS"', bundle)
+        self.assertNotIn("Recorded receipt value:", homepage)
+        self.assertNotIn("Recorded receipt value:", bundle)
+        self.assertNotIn("Explorer links are reference material only. This site has not independently confirmed sender, recipient, asset or amount.", bundle)
+        self.assertNotIn('children:"HISTORICAL PAYOUT RECEIPTS"', bundle)
+        self.assertIn('id:"section-payouts"', bundle)
+        self.assertIn('Fc.map((e,o)=>{let c=o+1;return f("a"', bundle)
 
     def test_payout_enhancer_keeps_only_the_react_receipt_list(self):
         enhancer = Path("site/quality-pass.js").read_text(encoding="utf-8")
@@ -161,10 +167,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         index = Path("site/index.html").read_text(encoding="utf-8")
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("mobile-layout.css?v=20261225-home-images-v7", index)
-        self.assertIn("cape-inline-1.js?v=20261225-payout-copy-v60", index)
-        self.assertIn("const CACHE = 'cape-oreo-v60-shell';", worker)
+        self.assertIn("cape-inline-1.js?v=20261225-homepage-cleanup-v61", index)
+        self.assertIn("const CACHE = 'cape-oreo-v61-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-payout-copy-v60'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-homepage-cleanup-v61'", worker)
 
     def test_login_copy_matches_the_fourteen_day_tab_session(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -377,8 +383,45 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn("NOT OWNER VERIFIED", homepage.upper())
         self.assertNotIn("Live not enabled for this account", bundle)
         self.assertNotIn("Deposits, withdrawals, trading, asset transfers and identity verification remain unavailable.", homepage)
-        self.assertIn("HISTORICAL PAYOUT RECEIPTS", bundle)
+        self.assertNotIn("HISTORICAL PAYOUT RECEIPTS", bundle)
+        self.assertIn('id:"section-payouts"', bundle)
         self.assertIn("Historical receipt records", homepage)
+
+    def test_highlighted_homepage_sections_and_disclaimers_are_removed(self):
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        service_worker = Path("site/sw.js").read_text(encoding="utf-8")
+        removed_from_homepage = (
+            "Recorded receipt value:",
+            "Customer Feedback",
+            "Customer feedback will only be published with the contributor’s permission.",
+            "MARKET INFORMATION &nbsp;•&nbsp; GOLD & DIGITAL ASSETS &nbsp;•&nbsp; RISK FIRST",
+            "This view shows account records only. It does not represent brokerage holdings, executed trades or assets held on your behalf.",
+        )
+        removed_from_bundle = (
+            "Recorded receipt value:",
+            "Explorer links are reference material only. This site has not independently confirmed sender, recipient, asset or amount.",
+            "INVESTOR STORIES",
+            "Investor Stories",
+            "Customer feedback will only be published with the contributor’s permission.",
+            "MARKET INFORMATION   •   GOLD & DIGITAL ASSETS   •   RISK FIRST",
+            "This view shows account records only. It does not represent brokerage holdings, executed trades or assets held on your behalf.",
+            "HISTORICAL PAYOUT RECEIPTS",
+        )
+        for phrase in removed_from_homepage:
+            self.assertNotIn(phrase, homepage)
+        for phrase in removed_from_bundle:
+            self.assertNotIn(phrase, bundle)
+        for retained in (
+            "Payout History", 'id:"section-payouts"', 'id:"section-referral"',
+            "Referral information", 'id:"section-faq"', "Everything, clearly.",
+            "PORTFOLIO OVERVIEW", "View Dashboard →", "MARKET PULSE",
+            'aria-label="Live market prices"', 'Jn==="portfolio"&&',
+            '"/api/transactions?limit=100"',
+        ):
+            self.assertIn(retained, homepage + bundle)
+        self.assertIn("20261225-homepage-cleanup-v61", homepage)
+        self.assertIn("20261225-homepage-cleanup-v61", service_worker)
 
     def test_dashboard_drawer_uses_header_close_and_compact_mobile_width(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -482,10 +525,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261225-home-images-v7', homepage)
-        self.assertIn('cape-inline-1.js?v=20261225-payout-copy-v60', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v60-shell';", worker)
+        self.assertIn('cape-inline-1.js?v=20261225-homepage-cleanup-v61', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v61-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-payout-copy-v60'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-homepage-cleanup-v61'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -1000,7 +1043,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v60-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v61-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
