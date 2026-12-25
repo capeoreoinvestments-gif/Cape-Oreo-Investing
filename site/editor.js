@@ -101,10 +101,11 @@
   }
 
   const DEPOSIT_ADDRESS_SETTING_KEYS = new Set([
-    "wallets", "depositwallets", "depositwallet", "depositaddresses",
-    "depositaddress", "walletaddress", "walletaddresses", "receivingaddress",
-    "receivingaddresses", "receivingwallets", "fystackaddresses",
-    "fystackdepositaddresses", "qrcode", "addresspreview", "addresssource"
+    "wallet", "wallets", "depositwallet", "depositwallets", "depositaddresses",
+    "depositaddress", "cryptodepositaddresses", "cryptodepositaddress", "toaddress",
+    "walletaddress", "walletaddresses", "receivingaddress", "receivingaddresses",
+    "receivingwallet", "receivingwallets", "fystackwallet", "fystackwallets",
+    "fystackaddresses", "fystackdepositaddresses", "qrcode", "addresspreview", "addresssource"
   ]);
 
   function containsDepositAddressSettings(value) {
