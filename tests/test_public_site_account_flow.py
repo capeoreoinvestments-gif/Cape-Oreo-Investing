@@ -49,10 +49,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         index = Path("site/index.html").read_text(encoding="utf-8")
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("mobile-layout.css?v=20261225-customer-layout-v6", index)
-        self.assertIn("cape-inline-1.js?v=20261225-navigation-restore-v55", index)
-        self.assertIn("const CACHE = 'cape-oreo-v55-shell';", worker)
+        self.assertIn("cape-inline-1.js?v=20261225-post-login-nav-v56", index)
+        self.assertIn("const CACHE = 'cape-oreo-v56-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-customer-layout-v6'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-navigation-restore-v55'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-post-login-nav-v56'", worker)
 
     def test_login_copy_matches_the_fourteen_day_tab_session(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -369,10 +369,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261225-customer-layout-v6', homepage)
-        self.assertIn('cape-inline-1.js?v=20261225-navigation-restore-v55', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v55-shell';", worker)
+        self.assertIn('cape-inline-1.js?v=20261225-post-login-nav-v56', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v56-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-customer-layout-v6'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-navigation-restore-v55'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-post-login-nav-v56'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -620,7 +620,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("confirmEmail:email", bundle)
         self.assertIn("Close account", bundle)
         self.assertIn("Enter your exact account email and current password to confirm.", bundle)
-        self.assertIn("capeClearToken();In(null)", bundle)
+        self.assertIn("capeClearToken();n3.current=null;In(null)", bundle)
 
     def test_customer_account_closure_requires_signed_in_user_and_matching_email(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -686,6 +686,17 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('if(!userNavigationIntentRef.current&&z&&typeof z==="object")', bundle)
         self.assertIn('if(!userNavigationIntentRef.current&&(!z||!z.user))', bundle)
         self.assertIn("stopRestoreIntentTracking()", bundle)
+
+    def test_first_dashboard_action_after_sign_in_uses_synchronous_session_reference(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('n3.current=HA;In(HA),bc("")', bundle)
+        self.assertIn('Yc=()=>{if(!(K||n3.current)){gA("login");return}', bundle)
+        self.assertIn('Wc=()=>{if(!(K||n3.current)){gA("login");return}', bundle)
+        self.assertIn('if(!(K||n3.current)&&["deposit","withdraw","trade","transfer","activity","settings","verification","notifications"].includes(e))', bundle)
+        self.assertIn('if((K||n3.current)&&(e==="register"||e==="login"))', bundle)
+        self.assertIn('if(!(K||n3.current)&&e==="dashboard")', bundle)
+        self.assertIn('w1=()=>{n3.current=null,capeClearToken(),In(null)', bundle)
+        self.assertIn('n3.current=restored;In(restored);', bundle)
 
     def test_public_page_renders_after_bounded_session_restore_wait(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -876,7 +887,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v55-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v56-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
