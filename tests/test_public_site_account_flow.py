@@ -110,6 +110,13 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("Recent withdrawal requests", withdrawal)
         self.assertIn("crypto_withdrawals_enabled", withdrawal)
         self.assertIn("btc_withdrawals_enabled", withdrawal)
+        self.assertIn("[showBook,setShowBook]=p.useState(false)", withdrawal)
+        self.assertIn("children:showBook?", withdrawal)
+        self.assertIn("setShowBook", withdrawal)
+        self.assertNotIn("[book,setBook]", withdrawal)
+        self.assertIn('item.receiving_enabled===true?"RECEIVING ACTIVE"', deposit)
+        self.assertIn('item.address_source==="fystack_saved"?"SAVED ADDRESS"', deposit)
+        self.assertIn("assetTitle(item)", deposit)
 
     def test_owner_hyper_wallet_flow_matches_multi_asset_customer_addresses_and_referral_codes(self):
         owner = Path("site/owner.js").read_text(encoding="utf-8")
