@@ -3,6 +3,15 @@ import unittest
 
 
 class PublicAccountFlowCopyTests(unittest.TestCase):
+    def test_home_sample_portfolio_ring_text_is_compact_and_contained(self):
+        page = Path("site/index.html").read_text(encoding="utf-8")
+        self.assertIn(".portfolio-preview-card .preview-portfolio-core", page)
+        self.assertIn(".portfolio-preview-card .preview-portfolio-core > span:first-child", page)
+        self.assertIn("font-size: 9px !important", page)
+        self.assertIn("font-size: 17px !important", page)
+        self.assertIn("font-size: 8px !important", page)
+
+
     def test_withdrawal_network_selector_uses_declared_networks_and_state_setters(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         start = bundle.index("function BitcoinWithdrawalsPage")
@@ -50,7 +59,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("mobile-layout.css?v=20261225-customer-layout-v6", index)
         self.assertIn("cape-inline-1.js?v=20261225-post-login-nav-v56", index)
-        self.assertIn("const CACHE = 'cape-oreo-v56-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v57-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-customer-layout-v6'", worker)
         self.assertIn("'./js/cape-inline-1.js?v=20261225-post-login-nav-v56'", worker)
 
@@ -370,7 +379,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261225-customer-layout-v6', homepage)
         self.assertIn('cape-inline-1.js?v=20261225-post-login-nav-v56', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v56-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v57-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-customer-layout-v6'", worker)
         self.assertIn("'./js/cape-inline-1.js?v=20261225-post-login-nav-v56'", worker)
         self.assertIn("flex-direction: column !important", css)
@@ -887,7 +896,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v56-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v57-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
