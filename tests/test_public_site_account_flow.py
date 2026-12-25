@@ -554,7 +554,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('bc("Your account has been created. Please check your email for a verification link.', bundle)
         self.assertIn('q("Your account has been created. Please check your email for a verification link. If it has not arrived, use the Resend verification option or check your spam folder."', bundle)
         self.assertNotIn("Verification email delivery could not be confirmed", bundle)
-        self.assertIn('In(HA),bc(""),Ml(HA.name)', bundle)
+        self.assertIn('In(HA),bc(""),setVerificationNoticeEmail(""),setResendVerificationFeedback(""),Ml(HA.name)', bundle)
         self.assertNotIn('bc("Registration request received.', bundle)
 
     def test_public_page_renders_after_bounded_session_restore_wait(self):
