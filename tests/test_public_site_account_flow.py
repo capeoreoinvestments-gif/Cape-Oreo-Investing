@@ -552,7 +552,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
     def test_registration_notice_gives_professional_email_verification_guidance(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn('bc("Your account has been created. Please check your email for a verification link.', bundle)
-        self.assertIn('q("Account created. Check your email and verify your account before signing in.', bundle)
+        self.assertIn('q("Your account has been created. Please check your email for a verification link. If it has not arrived, use the Resend verification option or check your spam folder."', bundle)
         self.assertNotIn("Verification email delivery could not be confirmed", bundle)
         self.assertIn('In(HA),bc(""),Ml(HA.name)', bundle)
         self.assertNotIn('bc("Registration request received.', bundle)
