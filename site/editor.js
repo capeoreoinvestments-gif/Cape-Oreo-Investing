@@ -100,19 +100,44 @@
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   }
 
+  const DEPOSIT_ADDRESS_SETTING_KEYS = new Set([
+    "wallets", "depositwallets", "depositwallet", "depositaddresses",
+    "depositaddress", "walletaddress", "walletaddresses", "receivingaddress",
+    "receivingaddresses", "receivingwallets", "fystackaddresses",
+    "fystackdepositaddresses", "qrcode", "addresspreview", "addresssource"
+  ]);
+
+  function containsDepositAddressSettings(value) {
+    if (Array.isArray(value)) return value.some(containsDepositAddressSettings);
+    if (!value || typeof value !== "object") return false;
+    return Object.entries(value).some(([key, child]) => {
+      const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (DEPOSIT_ADDRESS_SETTING_KEYS.has(normalized)) {
+        // The current live settings API still emits these two legacy keys as
+        // empty arrays. Remove those empty placeholders, but reject any actual
+        // wallet/address configuration so no address enters an editor draft.
+        return !(["wallets", "depositwallets"].includes(normalized) && Array.isArray(child) && child.length === 0);
+      }
+      return containsDepositAddressSettings(child);
+    });
+  }
+
   function normalizeSnapshot(input) {
     if (!input || typeof input !== "object" || Array.isArray(input)) {
       throw new Error("The website did not return a valid settings snapshot.");
     }
+    if (containsDepositAddressSettings(input)) {
+      throw new Error("Deposit addresses are Fystack-managed secrets and cannot be imported or edited in the Visual Editor.");
+    }
     const snapshot = clone(input);
+    ["wallets", "depositWallets"].forEach((key) => {
+      if (Array.isArray(snapshot[key]) && snapshot[key].length === 0) delete snapshot[key];
+    });
     snapshot.site = snapshot.site && typeof snapshot.site === "object" ? snapshot.site : {};
     snapshot.texts = snapshot.texts && typeof snapshot.texts === "object" ? snapshot.texts : {};
     snapshot.faqItems = Array.isArray(snapshot.faqItems) ? snapshot.faqItems : [];
     snapshot.editorPlans = Array.isArray(snapshot.editorPlans) ? snapshot.editorPlans : [];
     snapshot.editorPayouts = Array.isArray(snapshot.editorPayouts) ? snapshot.editorPayouts : [];
-    snapshot.depositWallets = Array.isArray(snapshot.depositWallets)
-      ? snapshot.depositWallets
-      : (Array.isArray(snapshot.wallets) ? snapshot.wallets : []);
     return snapshot;
   }
 
@@ -388,10 +413,9 @@
 
   function renderReadOnlyRecords() {
     const payoutCount = (state.snapshot.editorPayouts || []).length;
-    const walletCount = (state.snapshot.depositWallets || state.snapshot.wallets || []).length;
     const container = byId("recordsSummary");
     if (!container) return;
-    container.textContent = payoutCount + " imported payout records · " + walletCount + " imported wallet settings";
+    container.textContent = payoutCount + " imported payout records · Deposit addresses are fetched directly from Fystack and are not stored in website settings.";
   }
 
   function textGroupFor(key) {

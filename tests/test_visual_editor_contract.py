@@ -138,6 +138,26 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn("Publish changes", self.html)
         self.assertNotIn('fetch(API_ORIGIN + "/api/site/settings", { method: "POST"', self.script)
 
+    def test_owner_portal_does_not_offer_manual_deposit_address_editing(self):
+        owner = Path("site/owner.js").read_text(encoding="utf-8")
+        wallet_start = owner.index('} else if(tab==="wallets"){')
+        wallet_end = owner.index('} else if(tab==="bank"){', wallet_start)
+        wallet_tab = owner[wallet_start:wallet_end]
+        self.assertIn("Manual deposit-address editing has been removed", wallet_tab)
+        self.assertNotIn("co-wl-addr", wallet_tab)
+        self.assertNotIn('api("/api/wallets"', wallet_tab)
+
+    def test_deposit_addresses_are_excluded_from_editor_import_and_drafts(self):
+        self.assertNotIn("snapshot.depositWallets", self.script)
+        self.assertNotIn("snapshot.wallets", self.script)
+        self.assertIn("DEPOSIT_ADDRESS_SETTING_KEYS", self.script)
+        self.assertIn("containsDepositAddressSettings(input)", self.script)
+        self.assertIn('["wallets", "depositWallets"].forEach', self.script)
+        self.assertIn('Array.isArray(snapshot[key]) && snapshot[key].length === 0', self.script)
+        self.assertIn("cannot be imported or edited in the Visual Editor", self.script)
+        self.assertIn("Deposit addresses are fetched directly from Fystack", self.script)
+        self.assertNotRegex(self.html, r"""data-view=["']wallets["']""")
+
     def test_market_quotes_are_not_made_manually_editable(self):
         self.assertIn("Market quotes and other live financial data remain connected to their market-data feeds", self.html)
 
