@@ -196,7 +196,7 @@ function CryptoDepositAddressesPage(){
       addresses.length?f("div",{className:"grid md:grid-cols-2 gap-3 mt-5",children:orderedAddresses.map((item,index)=>f("article",{className:"rounded-xl border border-[#00E5FF]/25 bg-black/20 p-4 min-w-0",children:[
         f("div",{className:"flex items-start justify-between gap-3",children:[
           f("div",{className:"flex items-center gap-3 min-w-0",children:[l("span",{className:"w-11 h-11 rounded-full shrink-0 grid place-items-center bg-white/10 text-xl font-black text-[#FFD700]",children:assetMark(item.symbol)}),f("div",{className:"min-w-0",children:[l("p",{className:"text-[11px] tracking-[.14em] text-[#00E5FF] font-extrabold",children:String(item.network_name||item.network_code||"MAINNET").toUpperCase()}),l("h2",{className:"text-xl font-extrabold mt-1",children:assetTitle(item)+" ("+String(item.symbol||"")+")"})]})]}),
-          l("span",{className:"pill shrink-0",children:depositsEnabled?"RECEIVING ACTIVE":"ADDRESS READY"})
+          l("span",{className:"pill shrink-0",children:item.receiving_enabled===true?"RECEIVING ACTIVE":item.address_source==="fystack_saved"?"SAVED ADDRESS":"ADDRESS READY"})
         ]}),
         f("div",{className:"mt-4 rounded-lg bg-white/5 border border-white/10 p-3",children:[
           l("p",{className:"text-[11px] text-white/60 mb-1",children:"DEPOSIT ADDRESS"}),
@@ -211,7 +211,7 @@ function CryptoDepositAddressesPage(){
       warnings.length?l("p",{className:"mt-4 rounded-lg border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100",children:"Some receiving networks are temporarily unavailable. The available addresses above remain specific to the asset and network shown."}):null,
       refreshedAt?l("p",{className:"text-[11px] text-white/50 mt-4",children:"Updated "+new Date(refreshedAt).toLocaleString()}):null
     ]}),
-    l("p",{className:"text-xs text-white/55 mt-4",children:depositsEnabled?"Only send the exact asset on the network displayed with its address. Deposits are credited after the network confirms the transfer and the transaction is matched to your account.":"Only send funds after receiving is active for your account. An address being available does not mean incoming deposits can yet be credited."})
+    l("p",{className:"text-xs text-white/55 mt-4",children:"Only send to a card marked RECEIVING ACTIVE. Saved addresses remain visible during network interruptions, but must not be used while receiving is paused."})
   ]});
 }
 
