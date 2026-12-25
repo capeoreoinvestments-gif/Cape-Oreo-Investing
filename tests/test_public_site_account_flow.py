@@ -3,6 +3,13 @@ import unittest
 
 
 class PublicAccountFlowCopyTests(unittest.TestCase):
+    def test_portfolio_network_name_helper_is_defined_before_use(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("function customerNetworkName(value)", bundle)
+        self.assertIn("children:customerNetworkName(asset.network)", bundle)
+        self.assertIn(r".replace(/\b\w/g", bundle)
+
+
     def test_react_homepage_hero_uses_the_ledger_portfolio_preview(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         start = bundle.index('l(f9,{className:"max-w-[430px] w-full justify-self-end"')

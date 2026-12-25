@@ -94,6 +94,22 @@ function cryptoNetworkBadge(code,size=24){
  return cryptoBadge(symbol,size);
 }
 
+function customerNetworkName(value){
+  const raw=String(value||"").trim();
+  const key=raw.toUpperCase();
+  const labels={
+    BTC_MAINNET:"Bitcoin",
+    ETHEREUM_MAINNET:"Ethereum",
+    BASE_MAINNET:"Base",
+    POLYGON_MAINNET:"Polygon",
+    BSC_MAINNET:"BNB Smart Chain",
+    SOL_MAINNET:"Solana",
+    TRON_MAINNET:"Tron"
+  };
+  if(labels[key])return labels[key];
+  return raw.replace(/_MAINNET$/i,"").replace(/_/g," ").toLowerCase().replace(/\b\w/g,ch=>ch.toUpperCase());
+}
+
 function BitcoinWithdrawalsPage({email=""}={}){
  const [assets,setAssets]=p.useState([]),[saved,setSaved]=p.useState([]),[btc,setBtc]=p.useState(null),[btcHistory,setBtcHistory]=p.useState([]),[cryptoHistory,setCryptoHistory]=p.useState([]),
  [symbol,setSymbol]=p.useState("BTC"),[assetId,setAssetId]=p.useState(""),[networkId,setNetworkId]=p.useState(""),[amount,setAmount]=p.useState(""),[address,setAddress]=p.useState(""),[label,setLabel]=p.useState(""),
