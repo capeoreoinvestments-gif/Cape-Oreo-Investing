@@ -23,6 +23,41 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         component = bundle[start:end]
         self.assertIn("min-w-0 max-w-full whitespace-normal break-words text-center leading-snug", component)
 
+    def test_crypto_deposit_cards_keep_status_and_wallet_addresses_inside_the_card(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        start = bundle.index("function CryptoDepositAddressesPage()")
+        end = bundle.index("function BitcoinWithdrawPage()", start)
+        component = bundle[start:end]
+        for required in (
+            "crypto-deposit-card-header",
+            "crypto-deposit-card-status",
+            "crypto-deposit-address-box",
+            "crypto-address-value",
+            "crypto-deposit-balance-row",
+        ):
+            self.assertIn(required, component)
+        self.assertIn("cryptoNetworkBadge(item.network_code,22)", component)
+        self.assertIn('children:"DEPOSIT ADDRESS"', component)
+        self.assertIn("children:item.address", component)
+        css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
+        self.assertIn("#root .crypto-deposit-card-status", css)
+        self.assertIn("overflow-wrap: anywhere;", css)
+        self.assertIn("word-break: break-all;", css)
+        self.assertIn("#root .crypto-address-value", css)
+
+    def test_customer_layout_assets_and_service_worker_versions_match(self):
+        index = Path("site/index.html").read_text(encoding="utf-8")
+        worker = Path("site/sw.js").read_text(encoding="utf-8")
+        self.assertIn("mobile-layout.css?v=20261225-customer-layout-v6", index)
+        self.assertIn("cape-inline-1.js?v=20261225-session-layout-v54", index)
+        self.assertIn("const CACHE = 'cape-oreo-v54-shell';", worker)
+        self.assertIn("'./mobile-layout.css?v=20261225-customer-layout-v6'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-session-layout-v54'", worker)
+
+    def test_login_copy_matches_the_fourteen_day_tab_session(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn("Your sign-in can remain active for up to 14 days in this tab and ends when the tab is closed.", bundle)
+
     def test_portfolio_network_name_helper_is_defined_before_use(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn("function customerNetworkName(value)", bundle)
@@ -247,7 +282,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("right: auto !important", css)
         self.assertIn("top: calc(var(--co-safe-top) + var(--co-site-header-height)) !important", css)
         self.assertIn("#root > div > header", css)
-        self.assertIn('mobile-layout.css?v=20261224-mobile-v5', index)
+        self.assertIn('mobile-layout.css?v=20261225-customer-layout-v6', index)
         self.assertIn("'./mobile-layout.css'", sw)
 
     def test_help_button_sits_above_mobile_browser_toolbar(self):
@@ -264,7 +299,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("customer-dashboard-sidebar is-open", bundle)
         self.assertIn('"aria-label":"Dashboard navigation"', bundle)
         self.assertIn("customer-dashboard-content", bundle)
-        self.assertIn('href="/mobile-layout.css?v=20261224-mobile-v5"', homepage)
+        self.assertIn('href="/mobile-layout.css?v=20261225-customer-layout-v6"', homepage)
         self.assertIn("@media (max-width: 1023px)", mobile_css)
         self.assertIn("100dvh", mobile_css)
         self.assertIn("--co-safe-top: env(safe-area-inset-top, 0px)", mobile_css)
@@ -333,11 +368,11 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         homepage = Path("site/index.html").read_text(encoding="utf-8")
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
-        self.assertIn('mobile-layout.css?v=20261224-mobile-v5', homepage)
-        self.assertIn('cape-inline-1.js?v=20261225-withdrawal-networks-v52', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v52-shell';", worker)
-        self.assertIn("'./mobile-layout.css?v=20261224-mobile-v5'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-withdrawal-networks-v52'", worker)
+        self.assertIn('mobile-layout.css?v=20261225-customer-layout-v6', homepage)
+        self.assertIn('cape-inline-1.js?v=20261225-session-layout-v54', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v54-shell';", worker)
+        self.assertIn("'./mobile-layout.css?v=20261225-customer-layout-v6'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-session-layout-v54'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -445,7 +480,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn('checked:xn.remember', bundle)
         self.assertNotIn('remember:!1', bundle)
         self.assertNotIn('g.loginRemember', bundle)
-        self.assertIn("your sign-in stays active in this tab and ends when the tab is closed", bundle.lower())
+        self.assertIn("your sign-in can remain active for up to 14 days in this tab and ends when the tab is closed", bundle.lower())
 
     def test_registration_error_messages_do_not_expose_backend_payloads(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -468,7 +503,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_login_session_copy_matches_tab_scoped_storage(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("Your sign-in stays active in this tab and ends when the tab is closed.", bundle)
+        self.assertIn("Your sign-in can remain active for up to 14 days in this tab and ends when the tab is closed.", bundle)
         self.assertNotIn("checked:xn.remember", bundle)
         self.assertNotIn("remember:_.remember", bundle)
 
@@ -831,7 +866,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v52-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v54-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)

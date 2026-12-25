@@ -1135,3 +1135,69 @@ body {
     z-index: 100001 !important;
   }
 }
+
+
+/* Customer crypto deposit cards: keep badges, network names and addresses inside each card at every width. */
+#root .crypto-deposit-card,
+#root .crypto-deposit-card-header,
+#root .crypto-deposit-card-title,
+#root .crypto-deposit-card-network,
+#root .crypto-deposit-address-box {
+  min-width: 0;
+  max-width: 100%;
+}
+#root .crypto-deposit-card-network {
+  flex-wrap: wrap;
+}
+#root .crypto-deposit-network-name,
+#root .crypto-deposit-card-heading {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#root .crypto-deposit-card-status {
+  display: inline-flex;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+#root .crypto-deposit-address-box {
+  overflow: hidden;
+}
+#root .crypto-address-value {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  line-height: 1.55;
+}
+#root .crypto-deposit-balance-row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+#root .crypto-deposit-copy {
+  flex: 0 0 auto;
+  max-width: 100%;
+  white-space: normal;
+}
+
+
+/* Keep long customer/public calls to action inside their button on every viewport. */
+#root button.btn-gold,
+#root button.btn-glass,
+#root a.btn-gold,
+#root a.btn-glass {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.25;
+}
+#root img {
+  max-width: 100%;
+}
