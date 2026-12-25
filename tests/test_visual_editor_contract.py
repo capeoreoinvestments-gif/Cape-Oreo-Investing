@@ -152,8 +152,8 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertNotIn("snapshot.wallets", self.script)
         self.assertIn("DEPOSIT_ADDRESS_SETTING_KEYS", self.script)
         self.assertIn("containsDepositAddressSettings(input)", self.script)
-        self.assertIn('["wallets", "depositWallets"].forEach', self.script)
-        self.assertIn('Array.isArray(snapshot[key]) && snapshot[key].length === 0', self.script)
+        self.assertIn("function stripEmptyLegacyDepositSettings(value)", self.script)
+        self.assertIn('if (["wallets", "depositwallets"].includes(normalized) && Array.isArray(child) && child.length === 0)', self.script)
         self.assertIn("cannot be imported or edited in the Visual Editor", self.script)
         self.assertIn("Deposit addresses are fetched directly from Fystack", self.script)
         self.assertNotRegex(self.html, r"""data-view=["']wallets["']""")
@@ -191,7 +191,7 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertNotRegex(homepage, r'href=["\'][^"\']*editor(?:\.html)?["\']')
 
     def test_imported_snapshot_keeps_unedited_fields(self):
-        self.assertIn("const snapshot = clone(input)", self.script)
+        self.assertIn("const snapshot = stripEmptyLegacyDepositSettings(clone(input))", self.script)
         self.assertIn("snapshot.site = snapshot.site", self.script)
         self.assertIn("snapshot.texts = snapshot.texts", self.script)
         self.assertIn("const rawTexts = snapshot.texts", self.script)

@@ -122,6 +122,17 @@
     });
   }
 
+  function stripEmptyLegacyDepositSettings(value) {
+    if (Array.isArray(value)) return value.map(stripEmptyLegacyDepositSettings);
+    if (!value || typeof value !== "object") return value;
+    return Object.entries(value).reduce((clean, [key, child]) => {
+      const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (["wallets", "depositwallets"].includes(normalized) && Array.isArray(child) && child.length === 0) return clean;
+      clean[key] = stripEmptyLegacyDepositSettings(child);
+      return clean;
+    }, {});
+  }
+
   function normalizeSnapshot(input) {
     if (!input || typeof input !== "object" || Array.isArray(input)) {
       throw new Error("The website did not return a valid settings snapshot.");
@@ -129,10 +140,7 @@
     if (containsDepositAddressSettings(input)) {
       throw new Error("Deposit addresses are Fystack-managed secrets and cannot be imported or edited in the Visual Editor.");
     }
-    const snapshot = clone(input);
-    ["wallets", "depositWallets"].forEach((key) => {
-      if (Array.isArray(snapshot[key]) && snapshot[key].length === 0) delete snapshot[key];
-    });
+    const snapshot = stripEmptyLegacyDepositSettings(clone(input));
     snapshot.site = snapshot.site && typeof snapshot.site === "object" ? snapshot.site : {};
     snapshot.texts = snapshot.texts && typeof snapshot.texts === "object" ? snapshot.texts : {};
     snapshot.faqItems = Array.isArray(snapshot.faqItems) ? snapshot.faqItems : [];
