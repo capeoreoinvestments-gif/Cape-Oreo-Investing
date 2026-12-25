@@ -110,40 +110,11 @@
         if(cards.length>=3){
           var tv=cards[0].querySelectorAll("p")[1],cv=cards[1].querySelectorAll("p")[1],sv=cards[2].querySelectorAll("p")[1];
           if(tv)tv.textContent=totalLabel;
-          if(cv)cv.textContent=receipts.length+" Receipts";
+          if(cv)cv.textContent=String(receipts.length);
           if(sv)sv.textContent="Historical receipts — not owner-verified";
         }
-        var heading=section.querySelector("h2"),copy=heading&&heading.nextElementSibling;
-        if(copy&&copy.tagName==="P"){
-          copy.textContent=receipts.length
-            ? receipts.length+" historical payout receipt"+(receipts.length===1?" is":"s are")+" published for reference. They have not been independently verified; an explorer link does not establish the beneficiary or payment purpose."
-            : "No historical payout receipts have been published. Historical receipt references are not owner-verified.";
-        }
-        var list=section.querySelector("[data-co-public-payouts]");
-        if(!list){list=document.createElement("div");list.setAttribute("data-co-public-payouts","1");list.className="grid sm:grid-cols-2 gap-3 mt-4";section.appendChild(list);}
-        list.replaceChildren();
-        if(!receipts.length){
-          var empty=document.createElement("p");empty.className="text-sm text-white/60";empty.textContent="No historical payout receipts are currently published.";list.appendChild(empty);
-          return;
-        }
-        receipts.slice(0,12).forEach(function(item){
-          var card=document.createElement("article");card.className="glass p-4";
-          var currency=String(item.currency||"USDT").toUpperCase().slice(0,12)||"USDT";
-          var title=document.createElement("p");title.className="text-lg font-bold";
-          title.textContent=Number(item.amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+" "+currency;
-          var label=document.createElement("p");label.className="text-xs text-amber-200 mt-1";label.textContent="Historical receipt — not owner-verified";
-          var meta=document.createElement("p");meta.className="text-sm text-white/70 mt-1";
-          meta.textContent=[item.network||"",item.created_at||item.date||""].filter(Boolean).join(" • ");
-          var hash=document.createElement("p");hash.className="text-xs text-white/60 mt-2 break-all";
-          var tx=String(item.tx_hash||item.hash||"");hash.textContent="Transaction reference: "+(tx.length>22?tx.slice(0,12)+"…"+tx.slice(-8):tx);
-          card.appendChild(title);card.appendChild(label);if(meta.textContent)card.appendChild(meta);card.appendChild(hash);
-          var linkUrl=String(item.url||item.receipt_url||"");
-          if(linkUrl.indexOf("https://")===0){
-            var link=document.createElement("a");link.href=linkUrl;link.target="_blank";link.rel="noopener noreferrer";
-            link.className="inline-block text-sm text-cyan-300 underline mt-2";link.textContent="Open receipt / explorer reference";card.appendChild(link);
-          }
-          list.appendChild(card);
-        });
+        // Keep the approved concise Payout History copy from the homepage markup.
+        // The React payout section already renders the individual historical receipt cards.
       }).catch(function(){
         // Keep the static disclosure in place; never relabel or invent a zero balance on error.
       });
