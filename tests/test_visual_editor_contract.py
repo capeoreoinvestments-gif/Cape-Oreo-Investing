@@ -151,6 +151,8 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertNotIn("snapshot.depositWallets", self.script)
         self.assertNotIn("snapshot.wallets", self.script)
         self.assertIn("DEPOSIT_ADDRESS_SETTING_KEYS", self.script)
+        self.assertIn('"toaddress"', self.script)
+        self.assertIn('"fystackwallet"', self.script)
         self.assertIn("containsDepositAddressSettings(input)", self.script)
         self.assertIn("function stripEmptyLegacyDepositSettings(value)", self.script)
         self.assertIn('if (["wallets", "depositwallets"].includes(normalized) && Array.isArray(child) && child.length === 0)', self.script)
