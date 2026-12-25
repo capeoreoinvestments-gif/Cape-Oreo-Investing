@@ -285,36 +285,7 @@
         body.querySelectorAll(".co-wd-appr").forEach(function(b){ b.onclick = async function(){ var inp = body.querySelector('.co-wd-hash[data-id="' + b.dataset.id + '"]'); var ph = inp ? (inp.value||"").trim() : ""; if(!ph || ph.length < 20){ alert("Paste the complete payout transaction hash after the transfer has been sent."); return; } var note = prompt("Record the block explorer checks: transaction status, exact asset/amount, destination address and network:"); if(!note || note.trim().length < 12){ alert("A verification note of at least 12 characters is required."); return; } if(!confirm("Confirm this completed transfer exactly matches the user's withdrawal request?")) return; try{ await api("/api/withdraw/approve", {method:"POST", body: ownerBody({withdrawal_id: b.dataset.id, action: "approve", payout_hash: ph, verified_by_owner:true, verification_note:note.trim(), verified_amount:Number(b.dataset.amount), verified_wallet:b.dataset.wallet||"", verified_currency:b.dataset.currency||"", verified_network:b.dataset.network||""})}); alert("Withdrawal marked Paid after owner attestation."); renderTab(); }catch(e){ alert(e.message); } }; });
         body.querySelectorAll(".co-wd-rej").forEach(function(b){ b.onclick = async function(){ try{ await api("/api/withdraw/approve", {method:"POST", body: ownerBody({withdrawal_id: b.dataset.id, action: "reject", reason: "Owner rejected"})}); alert("Withdrawal rejected"); renderTab(); }catch(e){ alert(e.message); } }; });
       } else if(tab==="wallets"){
-        var wl = await api("/api/wallets");
-        var wallets = wl.wallets || [];
-        var list = wallets.map(function(w, idx){
-          return '<div style="border:1px solid #1E293B;border-radius:12px;padding:12px;margin-bottom:10px;background:#020617;">'
-            + '<div style="display:flex;gap:8px;flex-wrap:wrap;"><input class="co-wl-id" data-i="' + idx + '" value="' + esc(w.id||"") + '" placeholder="ID e.g. usdt-trc20" style="flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;">'
-            + '<input class="co-wl-sym" data-i="' + idx + '" value="' + esc(w.symbol||"") + '" placeholder="Symbol e.g. USDT" style="width:110px;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;">'
-            + '<input class="co-wl-net" data-i="' + idx + '" value="' + esc(w.network||"") + '" placeholder="Network e.g. TRC20" style="width:130px;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;"></div>'
-            + '<input class="co-wl-addr" data-i="' + idx + '" value="' + esc(w.address||"") + '" placeholder="Deposit address" style="width:100%;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;margin-top:8px;">'
-            + '<div style="display:flex;gap:12px;align-items:center;margin-top:8px;font-size:13px;"><label><input type="checkbox" class="co-wl-en" data-i="' + idx + '"' + (w.enabled ? " checked" : "") + '> Enabled</label><label>Min deposit <input class="co-wl-min" data-i="' + idx + '" type="number" step="0.01" value="' + esc(w.minDeposit!=null?w.minDeposit:10) + '" style="width:90px;padding:6px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;"></label></div></div>';
-        }).join("");
-        body.innerHTML = "<h3 style='margin-top:0;'>Deposit Wallets</h3><p style='font-size:13px;opacity:.8;'>These are the addresses depositors see. Always verify an address here before telling anyone to send to it.</p>" + list
-          + '<button id="co-wl-add" style="padding:8px 14px;border-radius:999px;border:1px solid #334155;background:#0B1220;color:#fff;cursor:pointer;margin-right:8px;">+ Add wallet</button> ' + btn("co-wl-save","Save Wallets") + '<div id="co-wl-out" style="font-size:12px;opacity:.85;margin-top:8px;"></div>';
-        var readWallets = function(){
-          var out = [];
-          body.querySelectorAll(".co-wl-addr").forEach(function(inp){
-            var i = Number(inp.dataset.i);
-            var idEl = body.querySelector('.co-wl-id[data-i="' + i + '"]');
-            var syEl = body.querySelector('.co-wl-sym[data-i="' + i + '"]');
-            var ntEl = body.querySelector('.co-wl-net[data-i="' + i + '"]');
-            var enEl = body.querySelector('.co-wl-en[data-i="' + i + '"]');
-            var mnEl = body.querySelector('.co-wl-min[data-i="' + i + '"]');
-            out.push({id: idEl? idEl.value : "", name: (syEl? syEl.value : "") + (ntEl && ntEl.value ? " — " + ntEl.value : ""), symbol: syEl? syEl.value : "", network: ntEl? ntEl.value : "", address: inp.value, enabled: !!(enEl && enEl.checked), minDeposit: mnEl ? parseFloat(mnEl.value||"0") : 0, note: ""});
-          });
-          return out;
-        };
-        document.getElementById("co-wl-add").onclick = function(){ wallets.push({id:"", symbol:"", network:"", address:"", enabled:true, minDeposit:10}); renderTab(); };
-        document.getElementById("co-wl-save").onclick = async function(){
-          var out = document.getElementById("co-wl-out"); out.textContent = "Saving…";
-          try{ var j = await api("/api/wallets", {method:"POST", body: ownerBody({wallets: readWallets()})}); out.textContent = "Saved. Deposit UI now shows these addresses."; }catch(e){ out.textContent = e.message; }
-        };
+        body.innerHTML = card(`<b>Deposit addresses are managed by Fystack</b><p style="font-size:13px;opacity:.85;margin-top:8px;">Manual deposit-address editing has been removed. Customer deposit addresses are retrieved directly from the authenticated Fystack Production API for the customer's verified Hyper wallet. They are not stored in website settings or editable here.</p><p style="font-size:13px;opacity:.85;margin-top:8px;">Use the Fystack section to inspect wallet ownership and provisioning status. Do not copy an address into website settings, the Visual Editor, or a manual wallet record.</p>`);
       } else if(tab==="bank"){
         var bk = await api("/api/bank");
         var bank = bk.bank || {};

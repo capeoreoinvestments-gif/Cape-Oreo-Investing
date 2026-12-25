@@ -100,19 +100,85 @@
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   }
 
+  const DEPOSIT_ADDRESS_SETTING_KEYS = new Set([
+    "wallet", "wallets", "depositwallet", "depositwallets", "depositaddresses",
+    "depositaddress", "cryptodepositaddresses", "cryptodepositaddress", "toaddress",
+    "walletaddress", "walletaddresses", "receivingaddress", "receivingaddresses",
+    "receivingwallet", "receivingwallets", "fystackwallet", "fystackwallets",
+    "fystackaddresses", "fystackdepositaddresses", "qrcode", "addresspreview", "addresssource"
+  ]);
+
+  function containsDepositAddressSettings(value) {
+    if (Array.isArray(value)) return value.some(containsDepositAddressSettings);
+    if (!value || typeof value !== "object") return false;
+    return Object.entries(value).some(([key, child]) => {
+      const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (DEPOSIT_ADDRESS_SETTING_KEYS.has(normalized)) {
+        // The current live settings API still emits these two legacy keys as
+        // empty arrays. Remove those empty placeholders, but reject any actual
+        // wallet/address configuration so no address enters an editor draft.
+        return !(["wallets", "depositwallets"].includes(normalized) && Array.isArray(child) && child.length === 0);
+      }
+      return containsDepositAddressSettings(child);
+    });
+  }
+
+  function stripEmptyLegacyDepositSettings(value) {
+    if (Array.isArray(value)) return value.map(stripEmptyLegacyDepositSettings);
+    if (!value || typeof value !== "object") return value;
+    return Object.entries(value).reduce((clean, [key, child]) => {
+      const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (["wallets", "depositwallets"].includes(normalized) && Array.isArray(child) && child.length === 0) return clean;
+      clean[key] = stripEmptyLegacyDepositSettings(child);
+      return clean;
+    }, {});
+  }
+
+  const PLAN_RANGE_DEFAULTS = {
+    starter: { min: 1000, max: 4999 },
+    growth: { min: 5000, max: 19999 },
+    premium: { min: 20000, max: 99999 },
+    elite: { min: 100000, max: null }
+  };
+
+  function hasIncompletePlanRanges(plans) {
+    return Array.isArray(plans) && plans.some((plan) => {
+      if (!plan || !String(plan.name || "").trim()) return false;
+      const minimum = Number(plan.min);
+      return !Number.isFinite(minimum) || minimum <= 0;
+    });
+  }
+
+  function completePlanRanges(plans) {
+    return (Array.isArray(plans) ? plans : []).map((plan) => {
+      const item = Object.assign({}, plan || {});
+      const fallback = PLAN_RANGE_DEFAULTS[String(item.name || "").trim().toLowerCase()];
+      const minimum = Number(item.min);
+      if (fallback && (!Number.isFinite(minimum) || minimum <= 0)) {
+        item.min = fallback.min;
+        item.max = fallback.max;
+      }
+      if (item.roi == null || !String(item.roi).trim()) item.roi = "No fixed return promised";
+      if (item.description == null || !String(item.description).trim()) {
+        item.description = "Reference range only — not a deposit requirement.";
+      }
+      return item;
+    });
+  }
+
   function normalizeSnapshot(input) {
     if (!input || typeof input !== "object" || Array.isArray(input)) {
       throw new Error("The website did not return a valid settings snapshot.");
     }
-    const snapshot = clone(input);
+    if (containsDepositAddressSettings(input)) {
+      throw new Error("Deposit addresses are Fystack-managed secrets and cannot be imported or edited in the Visual Editor.");
+    }
+    const snapshot = stripEmptyLegacyDepositSettings(clone(input));
     snapshot.site = snapshot.site && typeof snapshot.site === "object" ? snapshot.site : {};
     snapshot.texts = snapshot.texts && typeof snapshot.texts === "object" ? snapshot.texts : {};
     snapshot.faqItems = Array.isArray(snapshot.faqItems) ? snapshot.faqItems : [];
-    snapshot.editorPlans = Array.isArray(snapshot.editorPlans) ? snapshot.editorPlans : [];
+    snapshot.editorPlans = completePlanRanges(snapshot.editorPlans);
     snapshot.editorPayouts = Array.isArray(snapshot.editorPayouts) ? snapshot.editorPayouts : [];
-    snapshot.depositWallets = Array.isArray(snapshot.depositWallets)
-      ? snapshot.depositWallets
-      : (Array.isArray(snapshot.wallets) ? snapshot.wallets : []);
     return snapshot;
   }
 
@@ -256,14 +322,19 @@
         throw new Error("The main website text defaults file is incomplete.");
       }
       state.defaults = defaults;
-      const snapshot = createEffectiveSnapshot(result.snapshot || result.settings || result);
+      const rawSnapshot = result.snapshot || result.settings || result;
+      const planDefaultsAdded = hasIncompletePlanRanges(rawSnapshot.editorPlans);
+      const snapshot = createEffectiveSnapshot(rawSnapshot);
       state.snapshot = snapshot;
       state.baseline = clone(snapshot);
+      if (planDefaultsAdded) state.baseline.editorPlans = clone(rawSnapshot.editorPlans || []);
       state.importedAt = new Date();
       renderAll();
-      setDraftDirty(false);
-      setStatus("importStatus", "Live settings imported", "ok");
-      setMessage("Imported the current website settings successfully. Edit a value and publish when ready.", "good");
+      setDraftDirty(planDefaultsAdded);
+      setStatus("importStatus", planDefaultsAdded ? "Live settings imported · plans ready" : "Live settings imported", "ok");
+      setMessage(planDefaultsAdded
+        ? "Imported the current website settings and completed missing plan ranges using the existing homepage tiers. Review the plans, then publish when ready."
+        : "Imported the current website settings successfully. Edit a value and publish when ready.", "good");
       byId("metricTexts").textContent = Object.keys(snapshot.texts).length + Object.keys(snapshot.site).length;
       byId("metricPlans").textContent = snapshot.editorPlans.length;
       byId("metricFaqs").textContent = snapshot.faqItems.length;
@@ -388,10 +459,9 @@
 
   function renderReadOnlyRecords() {
     const payoutCount = (state.snapshot.editorPayouts || []).length;
-    const walletCount = (state.snapshot.depositWallets || state.snapshot.wallets || []).length;
     const container = byId("recordsSummary");
     if (!container) return;
-    container.textContent = payoutCount + " imported payout records · " + walletCount + " imported wallet settings";
+    container.textContent = payoutCount + " imported payout records · Deposit addresses are fetched directly from Fystack and are not stored in website settings.";
   }
 
   function textGroupFor(key) {

@@ -29,7 +29,8 @@ class VisualEditorContractTests(unittest.TestCase):
 
     def test_live_site_settings_are_the_import_source(self):
         self.assertIn('api("/api/site/settings")', self.script)
-        self.assertIn("createEffectiveSnapshot(result.snapshot || result.settings || result)", self.script)
+        self.assertIn("const rawSnapshot = result.snapshot || result.settings || result", self.script)
+        self.assertIn("createEffectiveSnapshot(rawSnapshot)", self.script)
         self.assertIn("state.baseline = clone(snapshot)", self.script)
         self.assertIn('id="importButton"', self.html)
         self.assertIn("importLiveSettings()", self.script)
@@ -69,7 +70,7 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn('setPath(state.snapshot, path, value)', self.script)
 
     def test_homepage_plan_amounts_are_imported_and_editable(self):
-        self.assertIn('snapshot.editorPlans = Array.isArray(snapshot.editorPlans) ? snapshot.editorPlans : []', self.script)
+        self.assertIn('snapshot.editorPlans = completePlanRanges(snapshot.editorPlans)', self.script)
         self.assertIn("const list = state.snapshot.editorPlans || []", self.script)
         self.assertIn("container.innerHTML = list.map((plan, index)", self.script)
         self.assertIn('path("min")', self.script)
@@ -138,6 +139,50 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn("Publish changes", self.html)
         self.assertNotIn('fetch(API_ORIGIN + "/api/site/settings", { method: "POST"', self.script)
 
+    def test_incomplete_plan_ranges_are_completed_from_current_homepage_tiers(self):
+        self.assertIn("const PLAN_RANGE_DEFAULTS", self.script)
+        self.assertIn('starter: { min: 1000, max: 4999 }', self.script)
+        self.assertIn('growth: { min: 5000, max: 19999 }', self.script)
+        self.assertIn('premium: { min: 20000, max: 99999 }', self.script)
+        self.assertIn('elite: { min: 100000, max: null }', self.script)
+        self.assertIn("function hasIncompletePlanRanges(plans)", self.script)
+        self.assertIn("function completePlanRanges(plans)", self.script)
+        self.assertIn("setDraftDirty(planDefaultsAdded)", self.script)
+        self.assertIn("Review the plans, then publish when ready", self.script)
+
+    def test_public_homepage_displays_only_a_complete_published_plan_set(self):
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        renderer = Path("site/js/plan-publishing.js").read_text(encoding="utf-8")
+        self.assertIn('id="publishedPlansGrid"', homepage)
+        self.assertIn('<script src="/js/plan-publishing.js?v=20261225"></script>', homepage)
+        self.assertIn('"/api/site/settings"', renderer)
+        self.assertIn("snapshot && snapshot.editorPlans", renderer)
+        self.assertIn("if (!ready) return", renderer)
+        self.assertIn('cache: "no-store"', renderer)
+        self.assertIn("Keep the existing published homepage cards as a safe fallback", renderer)
+
+    def test_owner_portal_does_not_offer_manual_deposit_address_editing(self):
+        owner = Path("site/owner.js").read_text(encoding="utf-8")
+        wallet_start = owner.index('} else if(tab==="wallets"){')
+        wallet_end = owner.index('} else if(tab==="bank"){', wallet_start)
+        wallet_tab = owner[wallet_start:wallet_end]
+        self.assertIn("Manual deposit-address editing has been removed", wallet_tab)
+        self.assertNotIn("co-wl-addr", wallet_tab)
+        self.assertNotIn('api("/api/wallets"', wallet_tab)
+
+    def test_deposit_addresses_are_excluded_from_editor_import_and_drafts(self):
+        self.assertNotIn("snapshot.depositWallets", self.script)
+        self.assertNotIn("snapshot.wallets", self.script)
+        self.assertIn("DEPOSIT_ADDRESS_SETTING_KEYS", self.script)
+        self.assertIn('"toaddress"', self.script)
+        self.assertIn('"fystackwallet"', self.script)
+        self.assertIn("containsDepositAddressSettings(input)", self.script)
+        self.assertIn("function stripEmptyLegacyDepositSettings(value)", self.script)
+        self.assertIn('if (["wallets", "depositwallets"].includes(normalized) && Array.isArray(child) && child.length === 0)', self.script)
+        self.assertIn("cannot be imported or edited in the Visual Editor", self.script)
+        self.assertIn("Deposit addresses are fetched directly from Fystack", self.script)
+        self.assertNotRegex(self.html, r"""data-view=["']wallets["']""")
+
     def test_market_quotes_are_not_made_manually_editable(self):
         self.assertIn("Market quotes and other live financial data remain connected to their market-data feeds", self.html)
 
@@ -171,7 +216,7 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertNotRegex(homepage, r'href=["\'][^"\']*editor(?:\.html)?["\']')
 
     def test_imported_snapshot_keeps_unedited_fields(self):
-        self.assertIn("const snapshot = clone(input)", self.script)
+        self.assertIn("const snapshot = stripEmptyLegacyDepositSettings(clone(input))", self.script)
         self.assertIn("snapshot.site = snapshot.site", self.script)
         self.assertIn("snapshot.texts = snapshot.texts", self.script)
         self.assertIn("const rawTexts = snapshot.texts", self.script)
