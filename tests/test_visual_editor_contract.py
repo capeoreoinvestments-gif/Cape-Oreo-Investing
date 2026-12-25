@@ -29,7 +29,8 @@ class VisualEditorContractTests(unittest.TestCase):
 
     def test_live_site_settings_are_the_import_source(self):
         self.assertIn('api("/api/site/settings")', self.script)
-        self.assertIn("createEffectiveSnapshot(result.snapshot || result.settings || result)", self.script)
+        self.assertIn("const rawSnapshot = result.snapshot || result.settings || result", self.script)
+        self.assertIn("createEffectiveSnapshot(rawSnapshot)", self.script)
         self.assertIn("state.baseline = clone(snapshot)", self.script)
         self.assertIn('id="importButton"', self.html)
         self.assertIn("importLiveSettings()", self.script)
@@ -69,7 +70,7 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn('setPath(state.snapshot, path, value)', self.script)
 
     def test_homepage_plan_amounts_are_imported_and_editable(self):
-        self.assertIn('snapshot.editorPlans = Array.isArray(snapshot.editorPlans) ? snapshot.editorPlans : []', self.script)
+        self.assertIn('snapshot.editorPlans = completePlanRanges(snapshot.editorPlans)', self.script)
         self.assertIn("const list = state.snapshot.editorPlans || []", self.script)
         self.assertIn("container.innerHTML = list.map((plan, index)", self.script)
         self.assertIn('path("min")', self.script)
@@ -137,6 +138,28 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn("You have unpublished changes. The public website has not been changed yet.", self.script)
         self.assertIn("Publish changes", self.html)
         self.assertNotIn('fetch(API_ORIGIN + "/api/site/settings", { method: "POST"', self.script)
+
+    def test_incomplete_plan_ranges_are_completed_from_current_homepage_tiers(self):
+        self.assertIn("const PLAN_RANGE_DEFAULTS", self.script)
+        self.assertIn('starter: { min: 1000, max: 4999 }', self.script)
+        self.assertIn('growth: { min: 5000, max: 19999 }', self.script)
+        self.assertIn('premium: { min: 20000, max: 99999 }', self.script)
+        self.assertIn('elite: { min: 100000, max: null }', self.script)
+        self.assertIn("function hasIncompletePlanRanges(plans)", self.script)
+        self.assertIn("function completePlanRanges(plans)", self.script)
+        self.assertIn("setDraftDirty(planDefaultsAdded)", self.script)
+        self.assertIn("Review the plans, then publish when ready", self.script)
+
+    def test_public_homepage_displays_only_a_complete_published_plan_set(self):
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        renderer = Path("site/js/plan-publishing.js").read_text(encoding="utf-8")
+        self.assertIn('id="publishedPlansGrid"', homepage)
+        self.assertIn('<script src="/js/plan-publishing.js?v=20261225"></script>', homepage)
+        self.assertIn('"/api/site/settings"', renderer)
+        self.assertIn("snapshot && snapshot.editorPlans", renderer)
+        self.assertIn("if (!ready) return", renderer)
+        self.assertIn('cache: "no-store"', renderer)
+        self.assertIn("Keep the existing published homepage cards as a safe fallback", renderer)
 
     def test_owner_portal_does_not_offer_manual_deposit_address_editing(self):
         owner = Path("site/owner.js").read_text(encoding="utf-8")
