@@ -601,6 +601,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('verificationNoticeEmail||xn.email', bundle[resend_handler:api_call])
         self.assertIn('disabled:resendVerificationBusy', bundle[resend_control:resend_control + 450])
         self.assertIn('children:resendVerificationBusy?"Sending…":"Resend verification email"', bundle[resend_control:resend_control + 600])
+        self.assertIn('resendVerificationFeedbackError?"alert":"status"', bundle[resend_control:resend_control + 1000])
+        self.assertIn('text-red-200', bundle[resend_control:resend_control + 1000])
+        self.assertIn('EMAIL_DELIVERY_UNAVAILABLE', bundle)
+        self.assertIn('Any previously issued link remains valid', bundle)
 
     def test_registration_notice_gives_professional_email_verification_guidance(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
