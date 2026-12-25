@@ -273,7 +273,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn('cape-inline-1.js?v=20261225-login-resend-v46', homepage)
         self.assertIn("const CACHE = 'cape-oreo-v46-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261224-mobile-v5'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-login-resend-v45'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-login-resend-v46'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -763,7 +763,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v45-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v46-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
