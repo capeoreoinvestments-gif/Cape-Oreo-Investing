@@ -6,6 +6,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
     def test_portfolio_network_name_helper_is_defined_before_use(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn("function customerNetworkName(value)", bundle)
+        self.assertLess(bundle.index("function customerNetworkName(value)"), bundle.index("children:customerNetworkName(asset.network)"))
         self.assertIn("children:customerNetworkName(asset.network)", bundle)
         self.assertIn(r".replace(/\b\w/g", bundle)
 
@@ -313,10 +314,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261224-mobile-v5', homepage)
-        self.assertIn('cape-inline-1.js?v=20261225-crypto-symbols-v50', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v50-shell';", worker)
+        self.assertIn('cape-inline-1.js?v=20261225-dashboard-fix-v51', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v51-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261224-mobile-v5'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-crypto-symbols-v50'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261225-dashboard-fix-v51'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -810,7 +811,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v50-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v51-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
