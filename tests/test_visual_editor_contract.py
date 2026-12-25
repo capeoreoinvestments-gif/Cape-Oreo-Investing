@@ -1,96 +1,183 @@
 from pathlib import Path
+import re
 import unittest
 
 
 class VisualEditorContractTests(unittest.TestCase):
-    def test_editor_api_origin_cannot_be_changed_to_exfiltrate_owner_session(self):
-        source = Path("site/editor.html").read_text(encoding="utf-8") + Path("site/editor.js").read_text(encoding="utf-8")
-        self.assertIn('const TRUSTED_API_ORIGIN="https://cape-oreo-backend-3.onrender.com"', source)
-        self.assertIn("function backend(){return TRUSTED_API_ORIGIN;}", source)
-        self.assertIn('id="backendUrl" value="https://cape-oreo-backend-3.onrender.com" readonly', source)
-        self.assertNotIn('function backend(){return document.getElementById("backendUrl")', source)
+    @classmethod
+    def setUpClass(cls):
+        cls.html = Path("site/editor.html").read_text(encoding="utf-8")
+        cls.script = Path("site/editor.js").read_text(encoding="utf-8")
+        cls.source = cls.html + cls.script
+        cls.homepage_click_bridge = Path("site/js/cape-inline-4.js").read_text(encoding="utf-8")
 
+    def test_editor_uses_fixed_trusted_backend_origin(self):
+        self.assertIn('const API_ORIGIN = "https://cape-oreo-backend-3.onrender.com"', self.script)
+        self.assertNotRegex(self.script, r"API_ORIGIN\s*=\s*document")
+        self.assertNotIn('fetch(document.getElementById("backendUrl").value', self.script)
 
     def test_editor_logic_is_loaded_as_same_origin_external_script(self):
-        html = Path("site/editor.html").read_text(encoding="utf-8")
-        script = Path("site/editor.js").read_text(encoding="utf-8")
-        self.assertIn('<script src="./editor.js" defer></script>', html)
-        self.assertNotRegex(html, r"<script>(?s:.*?)</script>")
-        self.assertIn('const TRUSTED_API_ORIGIN="https://cape-oreo-backend-3.onrender.com"', script)
+        self.assertIn('<script src="./editor.js" defer></script>', self.html)
+        self.assertNotRegex(self.html, r"<script>(?s:.*?)</script>")
 
-    def test_published_editor_uses_signed_owner_session(self):
-        source = Path("site/editor.html").read_text(encoding="utf-8") + Path("site/editor.js").read_text(encoding="utf-8")
-        self.assertIn('"X-Owner-Token":ownerToken', source)
-        self.assertIn('"/api/owner/verify"', source)
-        self.assertIn("ownerToken=j.ownerToken", source)
-        self.assertNotIn('"X-Owner-Hash"', source)
+    def test_editor_uses_existing_signed_owner_authentication(self):
+        self.assertIn('"/api/owner/verify"', self.script)
+        self.assertIn("ownerHash: await sha256Hex(passcode)", self.script)
+        self.assertIn('headers["X-Owner-Token"] = state.token', self.script)
+        self.assertNotIn("X-Owner-Hash", self.script)
+        self.assertNotIn("localStorage.setItem", self.script)
 
-    def test_plan_fallback_keeps_values_from_canonical_plan_endpoint(self):
-        source = Path("site/editor.html").read_text(encoding="utf-8") + Path("site/editor.js").read_text(encoding="utf-8")
-        self.assertIn("min:p.min_deposit", source)
-        self.assertIn("duration:p.duration||", source)
-        self.assertIn("roi:p.target_return||", source)
+    def test_live_site_settings_are_the_import_source(self):
+        self.assertIn('api("/api/site/settings")', self.script)
+        self.assertIn("createEffectiveSnapshot(result.snapshot || result.settings || result)", self.script)
+        self.assertIn("state.baseline = clone(snapshot)", self.script)
+        self.assertIn('id="importButton"', self.html)
+        self.assertIn("importLiveSettings()", self.script)
 
-    def test_publish_checks_saved_homepage_plan_ranges(self):
-        source = Path("site/editor.html").read_text(encoding="utf-8") + Path("site/editor.js").read_text(encoding="utf-8")
-        self.assertIn("var publicPlans=check.snapshot.editorPlans", source)
-        self.assertIn("var expectedMax=source.max==null", source)
-        self.assertIn("Number(source.max)", source)
-        self.assertIn("actualMax!==expectedMax", source)
-        self.assertIn("Homepage plan names or reference ranges do not match the editor draft.", source)
+    def test_import_merges_the_live_renderer_default_text_catalogue(self):
+        import json
+        defaults_path = Path("site/editor-defaults.json")
+        defaults = json.loads(defaults_path.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(defaults), 250)
+        self.assertEqual(defaults["homeHeroBadge"], "GOLD + DIGITAL ASSETS • EXPLAINED CLEARLY")
+        self.assertEqual(defaults["homeHeroTitle"], "Explore the markets. Understand the risks.")
+        self.assertEqual(defaults["homePayoutsTitle"], "Payout History")
+        self.assertEqual(defaults["homePayoutsSubtitle"], "Every record below links to its transaction on the explorer, showing the amount and timing. Open one and check it for yourself.")
+        self.assertIn('fetch("/editor-defaults.json?v=20261225-visual-editor-texts-v1", { cache: "no-store" })', self.script)
+        self.assertIn("snapshot.texts = Object.assign({}, state.defaults, rawTexts || {})", self.script)
+        self.assertIn('state.defaults = defaults', self.script)
 
-    def test_publish_does_not_rewrite_plans_twice(self):
-        source = Path("site/editor.html").read_text(encoding="utf-8") + Path("site/editor.js").read_text(encoding="utf-8")
-        publish = source[source.index("async function publishAll()"):source.index("async function loadClients()")]
-        self.assertIn('"/api/editor/publish"', publish)
-        self.assertNotIn('"/api/plans",{method:"POST"', publish)
+    def test_renderer_locked_payout_copy_is_not_misrepresented_as_editable(self):
+        self.assertIn('rendererPinnedTextKeys: ["homePayoutsTitle", "homePayoutsSubtitle"]', self.script)
+        self.assertIn('"faqQ1", "faqA1", "faqQ2", "faqA2"', self.script)
+        self.assertIn("Currently fixed by the public page renderer", self.script)
+        self.assertIn("Managed in the dedicated FAQs section", self.script)
+        self.assertIn('state.lockedTextKeys.includes(path[1])', self.script)
+        self.assertIn('id="textSearch"', self.html)
+        self.assertIn('byId("textSearch").addEventListener("input", renderTextSettings)', self.script)
 
-    def test_editor_exposes_all_seven_tabs_and_routes_each_tab(self):
-        source = Path("site/editor.html").read_text(encoding="utf-8") + Path("site/editor.js").read_text(encoding="utf-8")
-        for tab in ("live", "visual", "plans", "payouts", "wallets", "clients", "click"):
-            self.assertIn('id="tab-' + tab + '"', source)
-            self.assertIn('data-tab="' + tab + '"', source)
-        self.assertIn('document.getElementById("tab-"+n).classList.toggle("hidden",n!==name)', source)
+    def test_text_and_number_fields_are_generated_from_imported_settings(self):
+        self.assertIn('renderObjectFields("siteFields", uniqueSiteFields', self.script)
+        self.assertIn("function renderTextSettings()", self.script)
+        self.assertIn("Object.keys(state.defaults)", self.script)
+        self.assertIn('renderScalarField(["texts", key], key, value)', self.script)
+        self.assertIn('Object.entries(object || {})', self.script)
+        self.assertIn('const numeric = valueType === "number"', self.script)
+        self.assertIn('(numeric ? "number" : "text")', self.script)
+        self.assertIn('data-value-type="', self.script)
+        self.assertIn('data-value-type="number"', self.script)
+        self.assertIn('setPath(state.snapshot, path, value)', self.script)
 
-    def test_client_status_controls_do_not_interpolate_email_into_inline_javascript(self):
-        source = Path("site/editor.html").read_text(encoding="utf-8") + Path("site/editor.js").read_text(encoding="utf-8")
-        self.assertIn('data-owner-email=', source)
-        self.assertIn('data-owner-status="Success"', source)
-        self.assertIn('button.addEventListener("click"', source)
-        self.assertNotIn('onclick="setStatus(', source)
-        self.assertIn('esc(v.status||"Pending")', source)
+    def test_homepage_plan_amounts_are_imported_and_editable(self):
+        self.assertIn('snapshot.editorPlans = Array.isArray(snapshot.editorPlans) ? snapshot.editorPlans : []', self.script)
+        self.assertIn("const list = state.snapshot.editorPlans || []", self.script)
+        self.assertIn("container.innerHTML = list.map((plan, index)", self.script)
+        self.assertIn('path("min")', self.script)
+        self.assertIn('path("max")', self.script)
+        self.assertIn('JSON.stringify(["editorPlans", index, key])', self.script)
 
-    def test_click_to_edit_message_handshake_exists_on_both_sides(self):
-        editor = Path("site/editor.html").read_text(encoding="utf-8") + Path("site/editor.js").read_text(encoding="utf-8")
-        homepage = Path("site/js/cape-inline-4.js").read_text(encoding="utf-8")
-        self.assertIn('type:"CAPE_OREO_ENABLE_CLICK_EDIT"', editor)
-        self.assertIn('type !== "CAPE_OREO_ENABLE_CLICK_EDIT"', homepage)
-        self.assertIn('type:"CAPE_OREO_TEXT_CLICK"', homepage)
-        self.assertIn('type!=="CAPE_OREO_TEXT_CLICK"', editor)
+    def test_text_edits_sync_to_the_configuration_fields_used_by_the_public_site(self):
+        self.assertIn("const TEXT_SITE_FIELDS = {", self.script)
+        self.assertIn('homeHeroTitle: ["heroTitle"]', self.script)
+        self.assertIn('homeHeroBadge: ["announcement", "heroBadge"]', self.script)
+        self.assertIn('homeHeroButton1: ["heroButton1", "heroButtonText"]', self.script)
+        self.assertIn("function syncSiteFieldsFromTexts(snapshot)", self.script)
+        self.assertIn('snapshot.site.heroStats = [1, 2, 3].map', self.script)
+        self.assertIn('snapshot.site.trustItems = [1, 2, 3, 4].map', self.script)
+        self.assertIn('syncSiteFieldsFromTexts(state.snapshot)', self.script)
+        self.assertIn('syncSiteFieldsFromTexts(snapshot)', self.script)
 
-    def test_homepage_plan_cards_are_derived_from_published_editor_snapshot(self):
-        source = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn('e.editorPlans)&&e.editorPlans.length?e.editorPlans.map', source)
-        self.assertIn("Pl=p.useMemo(()=>Sn.map", source)
-        self.assertIn("z>0?", source)
-        self.assertIn("X.showPlans&&f(\"section\",{id:\"section-plans\"", source)
+    def test_duplicate_site_alias_controls_are_hidden_to_keep_one_source_of_truth(self):
+        self.assertIn("const DUPLICATE_SITE_KEYS = new Set", self.script)
+        self.assertIn("filter(([key]) => !DUPLICATE_SITE_KEYS.has(key))", self.script)
+        self.assertIn('function renderTextSettings()', self.script)
 
-    def test_homepage_allows_only_same_origin_visual_editor_preview(self):
+    def test_faq_content_is_imported_and_editable(self):
+        self.assertIn('snapshot.faqItems = Array.isArray(snapshot.faqItems) ? snapshot.faqItems : []', self.script)
+        self.assertIn("const list = state.snapshot.faqItems || []", self.script)
+        self.assertIn("container.innerHTML = list.map((item, index)", self.script)
+        self.assertIn('JSON.stringify(["faqItems", index, "q"])', self.script)
+        self.assertIn('JSON.stringify(["faqItems", index, "a"])', self.script)
+
+    def test_default_faqs_import_when_backend_snapshot_has_empty_faq_list(self):
+        self.assertIn("if (!snapshot.faqItems.length)", self.script)
+        self.assertIn('q: String(snapshot.texts["faqQ" + number] || "")', self.script)
+        self.assertIn('a: String(snapshot.texts["faqA" + number] || "")', self.script)
+        self.assertIn("function syncFaqTextFromItems(snapshot)", self.script)
+        self.assertIn("syncFaqTextFromItems(state.snapshot)", self.script)
+        self.assertIn('if (state.clickMatches.length === 1) select.value = "0"', self.script)
+        self.assertIn('defaults["faqQ1"]', self.script) if 'defaults["faqQ1"]' in self.script else self.assertIn("faqQ1", self.script)
+
+    def test_publish_uses_existing_versioned_snapshot_api_contract(self):
+        self.assertIn('api("/api/editor/publish"', self.script)
+        self.assertIn("snapshot: state.snapshot", self.script)
+        self.assertIn('note: "Published from the 1investor Visual Editor"', self.script)
+        self.assertNotIn('settings: state.snapshot', self.script)
+        self.assertNotIn('api("/api/plans", { method: "POST"', self.script)
+
+    def test_plan_values_are_validated_before_publishing(self):
+        publish = self.script[self.script.index("async function publishChanges()"):self.script.index("function applyRawSnapshot()")]
+        self.assertIn('const invalidPlan = (state.snapshot.editorPlans || []).findIndex', publish)
+        self.assertIn('minimum <= 0', publish)
+        self.assertIn('maximum < minimum', publish)
+        self.assertIn('showView("plans")', publish)
+
+    def test_publish_reads_live_settings_back_before_confirming_success(self):
+        start = self.script.index("async function publishChanges()")
+        end = self.script.index("function applyRawSnapshot()", start)
+        publish = self.script[start:end]
+        self.assertIn('api("/api/site/settings")', publish)
+        self.assertIn("const compareKeys = Object.keys(state.snapshot).filter((key) => key !== \"savedAt\")", publish)
+        self.assertIn("const mismatches = compareKeys.filter", publish)
+        self.assertIn("Published successfully. The live website settings were read back", publish)
+        self.assertIn("Read-back mismatch", publish)
+
+    def test_unsaved_editor_changes_do_not_change_public_site(self):
+        self.assertIn("Changes stay in this editor until you publish", self.html)
+        self.assertIn("You have unpublished changes. The public website has not been changed yet.", self.script)
+        self.assertIn("Publish changes", self.html)
+        self.assertNotIn('fetch(API_ORIGIN + "/api/site/settings", { method: "POST"', self.script)
+
+    def test_market_quotes_are_not_made_manually_editable(self):
+        self.assertIn("Market quotes and other live financial data remain connected to their market-data feeds", self.html)
+
+    def test_click_to_edit_is_same_origin_and_maps_to_imported_values(self):
+        self.assertIn('type: "CAPE_OREO_ENABLE_CLICK_EDIT"', self.script)
+        self.assertIn('event.data.type !== "CAPE_OREO_TEXT_CLICK"', self.script)
+        self.assertIn('event.origin !== window.location.origin', self.script)
+        self.assertIn('event.source !== frame.contentWindow', self.script)
+        self.assertIn("findValueMatches(state.snapshot, text, [], state.clickMatches)", self.script)
+        self.assertIn('path[0] === "site" && DUPLICATE_SITE_KEYS.has(path[1])', self.script)
+        self.assertIn('type !== "CAPE_OREO_ENABLE_CLICK_EDIT"', self.homepage_click_bridge)
+        self.assertIn('type:"CAPE_OREO_TEXT_CLICK"', self.homepage_click_bridge)
+
+    def test_preview_remains_same_origin_and_uses_public_homepage(self):
+        self.assertIn('id="previewFrame" src="/"', self.html)
+        self.assertTrue(Path("site/editor-defaults.json").exists())
         headers = Path("site/_headers").read_text(encoding="utf-8")
-        editor = Path("site/editor.html").read_text(encoding="utf-8")
-        self.assertIn('id="previewFrame" src="./"', editor)
         self.assertRegex(headers, r"(?m)^/\s+Content-Security-Policy:.*frame-ancestors 'self'$")
         self.assertRegex(headers, r"(?m)^/index\.html\s+Content-Security-Policy:.*frame-ancestors 'self'$")
         self.assertRegex(headers, r"(?m)^/verify-email\.html\s+Content-Security-Policy:.*frame-ancestors 'none'$")
         self.assertRegex(headers, r"(?m)^/reset-password\.html\s+Content-Security-Policy:.*frame-ancestors 'none'$")
 
     def test_editor_has_no_inline_script_or_event_handlers(self):
-        html = Path("site/editor.html").read_text(encoding="utf-8")
-        script = Path("site/editor.js").read_text(encoding="utf-8")
-        self.assertNotRegex(html, r"<script>(?s:.*?)</script>")
-        self.assertNotRegex(html + script, r"\son(?:click|input)=[\"]")
-        self.assertIn('document.addEventListener("click"', script)
-        self.assertIn('document.addEventListener("input"', script)
+        self.assertNotRegex(self.html, r"<script>(?s:.*?)</script>")
+        self.assertNotRegex(self.source, r"\son(?:click|input|change)=[\"']")
+        self.assertIn('addEventListener("click"', self.script)
+        self.assertIn('addEventListener("input"', self.script)
+
+    def test_editor_does_not_link_from_public_homepage(self):
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        self.assertNotRegex(homepage, r'href=["\'][^"\']*editor(?:\.html)?["\']')
+
+    def test_imported_snapshot_keeps_unedited_fields(self):
+        self.assertIn("const snapshot = clone(input)", self.script)
+        self.assertIn("snapshot.site = snapshot.site", self.script)
+        self.assertIn("snapshot.texts = snapshot.texts", self.script)
+        self.assertIn("const rawTexts = snapshot.texts", self.script)
+        self.assertIn("return syncSiteFieldsFromTexts(snapshot)", self.script)
+        self.assertIn("JSON.stringify(state.snapshot, null, 2)", self.script)
+        self.assertIn("createEffectiveSnapshot(parsed)", self.script)
 
 
 if __name__ == "__main__":

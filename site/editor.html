@@ -1,117 +1,170 @@
 <!doctype html>
-<!-- Static asset regression marker: visual-editor-2026-12 -->
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cape Oreo — Visual Editor</title>
-<meta name="robots" content="noindex, nofollow">
-<style>
-*{box-sizing:border-box}body{margin:0;font:14px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#020617;color:#e5e7eb}
-a{color:#FFD700}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:700}
-.top{position:sticky;top:0;z-index:10;background:#0B1230;border-bottom:1px solid rgba(255,215,0,.25);padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.logo{font-weight:900;letter-spacing:.02em;font-size:18px}.logo span{color:#FFD700}
-.pill{font-size:12px;padding:5px 10px;border-radius:999px;background:#111827;border:1px solid #374151}
-.pill.ok{background:#052e16;border-color:#22c55e;color:#bbf7d0}.pill.bad{background:#450a0a;border-color:#ef4444;color:#fecaca}.pill.warn{background:#451a03;border-color:#f59e0b;color:#fde68a}
-input,textarea,select{width:100%;background:#0f172a;border:1px solid #334155;color:#fff;border-radius:10px;padding:10px 12px;font:inherit}
-label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;display:block;margin:14px 0 6px}
-.wrap{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 62px)}
-@media(max-width:900px){.wrap{grid-template-columns:1fr}.preview{height:520px}}
-.side{border-right:1px solid #1e293b;padding:16px;overflow:auto;background:#020617}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{background:#1e293b;color:#cbd5e1;padding:8px 11px}.tabs button.active{background:#FFD700;color:#111}
-.card{background:#0B1230;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:12px}
-.card h3{margin:0 0 6px;font-size:15px}.muted{color:#94a3b8;font-size:13px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.item{border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:10px;background:#0f172a;position:relative}
-.item .del{position:absolute;right:10px;top:10px;background:#450a0a;color:#fecaca;padding:6px 9px;font-size:12px}
-.btn-gold{background:#FFD700;color:#111}.btn-dark{background:#1e293b;color:#fff}.btn-green{background:#16a34a;color:#fff}.btn-red{background:#dc2626;color:#fff}
-.preview{padding:16px;background:#020617}.preview iframe{width:100%;height:calc(100vh - 110px);border:1px solid #334155;border-radius:14px;background:#fff}
-@media(max-width:900px){.preview iframe{height:520px}}
-.test{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid #334155;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#0f172a}
-.test b{font-size:13px}.test small{display:block;color:#94a3b8;word-break:break-all}
-.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #1e293b;font-size:13px}
-.kv b{color:#FFD700}
-.clickbox{border:2px dashed #FFD700;border-radius:12px;padding:12px;background:#1c1205}
-.hidden{display:none}
-</style></head>
+<!-- Static asset regression marker: visual-editor-2026-12 -->\n<!-- Private owner-only Visual Editor. Public website assets are not modified by this editor UI. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#070B1C">
+  <title>Cape Oreo — Visual Editor</title>
+  <style>
+    :root{color-scheme:dark;--bg:#070B1C;--panel:#10172B;--panel2:#151F38;--line:#283650;--muted:#9BA8BF;--text:#F5F7FB;--gold:#FFD700;--cyan:#33D8E8;--green:#28C482;--red:#F16A73;--shadow:0 18px 50px rgba(0,0,0,.25)}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}button:disabled{opacity:.45;cursor:not-allowed}
+    .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:13px 20px;background:rgba(7,11,28,.95);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+    .brand{font-weight:900;letter-spacing:.04em;font-size:16px;white-space:nowrap}.brand span{color:var(--gold)}
+    .status{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:var(--muted);font-size:12px;white-space:nowrap}
+    .status:before{content:"";width:7px;height:7px;border-radius:50%;background:#7E8AA1}.status.ok{color:#B7F4D8;border-color:#1F664C}.status.ok:before{background:var(--green)}.status.warn{color:#FFE5A4;border-color:#765A1A}.status.warn:before{background:var(--gold)}.status.bad{color:#FFC4C9;border-color:#79343B}.status.bad:before{background:var(--red)}
+    .spacer{flex:1}.btn{border-radius:10px;padding:9px 13px;font-weight:750;transition:transform .12s ease,filter .12s ease}.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}.btn-gold{background:var(--gold);color:#121827}.btn-muted{background:#1C2944;color:#EDF2FA;border:1px solid #34435F}.btn-outline{background:transparent;color:#D8E2F1;border:1px solid var(--line)}.btn-danger{background:#54232B;color:#FFD6DA;border:1px solid #8B3A45}
+    .layout{display:grid;grid-template-columns:220px minmax(420px,1fr) minmax(390px,44%);gap:16px;max-width:1760px;margin:0 auto;padding:16px;min-height:calc(100vh - 64px)}
+    .sidebar,.workspace,.preview{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}
+    .sidebar{padding:14px;display:flex;flex-direction:column;gap:14px}.side-head{padding:8px 8px 12px;border-bottom:1px solid var(--line)}.side-head strong{display:block;font-size:15px}.side-head small{color:var(--muted)}
+    .nav{display:grid;gap:6px}.nav button{background:transparent;color:#C1CADD;text-align:left;padding:10px 11px;border-radius:9px;font-weight:650}.nav button.active{background:#26324C;color:var(--gold);box-shadow:inset 3px 0 var(--gold)}.nav button:disabled{opacity:.35}
+    .side-note{margin-top:auto;padding:12px;border:1px solid var(--line);border-radius:11px;color:var(--muted);font-size:12px}
+    .workspace{padding:20px;overflow:hidden}.view-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:18px}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.18em;font-weight:850;text-transform:uppercase}.view-head h1{font-size:25px;line-height:1.2;margin:5px 0}.view-head p{margin:0;color:var(--muted);font-size:13px;max-width:650px}
+    .notice{padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:#0B1327;color:#B7C4D9;font-size:12px;margin:0 0 14px}.notice.good{border-color:#236448;color:#B7F4D8}.notice.warn{border-color:#765A1A;color:#FFE5A4}.notice.bad{border-color:#79343B;color:#FFC4C9}
+    .card{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:12px}.card h2,.card h3{margin:0 0 7px}.card h2{font-size:16px}.card h3{font-size:14px}.card p{margin:0;color:var(--muted);font-size:12px}
+    .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{min-width:0}.field label{display:block;margin:0 0 6px;color:#B5C2D6;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}.field input,.field textarea,.field select,.raw{width:100%;background:#080E20;border:1px solid #34435F;border-radius:9px;color:#F5F7FB;padding:10px 11px;outline:none}.field input:focus,.field textarea:focus,.field select:focus,.raw:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(51,216,232,.12)}.field textarea{min-height:80px;resize:vertical}.field small{display:block;color:#8492AB;font-size:11px;margin-top:5px;overflow-wrap:anywhere}
+    .switch-field{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:10px;padding:11px}.switch-field label{margin:0;color:#CAD4E3;font-size:13px;text-transform:none;letter-spacing:0}.switch-field input{width:18px;height:18px;accent-color:var(--gold)}
+    .plan,.faq,.stat{border:1px solid #30405B;border-radius:12px;padding:13px;margin-top:10px;background:#0C1428}.plan-head,.item-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.plan-head strong,.item-head strong{font-size:13px}.mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed #34435F;border-radius:10px;font-size:13px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.import-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.metric{padding:12px;border:1px solid var(--line);border-radius:10px;background:#0B1327}.metric b{display:block;color:var(--gold);font-size:21px}.metric span{color:var(--muted);font-size:11px}
+    .preview{padding:14px;display:flex;flex-direction:column;gap:10px}.preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.preview-head strong{font-size:14px}.preview iframe{width:100%;height:calc(100vh - 160px);min-height:520px;border:1px solid var(--line);border-radius:12px;background:#fff}
+    .gate{max-width:560px;margin:50px auto;padding:24px}.gate .card{padding:24px}.gate h1{font-size:26px;margin:0 0 6px}.gate p{color:var(--muted);margin:0 0 18px}.gate .field{margin:14px 0}.gate .field input{font-size:16px}.hidden{display:none!important}
+    .raw{min-height:300px;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
+    .footer-note{font-size:11px;color:#8290A8;margin-top:12px}
+    @media(max-width:1200px){.layout{grid-template-columns:190px minmax(360px,1fr)}.preview{grid-column:1/-1}.preview iframe{height:580px;min-height:420px}}
+    @media(max-width:760px){.topbar{padding:11px 12px;gap:8px;flex-wrap:wrap}.brand{font-size:14px}.topbar .status{order:3}.topbar .spacer{display:none}.topbar button{flex:1}.layout{display:flex;flex-direction:column;padding:10px;gap:10px}.sidebar{padding:10px}.side-head{display:none}.nav{display:flex;overflow-x:auto;padding-bottom:3px}.nav button{white-space:nowrap}.side-note{display:none}.workspace{padding:14px}.view-head{display:block}.field-grid,.mini-grid{grid-template-columns:1fr}.preview iframe{min-height:480px;height:560px}.import-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.metric b{font-size:17px}}
+  </style>
+</head>
 <body>
-<div class="top">
-  <div class="logo">CAPE OREO <span>◆ Visual Editor</span></div>
-  <div id="backendPill" class="pill">Backend: checking…</div>
-  <div id="livePill" class="pill">Live figures: —</div>
-  <div style="flex:1"></div>
-  <button class="btn-dark" data-action="wakeBackend()">Wake Backend</button>
-  <button class="btn-dark" data-action="openSite()">Open Live Site ↗</button>
-  <button class="btn-gold" data-action="publishAll()">★ Publish All Changes</button>
-</div>
+  <header class="topbar">
+    <div class="brand">CAPE OREO <span>◆ VISUAL EDITOR</span></div>
+    <div id="connectionStatus" class="status">Not connected</div>
+    <div id="importStatus" class="status">Website not imported</div>
+    <div class="spacer"></div>
+    <button id="importButton" class="btn btn-muted" disabled>Import live settings</button>
+    <button id="publishButton" class="btn btn-gold" disabled>Publish changes</button>
+  </header>
 
-<div class="wrap">
-<div class="side">
-  <div class="card">
-    <h3>1. Connect</h3>
-    <label>Backend URL</label><input id="backendUrl" value="https://cape-oreo-backend-3.onrender.com" readonly aria-readonly="true" title="The trusted API origin is fixed for security.">
-    <label>Frontend URL (preview)</label><input id="frontendUrl" value="./">
-    <label>Owner Passcode</label><input id="passcode" type="password" placeholder="Your editor passcode — never shown to visitors">
-    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn-green" style="flex:1" data-action="unlock()">Unlock Editor</button><button class="btn-dark" data-action="loadAll()">Reload</button></div>
-    <p class="muted" id="unlockMsg">Locked. Enter passcode to edit. Preview works without unlocking.</p>
-    <p class="muted">This editor is <b style="color:#fff">only for you</b>. Upload it as <b style="color:#fff">editor.html</b> to Cloudflare, but do NOT link it from the homepage. Open it directly: <code>/editor.html</code></p>
-  </div>
-
-  <div class="tabs" id="tabs">
-    <button data-tab="live" class="active" data-action="showTab('live')">Live Figures</button>
-    <button data-tab="visual" data-action="showTab('visual')">Visual Text</button>
-    <button data-tab="plans" data-action="showTab('plans')">Plans</button>
-    <button data-tab="payouts" data-action="showTab('payouts')">Payouts</button>
-    <button data-tab="wallets" data-action="showTab('wallets')">Wallets</button>
-    <button data-tab="clients" data-action="showTab('clients')">Clients</button>
-    <button data-tab="click" data-action="showTab('click')">Click-to-Edit</button>
-  </div>
-
-  <!-- LIVE -->
-  <div id="tab-live">
-    <div class="card"><h3>Live market-data diagnostics</h3><p class="muted">These checks validate both HTTP responses and usable market fields. Global market and coin rankings use CoinGecko; Binance BTC uses its public market-data host; Fear &amp; Greed uses Alternative.me. Missing or stale quotes are reported honestly and are never replaced with invented prices. If CoinGecko returns HTTP 401, 403 or 429, add a Demo API key as <b>COINGECKO_DEMO_API_KEY</b> in Render Environment Variables.</p>
-    <button class="btn-gold" data-action="testLive()">Test Live Figures Now</button>
-    <button class="btn-dark" data-action="wakeAndRetest()">Wake + Retest</button>
-    <div id="liveTests" style="margin-top:12px"></div>
-    <div class="kv"><span>Last live update</span><b id="lastLive">—</b></div>
-    <div class="kv"><span>Live source</span><b id="liveSource">—</b></div>
+  <section id="loginGate" class="gate">
+    <div class="card">
+      <div class="eyebrow">Owner access</div>
+      <h1>Connect to your website</h1>
+      <p>Unlock with your existing owner passcode. The editor then imports the settings currently used by the live 1investor website.</p>
+      <div class="field">
+        <label for="ownerPasscode">Owner passcode</label>
+        <input id="ownerPasscode" type="password" autocomplete="current-password" placeholder="Enter owner passcode">
+      </div>
+      <button id="unlockButton" class="btn btn-gold" style="width:100%">Unlock and import live settings</button>
+      <div id="loginMessage" class="notice" style="margin-top:13px">Your public website remains unchanged until you explicitly publish an edit.</div>
+      <p class="footer-note">Private owner tool · No public navigation link · No website changes are made during import.</p>
     </div>
-  </div>
+  </section>
 
-  <!-- VISUAL -->
-  <div id="tab-visual" class="hidden">
-    <div class="card"><h3>Hero &amp; Headline</h3>
-      <label>Hero Title</label><input id="f-heroTitle" placeholder="Your Money Should Work Harder Than You">
-      <label>Announcement bar</label><input id="f-announcement" placeholder="THE #1 LUXURY WAY TO GROW MONEY IN 2026 • EST. 2021 • USA">
-      <label>Hero Subtitle / Tagline</label><textarea id="f-heroSub" rows="3"></textarea>
-      <label>Hero Button 1 Text</label><input id="f-heroBtn1">
-      <label>Hero Button 2 Text</label><input id="f-heroBtn2">
-    </div>
-    <div class="card"><h3>Trust / Stats</h3><label>Hero Stats (one per line: Value | Label)</label><textarea id="f-heroStats" rows="3" placeholder="24/7 | Support&#10;100% | Transparency&#10;$500 | Minimum deposit"></textarea>
-    <label>Support Email</label><input id="f-supportEmail"></div>
-    <div class="card"><h3>FAQ (first 3 shown here, full list in Advanced)</h3><div id="faqMini"></div><button class="btn-dark" data-action="addFaq()">+ Add FAQ</button></div>
-  </div>
+  <main id="editorApp" class="layout hidden">
+    <aside class="sidebar">
+      <div class="side-head"><strong>Website settings</strong><small>Imported from the live site</small></div>
+      <nav class="nav" id="editorNav" aria-label="Editor sections">
+        <button class="active" data-view="overview">Overview</button>
+        <button data-view="content">Texts & numbers</button>
+        <button data-view="plans">Plans</button>
+        <button data-view="faqs">FAQs</button>
+        <button data-view="click">Click to edit</button>
+        <button data-view="advanced">Advanced data</button>
+      </nav>
+      <div class="side-note">Changes stay in this editor until you publish. Publishing updates the website settings in the existing backend; it does not redeploy or redesign the public website.</div>
+    </aside>
 
-  <!-- PLANS -->
-  <div id="tab-plans" class="hidden"><div class="card"><h3>Investment Plans</h3><p class="muted">These edit backend plan records. The homepage account-tier reference cards are separate static content and are not changed here. Deposits and withdrawals are disabled. Min / Max in $, Return is descriptive only; do not enter guaranteed or fixed-return claims.</p><div id="plansList"></div><button class="btn-dark" data-action="addPlan()">+ Add Plan</button></div></div>
+    <section class="workspace">
+      <div class="view-head">
+        <div>
+          <div class="eyebrow">1investor · owner workspace</div>
+          <h1 id="viewTitle">Overview</h1>
+          <p id="viewDescription">Import the values the live website currently uses, then edit and publish selected settings.</p>
+        </div>
+        <span id="draftStatus" class="status">No draft changes</span>
+      </div>
+      <div id="message" class="notice">Unlock and import the live website settings to begin.</div>
 
-  <!-- PAYOUTS -->
-  <div id="tab-payouts" class="hidden"><div class="card"><h3>Payout Cards</h3><p class="muted">Only Amount + Hash link are shown on the site, per your rule. Status is for you.</p><div id="payoutsList"></div><button class="btn-dark" data-action="addPayout()">+ Add Payout</button></div></div>
+      <section id="view-overview">
+        <div class="card">
+          <h2>Live website connection</h2>
+          <p>The editor uses the live site's public settings snapshot as its source. Importing reads values only; it does not write to the website.</p>
+          <div class="import-summary" style="margin-top:14px">
+            <div class="metric"><b id="metricTexts">—</b><span>Text settings imported</span></div>
+            <div class="metric"><b id="metricPlans">—</b><span>Homepage plans imported</span></div>
+            <div class="metric"><b id="metricFaqs">—</b><span>FAQ entries imported</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>How the connection works</h2>
+          <p>1. Import the live settings. 2. Change a text or number here. 3. Preview the draft in the editor. 4. Publish. 5. The editor reads the public settings back and confirms whether the live website accepted the change.</p>
+        </div>
+        <div class="card">
+          <h2>Important distinction</h2>
+          <p>Website content numbers (for example, displayed statistics and plan limits) can be edited here. Market quotes and other live financial data remain connected to their market-data feeds and are not manually overwritten by this editor.</p>
+        </div>
+      </section>
 
-  <!-- WALLETS -->
-  <div id="tab-wallets" class="hidden"><div class="card"><h3>Deposit Wallets</h3><p class="muted">Addresses shown on Deposit screen. Double-check every address before publishing.</p><div id="walletsList"></div><button class="btn-dark" data-action="addWallet()">+ Add Wallet</button></div></div>
+      <section id="view-content" class="hidden">
+        <div class="card">
+          <h2>Website text and numeric settings</h2>
+          <p>Every field below is imported from the current website settings. Edit the value, then publish to update the site. Existing keys are retained; the editor does not invent new page fields.</p>
+        </div>
+        <div id="siteFields"></div>
+        <div class="card"><h2>Find a text setting</h2><p>Search the imported text catalogue by field name or current wording.</p><div class="field" style="margin-top:10px"><input id="textSearch" type="search" placeholder="Search text settings…"></div></div><div id="textFields"></div>
+      </section>
 
-  <!-- CLIENTS -->
-  <div id="tab-clients" class="hidden"><div class="card"><h3>Clients</h3><input id="clientSearch" placeholder="Search by email or name…" data-action-input="renderClients"><div id="clientsList" style="margin-top:10px"></div><button class="btn-dark" data-action="loadClients()">Refresh Clients</button></div></div>
+      <section id="view-plans" class="hidden">
+        <div class="card">
+          <h2>Homepage plan values</h2>
+          <p>These are the plan cards read by the public homepage. Edit names, amounts, ranges and descriptions. Changes stay local until published.</p>
+        </div>
+        <div id="plansList"></div>
+        <button id="addPlanButton" class="btn btn-muted">Add plan</button>
+      </section>
 
-  <!-- CLICK -->
-  <div id="tab-click" class="hidden"><div class="card"><h3>Click-to-Edit</h3><p class="muted">How it works: in the preview on the right, click any text. Its text lands in the box below. Edit it, tap “Apply to Editor”, then Publish. It maps to the closest editor field automatically.</p><div class="clickbox"><label>Clicked text in preview</label><textarea id="clickedText" rows="3" placeholder="Click text in the preview → it appears here"></textarea><label>Your new text</label><textarea id="newText" rows="3"></textarea><button class="btn-gold" style="margin-top:10px;width:100%" data-action="applyClicked()">Apply to Editor →</button><p class="muted" id="clickMap">No click yet.</p></div><p class="muted">Tip: If clicking in preview does nothing, your browser blocked cross-origin access. That is normal when editor.html is opened from a different domain than the site. The fields in Visual Text / Plans / Payouts still work — they are the same data.</p></div></div>
+      <section id="view-faqs" class="hidden">
+        <div class="card">
+          <h2>Frequently asked questions</h2>
+          <p>Edit the question and answer text that the homepage imports. The complete imported FAQ list is preserved.</p>
+        </div>
+        <div id="faqsList"></div>
+        <button id="addFaqButton" class="btn btn-muted">Add FAQ</button>
+      </section>
 
-  <div class="card"><h3>Advanced — Raw Settings (JSON)</h3><p class="muted">Everything the site reads. Edit carefully. Publish saves it all.</p><textarea id="rawJson" rows="10" style="font-family:monospace;font-size:12px"></textarea><button class="btn-dark" data-action="applyRaw()">Apply Raw JSON to Form</button></div>
-</div>
+      <section id="view-click" class="hidden">
+        <div class="card">
+          <h2>Click-to-edit from preview</h2>
+          <p>Enable selection, then click a text element inside the live preview. The editor will look for an exact match in the imported settings so it can update the correct field.</p>
+          <div class="toolbar"><button id="enableClickButton" class="btn btn-muted">Enable selection in preview</button><button id="disableClickButton" class="btn btn-outline">Disable selection</button></div>
+          <div class="field" style="margin-top:14px"><label for="clickedText">Selected live text</label><textarea id="clickedText" readonly placeholder="Click a text element in the preview"></textarea></div>
+          <div class="field"><label for="matchedField">Matching imported setting</label><select id="matchedField"><option value="">No text selected</option></select></div>
+          <div class="field"><label for="replacementText">New text</label><textarea id="replacementText" placeholder="Enter the replacement text"></textarea></div>
+          <button id="applyClickButton" class="btn btn-gold" disabled>Apply to editor draft</button>
+          <p class="footer-note" id="clickHelp">Only exact matches to an imported field can be edited through this tool. Unmapped layout or code text is not modified.</p>
+        </div>
+      </section>
 
-<div class="preview">
-  <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><b>Live Preview</b><span class="pill" id="previewPill">Preview = live site</span><button class="btn-dark" data-action="reloadPreview()">Reload Preview</button><button class="btn-dark" data-action="enableClickEdit()">Enable Click-to-Edit in Preview</button></div>
-  <iframe id="previewFrame" src="./"></iframe>
-  <p class="muted">After Publish, tap Reload Preview. Visitors see changes instantly — no Cloudflare redeploy needed, because the site reads from Render.</p>
-</div>
-</div>
+      <section id="view-advanced" class="hidden">
+        <div class="card">
+          <h2>Advanced settings snapshot</h2>
+          <p>All imported settings, including fields not shown in the standard editor, are retained here. Use with care. Invalid JSON is rejected without changing the draft.</p>
+          <textarea id="rawSnapshot" class="raw" spellcheck="false"></textarea>
+          <div class="toolbar"><button id="applyRawButton" class="btn btn-muted">Apply JSON to draft</button><button id="formatRawButton" class="btn btn-outline">Format JSON</button></div>
+        </div>
+      </section>
+    </section>
 
-<script src="./editor.js" defer></script></body></html>
+    <aside class="preview">
+      <div class="preview-head"><strong>Live website preview</strong><span id="previewStatus" class="status">Read only</span></div>
+      <div class="notice">This is the current public website. Draft edits are not shown here until published; publishing refreshes this preview automatically.</div>
+      <iframe id="previewFrame" src="/" title="1investor live website preview" loading="lazy"></iframe>
+      <div class="toolbar"><button id="reloadPreviewButton" class="btn btn-muted">Reload preview</button><a class="btn btn-outline" href="/" target="_blank" rel="noopener">Open website ↗</a></div>
+    </aside>
+  </main>
+
+  <script src="./editor.js" defer></script>
+</body>
+</html>
