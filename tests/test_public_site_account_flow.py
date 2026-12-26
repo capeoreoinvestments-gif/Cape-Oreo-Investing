@@ -1025,6 +1025,39 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertIn("window.setTimeout(reset,160)", helper)
         self.assertIn('Of.current=null,n(e),r(!1),i(!1),resetNavigationScroll()', bundle)
 
+    def test_primary_navigation_cancels_stale_home_section_restore(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+
+        self.assertIn(
+            'stopHomeSectionRestore=()=>{Do.current=!0,io("top"),Of.current=null}',
+            bundle,
+        )
+
+        nav_start = bundle.index("gA=(e)=>{")
+        nav_end = bundle.index(",jo=", nav_start)
+        primary_navigation = bundle[nav_start:nav_end]
+        self.assertIn("stopHomeSectionRestore()", primary_navigation)
+        self.assertLess(
+            primary_navigation.index("stopHomeSectionRestore()"),
+            primary_navigation.index('if(e==="register")'),
+        )
+
+        terminal_start = bundle.index("XA=(e)=>{")
+        terminal_end = bundle.index(",m4=", terminal_start)
+        terminal_navigation = bundle[terminal_start:terminal_end]
+        self.assertIn("stopHomeSectionRestore()", terminal_navigation)
+        self.assertIn("FA=(e)=>{stopHomeSectionRestore()", bundle)
+        self.assertIn(
+            'children:V1.map(([e,o])=>l("button",{onClick:()=>gA(o)',
+            bundle,
+        )
+
+        # Deep-link section restoration remains available on initial page load;
+        # explicit navigation marks that one-time restore complete and resets
+        # the remembered section so it cannot override the top-of-page reset.
+        self.assertIn('Do.current=!0;let e=window.setTimeout(()=>{let o=document.getElementById(`section-${Mn}`)', bundle)
+        self.assertIn('o.scrollIntoView({behavior:"instant",block:"start"})', bundle)
+
     def test_transaction_history_uses_authenticated_backend_ledger_endpoint(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
         self.assertIn('"/api/transactions?limit=100"', bundle)
