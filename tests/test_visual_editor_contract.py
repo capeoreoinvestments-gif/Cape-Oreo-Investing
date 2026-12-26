@@ -216,6 +216,13 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertRegex(headers, r"(?m)^/verify-email\.html\s+Content-Security-Policy:.*frame-ancestors 'none'$")
         self.assertRegex(headers, r"(?m)^/reset-password\.html\s+Content-Security-Policy:.*frame-ancestors 'none'$")
 
+    def test_page_navigation_clears_saved_scroll_and_resets_after_render(self):
+        self.assertIn('Of.current=null;let e=window.setTimeout(()=>resetNavigationScroll(),0)', self.homepage_app)
+        self.assertNotIn('window.scrollTo({top:e,behavior:"instant"}),350', self.homepage_app)
+        self.assertIn('FA=(e)=>{Of.current=null,MA(!1),hA(null)', self.homepage_app)
+        self.assertIn('XA=(e)=>{if(cA&&yn){or("back"),Xe(!0);return}Of.current=null;', self.homepage_app)
+        self.assertIn('window.scrollTo({top:0,left:0,behavior:"instant"})', self.homepage_app)
+
     def test_editor_has_no_inline_script_or_event_handlers(self):
         self.assertNotRegex(self.html, r"<script>(?s:.*?)</script>")
         self.assertNotRegex(self.source, r"\son(?:click|input|change)=[\"']")
