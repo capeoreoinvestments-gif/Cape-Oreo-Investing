@@ -12,6 +12,7 @@ on:
       - "tests/test_public_site_account_flow.py"
       - "tests/test_repository_scope.py"
       - "tests/test_navigation_single_source.py"
+      - "tests/test_referral_flow.py"
       - ".github/workflows/security-syntax.yml"
       - ".github/workflows/frontend-production-smoke.yml"
   push:
@@ -25,6 +26,8 @@ on:
       - "tests/test_visual_editor_contract.py"
       - "tests/test_public_site_account_flow.py"
       - "tests/test_repository_scope.py"
+      - "tests/test_navigation_single_source.py"
+      - "tests/test_referral_flow.py"
       - ".github/workflows/security-syntax.yml"
       - ".github/workflows/frontend-production-smoke.yml"
 
@@ -88,5 +91,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p "test_public_site_account_flow.py" -v
       - name: Verify responsive navigation has one owner
         run: python3 -m unittest discover -s tests -p "test_navigation_single_source.py" -v
+      - name: Verify customer referral registration and history wiring
+        run: python3 -m unittest discover -s tests -p "test_referral_flow.py" -v
       - name: Verify repository contains only 1investor project files
         run: python3 -m unittest discover -s tests -p "test_repository_scope.py" -v
