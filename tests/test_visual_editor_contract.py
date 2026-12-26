@@ -180,7 +180,7 @@ class VisualEditorContractTests(unittest.TestCase):
         publish = self.script[self.script.index("async function publishChanges()"):self.script.index("function applyRawSnapshot()")]
         self.assertIn('const invalidPlan = (state.snapshot.editorPlans || []).findIndex', publish)
         self.assertIn('minimum <= 0', publish)
-        self.assertIn('maximum < minimum', publish)
+        self.assertIn('maximum <= minimum', publish)
         self.assertIn("isSafePlanReturnWording", publish)
         self.assertIn("features.length > 5", publish)
         self.assertIn('showView("plans")', publish)
