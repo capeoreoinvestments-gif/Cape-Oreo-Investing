@@ -722,7 +722,7 @@
       const maximum = item.max == null || item.max === "" ? null : Number(item.max);
       const features = Array.isArray(item.features) ? item.features : [];
       return !String(item.name || "").trim() || !Number.isFinite(minimum) || minimum <= 0 ||
-        (maximum !== null && (!Number.isFinite(maximum) || maximum < minimum)) ||
+        (maximum !== null && (!Number.isFinite(maximum) || maximum <= minimum)) ||
         !isSafePlanReturnWording(item.roi || item.target_return) ||
         features.length < 1 || features.length > 5 ||
         !String(item.description || "").trim() ||
