@@ -17,6 +17,10 @@ class ReferralFlowContractTests(unittest.TestCase):
         self.assertIn('status:row.status==="Active"?"Active":"Pending"', self.source)
         self.assertIn('children:e.referredName||"New user"', self.source)
 
+    def test_registration_prevalidates_codes_with_the_backend_route(self):
+        self.assertIn('"/api/referral/validate"', self.source)
+        self.assertIn('referral_code:z,email:v', self.source)
+        self.assertIn('referralCheck.json?.valid!==true', self.source)
     def test_registration_prefills_referral_code_from_shared_link(self):
         self.assertIn('new URLSearchParams(window.location.search).get("ref")', self.source)
         self.assertIn('referralCode:z||"NONE"', self.source)
