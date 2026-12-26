@@ -10,6 +10,7 @@ class VisualEditorContractTests(unittest.TestCase):
         cls.script = Path("site/editor.js").read_text(encoding="utf-8")
         cls.source = cls.html + cls.script
         cls.homepage_click_bridge = Path("site/js/cape-inline-4.js").read_text(encoding="utf-8")
+        cls.homepage_app = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
 
     def test_editor_uses_fixed_trusted_backend_origin(self):
         self.assertIn('const API_ORIGIN = "https://cape-oreo-backend-3.onrender.com"', self.script)
@@ -93,21 +94,31 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn("filter(([key]) => !DUPLICATE_SITE_KEYS.has(key))", self.script)
         self.assertIn('function renderTextSettings()', self.script)
 
-    def test_faq_content_is_imported_and_editable(self):
+    def test_faq_content_is_imported_editable_and_deletable(self):
         self.assertIn('snapshot.faqItems = Array.isArray(snapshot.faqItems) ? snapshot.faqItems : []', self.script)
         self.assertIn("const list = state.snapshot.faqItems || []", self.script)
         self.assertIn("container.innerHTML = list.map((item, index)", self.script)
         self.assertIn('JSON.stringify(["faqItems", index, "q"])', self.script)
         self.assertIn('JSON.stringify(["faqItems", index, "a"])', self.script)
+        self.assertIn('data-remove-faq="', self.script)
+        self.assertIn("function removeFaq(index)", self.script)
+        self.assertIn('byId("faqsList").addEventListener("click"', self.script)
 
-    def test_default_faqs_import_when_backend_snapshot_has_empty_faq_list(self):
-        self.assertIn("if (!snapshot.faqItems.length)", self.script)
+    def test_default_faqs_import_when_backend_snapshot_omits_faq_array(self):
+        self.assertIn("const hasExplicitFaqItems = Boolean(input && typeof input === \"object\" && Array.isArray(input.faqItems))", self.script)
+        self.assertIn("if (!hasExplicitFaqItems)", self.script)
         self.assertIn('q: String(snapshot.texts["faqQ" + number] || "")', self.script)
         self.assertIn('a: String(snapshot.texts["faqA" + number] || "")', self.script)
         self.assertIn("function syncFaqTextFromItems(snapshot)", self.script)
+        self.assertIn('snapshot.texts["faqQ" + number] = ""', self.script)
+        self.assertIn('snapshot.texts["faqA" + number] = ""', self.script)
         self.assertIn("syncFaqTextFromItems(state.snapshot)", self.script)
         self.assertIn('if (state.clickMatches.length === 1) select.value = "0"', self.script)
-        self.assertIn('defaults["faqQ1"]', self.script) if 'defaults["faqQ1"]' in self.script else self.assertIn("faqQ1", self.script)
+        self.assertIn("faqQ1", self.script)
+
+    def test_explicitly_empty_faq_list_is_preserved_by_homepage_and_editor(self):
+        self.assertIn('let y=Array.isArray(e.faqItems)?e.faqItems.map', self.homepage_app)
+        self.assertIn("if (!hasExplicitFaqItems)", self.script)
 
     def test_publish_uses_existing_versioned_snapshot_api_contract(self):
         self.assertIn('api("/api/editor/publish"', self.script)
