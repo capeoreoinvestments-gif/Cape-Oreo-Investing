@@ -223,6 +223,10 @@
   }
 
   function syncFaqTextFromItems(snapshot) {
+    for (let number = 1; number <= 4; number++) {
+      snapshot.texts["faqQ" + number] = "";
+      snapshot.texts["faqA" + number] = "";
+    }
     (snapshot.faqItems || []).slice(0, 4).forEach((item, index) => {
       snapshot.texts["faqQ" + (index + 1)] = String(item && item.q || "");
       snapshot.texts["faqA" + (index + 1)] = String(item && item.a || "");
@@ -231,6 +235,7 @@
   }
 
   function createEffectiveSnapshot(input) {
+    const hasExplicitFaqItems = Boolean(input && typeof input === "object" && Array.isArray(input.faqItems));
     const snapshot = normalizeSnapshot(input);
     const rawTexts = snapshot.texts;
     snapshot.texts = Object.assign({}, state.defaults, rawTexts || {});
@@ -238,7 +243,7 @@
     // When the backend has no explicit FAQ array, the public homepage uses
     // these four built-in defaults. Import them so the editor starts with what
     // visitors actually see rather than an empty FAQ list.
-    if (!snapshot.faqItems.length) {
+    if (!hasExplicitFaqItems) {
       snapshot.faqItems = [1, 2, 3, 4].map((number) => ({
         q: String(snapshot.texts["faqQ" + number] || ""),
         a: String(snapshot.texts["faqA" + number] || "")
@@ -444,13 +449,13 @@
     const list = state.snapshot.faqItems || [];
     const container = byId("faqsList");
     if (!list.length) {
-      container.innerHTML = '<div class="empty">No FAQ entries were returned by the live settings. Nothing has been created or changed.</div>';
+      container.innerHTML = '<div class="empty">No FAQ entries yet. Use Add FAQ to create one.</div>';
       return;
     }
     container.innerHTML = list.map((item, index) => {
       const faq = item || {};
       return '<article class="faq">' +
-        '<div class="item-head"><strong>Question ' + (index + 1) + '</strong></div>' +
+        '<div class="item-head"><strong>Question ' + (index + 1) + '</strong><button type="button" class="btn btn-muted" data-remove-faq="' + index + '" aria-label="Delete question ' + (index + 1) + '">Delete</button></div>' +
         '<div class="field"><label>Question</label><input data-path="' + escapeHtml(JSON.stringify(["faqItems", index, "q"])) + '" value="' + escapeHtml(faq.q || "") + '"></div>' +
         '<div class="field" style="margin-top:10px"><label>Answer</label><textarea data-path="' + escapeHtml(JSON.stringify(["faqItems", index, "a"])) + '">' + escapeHtml(faq.a || "") + '</textarea></div>' +
         '</article>';
@@ -740,6 +745,16 @@
     setDraftDirty(true);
   }
 
+  function removeFaq(index) {
+    const items = state.snapshot && state.snapshot.faqItems;
+    if (!Array.isArray(items) || !Number.isInteger(index) || index < 0 || index >= items.length) return;
+    items.splice(index, 1);
+    syncFaqTextFromItems(state.snapshot);
+    renderFaqs();
+    byId("rawSnapshot").value = JSON.stringify(state.snapshot, null, 2);
+    setDraftDirty(true);
+  }
+
   function lockEditor(message) {
     state.token = "";
     byId("loginGate").classList.remove("hidden");
@@ -773,6 +788,10 @@
     });
     byId("addPlanButton").addEventListener("click", addPlan);
     byId("addFaqButton").addEventListener("click", addFaq);
+    byId("faqsList").addEventListener("click", (event) => {
+      const button = event.target.closest && event.target.closest("[data-remove-faq]");
+      if (button) removeFaq(Number(button.dataset.removeFaq));
+    });
     byId("textSearch").addEventListener("input", renderTextSettings);
     byId("enableClickButton").addEventListener("click", () => {
       const frame = byId("previewFrame");
