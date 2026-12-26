@@ -36,8 +36,8 @@ class ReferralFlowContractTests(unittest.TestCase):
         self.assertIn('[K?.email,A]', self.source)
     def test_removed_referral_state_is_not_referenced_after_refactor(self):
         import re
-        self.assertIsNone(re.search(r"\\bjc\\b", self.source))
-        self.assertIsNone(re.search(r"\\bjh\\b", self.source))
+        self.assertIsNone(re.search(r"\bjc\b", self.source))
+        self.assertIsNone(re.search(r"\bjh\b", self.source))
     def test_referral_loader_no_longer_reads_legacy_private_collections(self):
         start = self.source.index("tf=async()=>")
         end = self.source.index(",Qc=", start)
