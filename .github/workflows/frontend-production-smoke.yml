@@ -94,8 +94,10 @@ jobs:
                           portfolio = body[portfolio_start:overview_start]
                           if b"SAMPLE ONLY" in portfolio or b"45%" in portfolio or b"32%" in portfolio:
                               raise AssertionError("dashboard portfolio still contains hardcoded sample tags or weights")
-                          if b"Of.current=null,n(e)" not in body:
-                              raise AssertionError("top-level navigation does not clear stale scroll restoration")
+                          if b"Of.current=null;let e=window.setTimeout(()=>resetNavigationScroll(),0)" not in body:
+                              raise AssertionError("page navigation does not clear saved scroll and reset after render")
+                          if b'window.scrollTo({top:e,behavior:"instant"}),350' in body:
+                              raise AssertionError("stale delayed scroll restoration is still present")
                       if path == "/live-fix-v2.js" and b"market quote; fallback quote" not in body:
                           raise AssertionError("neutral market fallback quote logic missing")
                       if expected.get("content_type") and expected["content_type"] not in (headers.get("Content-Type") or ""):
