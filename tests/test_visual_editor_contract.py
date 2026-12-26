@@ -11,6 +11,8 @@ class VisualEditorContractTests(unittest.TestCase):
         cls.source = cls.html + cls.script
         cls.homepage_click_bridge = Path("site/js/cape-inline-4.js").read_text(encoding="utf-8")
         cls.homepage_app = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        cls.plan_publishing = Path("site/js/plan-publishing.js").read_text(encoding="utf-8")
+        cls.homepage_index = Path("site/index.html").read_text(encoding="utf-8")
 
     def test_editor_uses_fixed_trusted_backend_origin(self):
         self.assertIn('const API_ORIGIN = "https://cape-oreo-backend-3.onrender.com"', self.script)
@@ -78,6 +80,53 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn('path("max")', self.script)
         self.assertIn('JSON.stringify(["editorPlans", index, key])', self.script)
 
+    def test_plan_editor_exposes_every_visible_card_text_control(self):
+        for field in ("roi", "description", "features", "popular", "badgeText", "buttonText"):
+            with self.subTest(field=field):
+                self.assertIn('path("' + field + '")', self.script)
+        self.assertIn('data-value-type="lines"', self.script)
+        self.assertIn('data-value-type="boolean"', self.script)
+        self.assertIn("function isSafePlanReturnWording(value)", self.script)
+        self.assertIn("This must remain clear that returns are not promised or guaranteed.", self.script)
+
+    def test_plan_card_renderer_uses_every_published_editor_field(self):
+        for field in (
+            'returnText:e.roi||"No fixed return promised."',
+            'desc:e.description||"No fixed return promised."',
+            "features:Array.isArray(e.features)",
+            "badgeText:e.badgeText||",
+            "buttonText:(e.buttonText||",
+            "children:e.badgeText",
+            "children:e.buttonText",
+            "X.plansEyebrow",
+            "X.plansCompareText",
+        ):
+            with self.subTest(field=field):
+                self.assertIn(field, self.homepage_app)
+        self.assertIn('features.map((o)=>f("li"', self.homepage_app)
+
+    def test_static_plan_fallback_uses_the_same_saved_plan_copy(self):
+        for field in (
+            'features.map((feature)',
+            'escapeHtml(badgeText)',
+            'escapeHtml(buttonText)',
+            'setCopy("publishedPlansTitle", site.plansTitle)',
+            'setCopy("publishedPlansSubtitle", site.plansSubtitle)',
+            'safeReturnNote',
+        ):
+            with self.subTest(field=field):
+                self.assertIn(field, self.plan_publishing)
+        self.assertIn('id="publishedPlansTitle"', self.homepage_index)
+        self.assertIn('id="publishedPlansEyebrow"', self.homepage_index)
+        self.assertIn('id="publishedPlansCompareText"', self.homepage_index)
+
+    def test_plan_heading_and_compare_text_are_editable_site_settings(self):
+        defaults = __import__("json").loads(Path("site/editor-defaults.json").read_text(encoding="utf-8"))
+        self.assertEqual(defaults["homePlansEyebrow"], "PLANS")
+        self.assertEqual(defaults["homePlansCompareText"], "Compare all plans →")
+        self.assertIn('homePlansEyebrow: ["plansEyebrow"]', self.script)
+        self.assertIn('homePlansCompareText: ["plansCompareText"]', self.script)
+
     def test_text_edits_sync_to_the_configuration_fields_used_by_the_public_site(self):
         self.assertIn("const TEXT_SITE_FIELDS = {", self.script)
         self.assertIn('homeHeroTitle: ["heroTitle"]', self.script)
@@ -131,7 +180,9 @@ class VisualEditorContractTests(unittest.TestCase):
         publish = self.script[self.script.index("async function publishChanges()"):self.script.index("function applyRawSnapshot()")]
         self.assertIn('const invalidPlan = (state.snapshot.editorPlans || []).findIndex', publish)
         self.assertIn('minimum <= 0', publish)
-        self.assertIn('maximum < minimum', publish)
+        self.assertIn('maximum <= minimum', publish)
+        self.assertIn("isSafePlanReturnWording", publish)
+        self.assertIn("features.length > 5", publish)
         self.assertIn('showView("plans")', publish)
 
     def test_publish_reads_live_settings_back_before_confirming_success(self):
