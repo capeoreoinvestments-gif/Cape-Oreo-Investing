@@ -166,8 +166,8 @@
 
   function isSafePlanReturnWording(value) {
     const wording = String(value || "").trim();
-    if (!wording || wording.length > 120 || /\\d+(?:\\.\\d+)?\\s*%|\\broi\\b|\\b(?:profit|earnings?|income)\\b/i.test(wording)) return false;
-    return /\\b(?:no|not|never|without)\\b[^.]{0,80}\\breturns?\\b|\\breturns?\\b[^.]{0,80}\\b(?:not|never)\\b[^.]{0,50}\\b(?:promised|guaranteed|assured|fixed)\\b/i.test(wording);
+    if (!wording || wording.length > 120 || /\d+(?:\.\d+)?\s*%|\broi\b|\b(?:profit|earnings?|income)\b/i.test(wording)) return false;
+    return /\b(?:no|not|never|without)\b[^.]{0,80}\breturns?\b|\breturns?\b[^.]{0,80}\b(?:not|never)\b[^.]{0,50}\b(?:promised|guaranteed|assured|fixed)\b/i.test(wording);
   }
 
   function hasIncompletePlanRanges(plans) {
@@ -200,7 +200,7 @@
         ? String(item.roi || item.target_return).trim()
         : "No fixed return promised.";
       if (!String(item.description || "").trim()) item.description = presentation.description;
-      if (typeof item.features === "string") item.features = item.features.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+      if (typeof item.features === "string") item.features = item.features.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
       if (!Array.isArray(item.features) || !item.features.length) item.features = presentation.features.slice();
       else item.features = item.features.map((line) => String(line).trim()).filter(Boolean).slice(0, 5);
       if (typeof item.popular !== "boolean") item.popular = presentation.popular;
@@ -607,7 +607,7 @@
       value = typeof original === "number" ? Number(control.value) : control.value;
       if (typeof value === "number" && !Number.isFinite(value)) return;
     } else if (type === "lines") {
-      value = control.value.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+      value = control.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     } else value = control.value;
     setPath(state.snapshot, path, value);
     if (path[0] === "faqItems") syncFaqTextFromItems(state.snapshot);
@@ -720,11 +720,17 @@
       const item = plan || {};
       const minimum = Number(item.min);
       const maximum = item.max == null || item.max === "" ? null : Number(item.max);
+      const features = Array.isArray(item.features) ? item.features : [];
       return !String(item.name || "").trim() || !Number.isFinite(minimum) || minimum <= 0 ||
-        (maximum !== null && (!Number.isFinite(maximum) || maximum < minimum));
+        (maximum !== null && (!Number.isFinite(maximum) || maximum < minimum)) ||
+        !isSafePlanReturnWording(item.roi || item.target_return) ||
+        features.length < 1 || features.length > 5 ||
+        !String(item.description || "").trim() ||
+        !String(item.badgeText || "").trim() || String(item.badgeText).length > 32 ||
+        !String(item.buttonText || "").trim() || String(item.buttonText).length > 60;
     });
     if (invalidPlan >= 0) {
-      setMessage("Plan " + (invalidPlan + 1) + " needs a name, a positive minimum amount, and a maximum amount that is blank or no lower than the minimum.", "warn");
+      setMessage("Plan " + (invalidPlan + 1) + " needs valid amounts, complete card text and features, and a clear no-return-promise disclosure.", "warn");
       showView("plans");
       return;
     }
