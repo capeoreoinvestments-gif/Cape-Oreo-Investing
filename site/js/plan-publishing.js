@@ -59,6 +59,15 @@
     })
     .then((result) => {
       const snapshot = result && (result.snapshot || result.settings || result);
+      const site = snapshot && snapshot.site && typeof snapshot.site === "object" ? snapshot.site : {};
+      const setCopy = (id, value) => {
+        const node = document.getElementById(id);
+        if (node && typeof value === "string" && value.trim()) node.textContent = value;
+      };
+      setCopy("publishedPlansEyebrow", site.plansEyebrow);
+      setCopy("publishedPlansTitle", site.plansTitle);
+      setCopy("publishedPlansSubtitle", site.plansSubtitle);
+      setCopy("publishedPlansCompareText", site.plansCompareText);
       render(snapshot && snapshot.editorPlans);
     })
     .catch(() => { /* Keep the existing published homepage cards as a safe fallback. */ });
