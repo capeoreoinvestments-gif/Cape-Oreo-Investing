@@ -135,8 +135,13 @@ Rules:
     }, 350);
   }
   function scrollToId(id){
-    var el = document.getElementById(id) || document.querySelector("footer");
-    if(el) el.scrollIntoView({behavior:"smooth", block:"start"});
+    var el = document.getElementById(id);
+    // Only resolve the footer when a caller explicitly requests it. A missing
+    // section id must never turn an unrelated navigation action into a footer jump.
+    if(!el && id==="footer") el = document.querySelector("footer");
+    if(!el) return false;
+    el.scrollIntoView({behavior:"smooth", block:"start"});
+    return true;
   }
   function clickHeaderRegister(){
     var btns = Array.prototype.slice.call(document.querySelectorAll("header button"));
@@ -393,12 +398,6 @@ Rules:
     // Claim buttons — fallback: click header Register (React opens Register page)
     if(txt.indexOf("claim")===0 || txt.indexOf("start investing")===0 || txt.indexOf("compare all plans")===0){
       fallbackAfter(btn, null, function(){ if(!clickHeaderRegister()) scrollToId("section-plans"); });
-      return;
-    }
-    // Nav buttons — fallback: scroll to matching section if React didn't switch page
-    var navMap = { "home":"section-top", "markets":"section-markets", "plans":"section-plans", "dashboard":"section-top", "referral":"section-referral", "learn":"section-faq", "about":"footer" };
-    if(navMap[txt] && btn.closest("header")){
-      fallbackAfter(btn, null, function(){ scrollToId(navMap[txt]); });
       return;
     }
     // Footer legal — fallback: scroll to footer where legal text lives
