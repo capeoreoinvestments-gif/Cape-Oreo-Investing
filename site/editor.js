@@ -141,27 +141,71 @@
     elite: { min: 100000, max: null }
   };
 
+  const PLAN_PRESENTATION_DEFAULTS = {
+    starter: {
+      description: "No fixed return promised.",
+      features: ["Market information", "Account tools", "Risk disclosures"],
+      popular: false
+    },
+    growth: {
+      description: "No fixed return promised.",
+      features: ["Market information", "Account-ledger view", "Risk disclosures"],
+      popular: false
+    },
+    premium: {
+      description: "No fixed return promised.",
+      features: ["Market information", "Account-ledger view", "Risk disclosures"],
+      popular: true
+    },
+    elite: {
+      description: "No fixed return promised.",
+      features: ["Market information", "Account-ledger view", "Risk disclosures"],
+      popular: false
+    }
+  };
+
+  function isSafePlanReturnWording(value) {
+    const wording = String(value || "").trim();
+    if (!wording || wording.length > 120 || /\\d+(?:\\.\\d+)?\\s*%|\\broi\\b|\\b(?:profit|earnings?|income)\\b/i.test(wording)) return false;
+    return /\\b(?:no|not|never|without)\\b[^.]{0,80}\\breturns?\\b|\\breturns?\\b[^.]{0,80}\\b(?:not|never)\\b[^.]{0,50}\\b(?:promised|guaranteed|assured|fixed)\\b/i.test(wording);
+  }
+
   function hasIncompletePlanRanges(plans) {
     return Array.isArray(plans) && plans.some((plan) => {
       if (!plan || !String(plan.name || "").trim()) return false;
+      const fallback = PLAN_PRESENTATION_DEFAULTS[String(plan.name || "").trim().toLowerCase()] || PLAN_PRESENTATION_DEFAULTS.growth;
       const minimum = Number(plan.min);
-      return !Number.isFinite(minimum) || minimum <= 0;
+      const features = Array.isArray(plan.features) ? plan.features : [];
+      return !Number.isFinite(minimum) || minimum <= 0 ||
+        !isSafePlanReturnWording(plan.roi || plan.target_return) ||
+        !String(plan.description || "").trim() || !features.length ||
+        typeof plan.popular !== "boolean" || !String(plan.badgeText || "").trim() ||
+        !String(plan.buttonText || "").trim() ||
+        !fallback.features;
     });
   }
 
   function completePlanRanges(plans) {
     return (Array.isArray(plans) ? plans : []).map((plan) => {
       const item = Object.assign({}, plan || {});
-      const fallback = PLAN_RANGE_DEFAULTS[String(item.name || "").trim().toLowerCase()];
+      const nameKey = String(item.name || "").trim().toLowerCase();
+      const rangeFallback = PLAN_RANGE_DEFAULTS[nameKey];
+      const presentation = PLAN_PRESENTATION_DEFAULTS[nameKey] || PLAN_PRESENTATION_DEFAULTS.growth;
       const minimum = Number(item.min);
-      if (fallback && (!Number.isFinite(minimum) || minimum <= 0)) {
-        item.min = fallback.min;
-        item.max = fallback.max;
+      if (rangeFallback && (!Number.isFinite(minimum) || minimum <= 0)) {
+        item.min = rangeFallback.min;
+        item.max = rangeFallback.max;
       }
-      if (item.roi == null || !String(item.roi).trim()) item.roi = "No fixed return promised";
-      if (item.description == null || !String(item.description).trim()) {
-        item.description = "Reference range only — not a deposit requirement.";
-      }
+      item.roi = isSafePlanReturnWording(item.roi || item.target_return)
+        ? String(item.roi || item.target_return).trim()
+        : "No fixed return promised.";
+      if (!String(item.description || "").trim()) item.description = presentation.description;
+      if (typeof item.features === "string") item.features = item.features.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+      if (!Array.isArray(item.features) || !item.features.length) item.features = presentation.features.slice();
+      else item.features = item.features.map((line) => String(line).trim()).filter(Boolean).slice(0, 5);
+      if (typeof item.popular !== "boolean") item.popular = presentation.popular;
+      if (!String(item.badgeText || "").trim()) item.badgeText = "MOST POPULAR";
+      if (!String(item.buttonText || "").trim()) item.buttonText = "Choose {plan} tier →";
       return item;
     });
   }
@@ -190,8 +234,10 @@
     homeHeroBadge: ["announcement", "heroBadge"],
     homeHeroButton1: ["heroButton1", "heroButtonText"],
     homeHeroButton2: ["heroButton2", "heroButton2Text"],
+    homePlansEyebrow: ["plansEyebrow"],
     homePlansTitle: ["plansTitle"],
     homePlansSubtitle: ["plansSubtitle"],
+    homePlansCompareText: ["plansCompareText"],
     homeMarketTitle: ["marketTitle"],
     homeMarketSubtitle: ["marketRefreshText"],
     homePayoutsTitle: ["payoutsTitle"],
@@ -431,6 +477,7 @@
     container.innerHTML = list.map((plan, index) => {
       const p = plan || {};
       const path = (key) => escapeHtml(JSON.stringify(["editorPlans", index, key]));
+      const features = Array.isArray(p.features) ? p.features.join("\n") : "";
       return '<article class="plan">' +
         '<div class="plan-head"><strong>Plan ' + (index + 1) + '</strong><span class="status">Imported</span></div>' +
         '<div class="mini-grid">' +
@@ -439,8 +486,12 @@
         '<div class="field"><label>Maximum amount</label><input type="number" step="any" data-path="' + path("max") + '" data-value-type="nullable-number" value="' + escapeHtml(p.max == null ? "" : p.max) + '"></div>' +
         '<div class="field"><label>Duration</label><input data-path="' + path("duration") + '" value="' + escapeHtml(p.duration || "") + '"></div>' +
         '</div>' +
-        '<div class="field" style="margin-top:10px"><label>Published return wording</label><input data-path="' + path("roi") + '" value="' + escapeHtml(p.roi || p.target_return || "") + '"></div>' +
-        '<div class="field" style="margin-top:10px"><label>Description</label><textarea data-path="' + path("description") + '">' + escapeHtml(p.description || "") + '</textarea></div>' +
+        '<div class="field" style="margin-top:10px"><label>Return and risk wording</label><textarea data-path="' + path("roi") + '">' + escapeHtml(p.roi || "No fixed return promised.") + '</textarea><small>This must remain clear that returns are not promised or guaranteed.</small></div>' +
+        '<div class="field" style="margin-top:10px"><label>Card description</label><textarea data-path="' + path("description") + '">' + escapeHtml(p.description || "") + '</textarea></div>' +
+        '<div class="field" style="margin-top:10px"><label>Features (one per line)</label><textarea data-path="' + path("features") + '" data-value-type="lines">' + escapeHtml(features) + '</textarea><small>Enter between 1 and 5 feature lines.</small></div>' +
+        '<div class="switch-field" style="margin-top:10px"><label for="plan-popular-' + index + '">Show popular badge</label><input id="plan-popular-' + index + '" type="checkbox" data-path="' + path("popular") + '" data-value-type="boolean" ' + (p.popular ? "checked" : "") + '></div>' +
+        '<div class="field" style="margin-top:10px"><label>Popular badge text</label><input data-path="' + path("badgeText") + '" value="' + escapeHtml(p.badgeText || "MOST POPULAR") + '"></div>' +
+        '<div class="field" style="margin-top:10px"><label>Choose button text</label><input data-path="' + path("buttonText") + '" value="' + escapeHtml(p.buttonText || "Choose {plan} tier →") + '"><small>Use {plan} where the plan name should appear.</small></div>' +
         '</article>';
     }).join("");
   }
@@ -555,6 +606,8 @@
       const original = getPath(state.snapshot, path);
       value = typeof original === "number" ? Number(control.value) : control.value;
       if (typeof value === "number" && !Number.isFinite(value)) return;
+    } else if (type === "lines") {
+      value = control.value.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
     } else value = control.value;
     setPath(state.snapshot, path, value);
     if (path[0] === "faqItems") syncFaqTextFromItems(state.snapshot);
