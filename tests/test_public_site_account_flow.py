@@ -11,13 +11,19 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             "Payout History",
             "Every record below links to its transaction on the explorer, showing the amount and timing. Open one and check it for yourself.",
             "TOTAL RECORDED",
-            "RECORDS SHOWN",
             "Gold and digital assets move for different reasons, and carry different risks. Comparing both side by side gives you a clearer picture before you decide.",
         )
         for copy in expected:
             self.assertIn(copy, homepage)
             self.assertIn(copy, bundle)
-        self.assertIn('children:zn.length', bundle)
+        self.assertNotIn("RECORDS SHOWN", homepage)
+        self.assertNotIn("RECORDS SHOWN", bundle)
+        self.assertNotIn('className:"text-[30px] serif leading-none mt-2",children:zn.length', bundle)
+        self.assertIn('children:"TOTAL RECORDED"', bundle)
+        self.assertIn('children:"RECEIPT STATUS"', bundle)
+        self.assertIn('className:"grid sm:grid-cols-2 gap-4 mt-6"', bundle)
+        self.assertIn('"Showing ",wv," historical payout receipts."', bundle)
+        self.assertIn("RECORD STATUS", homepage)
         self.assertIn('payoutsTitle:"Payout History"', bundle)
         self.assertIn('payoutsSubtitle:"Every record below links to its transaction on the explorer, showing the amount and timing. Open one and check it for yourself."', bundle)
         self.assertIn('children:X.payoutsTitle', bundle)
@@ -170,10 +176,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         index = Path("site/index.html").read_text(encoding="utf-8")
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("mobile-layout.css?v=20261225-home-images-v7", index)
-        self.assertIn("cape-inline-1.js?v=20261225-navigation-payout-v62", index)
-        self.assertIn("const CACHE = 'cape-oreo-v62-shell';", worker)
+        self.assertIn("cape-inline-1.js?v=20261226-payout-records-removed-v63", index)
+        self.assertIn("const CACHE = 'cape-oreo-v63-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-navigation-payout-v62'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261226-payout-records-removed-v63'", worker)
 
     def test_login_copy_matches_the_fourteen_day_tab_session(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -423,8 +429,8 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             '"/api/transactions?limit=100"',
         ):
             self.assertIn(retained, homepage + bundle)
-        self.assertIn("20261225-navigation-payout-v62", homepage)
-        self.assertIn("20261225-navigation-payout-v62", service_worker)
+        self.assertIn("20261226-payout-records-removed-v63", homepage)
+        self.assertIn("20261226-payout-records-removed-v63", service_worker)
 
     def test_dashboard_drawer_uses_header_close_and_compact_mobile_width(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -528,10 +534,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261225-home-images-v7', homepage)
-        self.assertIn('cape-inline-1.js?v=20261225-navigation-payout-v62', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v62-shell';", worker)
+        self.assertIn('cape-inline-1.js?v=20261226-payout-records-removed-v63', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v63-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261225-navigation-payout-v62'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261226-payout-records-removed-v63'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -1084,7 +1090,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v62-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v63-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
