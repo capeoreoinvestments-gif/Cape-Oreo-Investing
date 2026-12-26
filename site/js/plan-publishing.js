@@ -29,7 +29,7 @@
       const duration = String(plan.duration || "").trim();
       const rawReturnNote = String(plan.roi || "No fixed return promised.").trim();
       const safeReturnNote = /(?:no|not|never|without).{0,80}returns?|returns?.{0,80}(?:not|never).{0,50}(?:promised|guaranteed|assured|fixed)/i.test(rawReturnNote) &&
-        !/(?:\\d+(?:\\.\\d+)?\\s*%|\\broi\\b|\\b(?:profit|earnings?|income)\\b)/i.test(rawReturnNote)
+        !/(?:\d+(?:\.\d+)?\s*%|\broi\b|\b(?:profit|earnings?|income)\b)/i.test(rawReturnNote)
         ? rawReturnNote : "No fixed return promised.";
       const features = Array.isArray(plan.features) && plan.features.length
         ? plan.features
@@ -38,7 +38,7 @@
           : ["Market information", "Account-ledger view", "Risk disclosures"]);
       const popular = typeof plan.popular === "boolean" ? plan.popular : name.toLowerCase() === "premium";
       const badgeText = String(plan.badgeText || "MOST POPULAR");
-      const buttonText = String(plan.buttonText || "Choose {plan} tier →").replace(/\\{plan\\}/g, name);
+      const buttonText = String(plan.buttonText || "Choose {plan} tier →").replace(/\{plan\}/g, name);
       return '<div class="tilt"><article class="p-6 h-full glass' + (popular ? ' border border-[#FFD700]/50' : '') + '">' +
         '<div class="flex justify-between items-center"><h3 class="text-2xl">' + escapeHtml(name) + '</h3>' +
         (popular ? '<span class="pill">' + escapeHtml(badgeText) + '</span>' : '') + '</div>' +
