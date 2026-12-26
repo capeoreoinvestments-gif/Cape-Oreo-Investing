@@ -15,6 +15,18 @@ class NavigationSingleSourceTests(unittest.TestCase):
         self.assertNotIn('if(label==="menu") {', source)
         self.assertNotIn("openMobileMenu(btn)", source)
 
+    def test_react_owned_header_navigation_never_runs_scroll_fallback(self):
+        source = Path("site/button-fix.js").read_text(encoding="utf-8")
+        self.assertNotIn('var navMap = { "home":', source)
+        self.assertNotIn('if(navMap[txt] && btn.closest("header"))', source)
+
+    def test_missing_section_ids_do_not_fall_back_to_the_footer(self):
+        source = Path("site/button-fix.js").read_text(encoding="utf-8")
+        self.assertIn("var el = document.getElementById(id);", source)
+        self.assertIn('if(!el && id==="footer") el = document.querySelector("footer");', source)
+        self.assertIn("if(!el) return false;", source)
+        self.assertNotIn('document.getElementById(id) || document.querySelector("footer")', source)
+
     def test_header_compatibility_script_does_not_attach_menu_handler(self):
         source = Path("site/js/cape-inline-2.js").read_text(encoding="utf-8")
         self.assertIn("Menu is owned by the React application", source)
