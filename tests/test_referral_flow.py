@@ -31,6 +31,9 @@ class ReferralFlowContractTests(unittest.TestCase):
         self.assertIn('referralRewardsBody:"Referral rewards are currently inactive.', self.source)
         self.assertIn('referralStep3Title:"Rewards are not active"', self.source)
 
+    def test_referral_history_refreshes_when_the_page_opens(self):
+        self.assertIn('if(A==="referral")tf()', self.source)
+        self.assertIn('[K?.email,A]', self.source)
     def test_referral_loader_no_longer_reads_legacy_private_collections(self):
         start = self.source.index("tf=async()=>")
         end = self.source.index(",Qc=", start)
