@@ -16,7 +16,7 @@
       const minimum = Number(plan && plan.min);
       const maximum = plan && plan.max != null && plan.max !== "" ? Number(plan.max) : null;
       return plan && String(plan.name || "").trim() && Number.isFinite(minimum) && minimum > 0 &&
-        (maximum === null || (Number.isFinite(maximum) && maximum >= minimum));
+        (maximum === null || (Number.isFinite(maximum) && maximum > minimum));
     });
     // Until a complete plan set has been published, keep the existing homepage cards visible.
     if (!ready) return;
