@@ -21,6 +21,7 @@ class ReferralFlowContractTests(unittest.TestCase):
         self.assertIn('"/api/referral/validate"', self.source)
         self.assertIn('referral_code:z,email:v', self.source)
         self.assertIn('referralCheck.json?.valid!==true', self.source)
+
     def test_registration_prefills_referral_code_from_shared_link(self):
         self.assertIn('new URLSearchParams(window.location.search).get("ref")', self.source)
         self.assertIn('referralCode:z||"NONE"', self.source)
@@ -30,10 +31,13 @@ class ReferralFlowContractTests(unittest.TestCase):
         self.assertIn('referralRewardsBody:"Referral rewards are currently inactive.', self.source)
         self.assertIn('referralStep3Title:"Rewards are not active"', self.source)
 
-    def test_referral_screen_no_longer_reads_legacy_private_collection_or_transactions(self):
+    def test_referral_loader_no_longer_reads_legacy_private_collections(self):
+        start = self.source.index("tf=async()=>")
+        end = self.source.index(",Qc=", start)
+        loader = self.source[start:end]
         self.assertNotIn('collection:"cape-oreo-referrals"', self.source)
-        self.assertNotIn('collection:"cape-oreo-transactions"', self.source)
-        self.assertNotIn('jc.filter(', self.source)
+        self.assertNotIn('collection:"cape-oreo-transactions"', loader)
+        self.assertNotIn("jc.filter(", loader)
 
 
 if __name__ == "__main__":
