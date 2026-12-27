@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+import subprocess
 import unittest
 
 
@@ -68,6 +69,36 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn('id="textSearch"', self.html)
         self.assertIn("Search by section, label or current wording", self.html)
 
+    def test_render_text_settings_uses_a_value_scoped_to_each_field(self):
+        harness = r"""
+const fs = require("node:fs");
+const vm = require("node:vm");
+const source = fs.readFileSync("site/editor.js", "utf8");
+const start = source.indexOf("  function renderTextSettings() {");
+const end = source.indexOf("  function renderAll()", start);
+if (start < 0 || end < 0) throw new Error("renderTextSettings function not found");
+const captured = [];
+const container = { innerHTML: "" };
+const context = {
+  state: {
+    defaults: { headline: "Default headline", buttonCount: 2 },
+    snapshot: { texts: { headline: "Live headline", buttonCount: 3 } }
+  },
+  DEDICATED_FAQ_TEXT_KEYS: new Set(),
+  byId: (id) => id === "textSearch" ? { value: "" } : container,
+  labelFor: (key) => key,
+  escapeHtml: (value) => String(value),
+  textGroupFor: () => "Test",
+  renderScalarField: (path, key, value) => { captured.push({ key, value }); return ""; }
+};
+vm.runInNewContext(source.slice(start, end) + "\nrenderTextSettings();", context);
+if (captured.length !== 2) throw new Error("Expected both text fields to render");
+if (!captured.some((field) => field.key === "headline" && field.value === "Live headline")) throw new Error("Live text value was not rendered");
+if (!captured.some((field) => field.key === "buttonCount" && field.value === 3)) throw new Error("Numeric text value was not rendered");
+"""
+        result = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_plan_cards_are_collapsible_and_preview_is_optional(self):
         self.assertIn('<details class="plan"', self.script)
         self.assertIn('class="plan-summary"', self.script)
@@ -115,7 +146,7 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn("function renderTextSettings()", self.script)
         self.assertIn("Object.keys(state.defaults || {})", self.script)
         self.assertIn("...Object.keys(state.snapshot.texts || {})", self.script)
-        self.assertIn('renderScalarField(["texts", key], key, currentValue)', self.script)
+        self.assertIn('renderScalarField(["texts", key], key, fieldValue)', self.script)
         self.assertIn('Object.entries(object || {})', self.script)
         self.assertIn('const numeric = valueType === "number"', self.script)
         self.assertIn('(numeric ? "number" : "text")', self.script)
