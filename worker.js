@@ -35,23 +35,44 @@ async function handleForexFactoryCalendar(request, url) {
     });
   }
 
-  let failureStage = "upstream-fetch";
+  const cacheUrl = new URL("/__internal/forex-factory-calendar-v1", url.origin);
+  const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
+  let cached = null;
   try {
-    // Forex Factory refreshes this public weekly export hourly. Use Cloudflare's
-    // native edge cache rather than the Cache API so a cache-write limitation
-    // can never turn a valid upstream calendar response into a 503.
+    cached = await caches.default.match(cacheKey);
+  } catch (cacheError) {
+    console.error("Forex Factory calendar cache read failed", String(cacheError && cacheError.message || cacheError));
+  }
+  if (cached) {
+    const headers = new Headers(cached.headers);
+    headers.set("Cache-Control", "no-store");
+    headers.set("X-Calendar-Cache", "HIT");
+    return new Response(request.method === "HEAD" ? null : cached.body, { status: cached.status, headers });
+  }
+
+  let failureStage = "upstream-fetch";
+  let retryAfter = "300";
+  try {
+    // Forex Factory refreshes this public weekly export hourly. Cache each
+    // successful response at the edge for one hour so page views do not
+    // repeatedly hit the provider's strict request limit.
     const upstream = await fetch(FOREX_FACTORY_CALENDAR_EXPORT, {
       headers: { "Accept": "application/json" },
       cf: { cacheTtl: 3600, cacheEverything: true }
     });
     if (!upstream.ok) {
       failureStage = "upstream-http-" + upstream.status;
-      console.error("Forex Factory weekly export returned HTTP", upstream.status);
+      if (upstream.status === 429) {
+        retryAfter = upstream.headers.get("Retry-After") || "300";
+      }
       throw new Error("Forex Factory weekly export returned " + upstream.status);
     }
     failureStage = "upstream-json";
     const rows = await upstream.json();
-    if (!Array.isArray(rows)) { failureStage = "invalid-json-shape"; throw new Error("Forex Factory export did not return an event list"); }
+    if (!Array.isArray(rows)) {
+      failureStage = "invalid-json-shape";
+      throw new Error("Forex Factory export did not return an event list");
+    }
     failureStage = "normalize-events";
     const events = rows.map((row) => ({
       title: String(row && row.title || "").slice(0, 220),
@@ -72,27 +93,37 @@ async function handleForexFactoryCalendar(request, url) {
       updatedAt: new Date().toISOString(),
       events
     });
-    failureStage = "build-response";
-    const headers = new Headers({
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-      "X-Calendar-Cache": upstream.headers.get("CF-Cache-Status") || "EDGE"
+    const stored = new Response(body, {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff"
+      }
     });
+    let cacheStored = false;
+    try {
+      await caches.default.put(cacheKey, stored.clone());
+      cacheStored = true;
+    } catch (cacheError) {
+      console.error("Forex Factory calendar cache write failed", String(cacheError && cacheError.message || cacheError));
+    }
+    const headers = new Headers(stored.headers);
+    headers.set("Cache-Control", "no-store");
+    headers.set("X-Calendar-Cache", cacheStored ? "MISS" : "BYPASS");
     return new Response(request.method === "HEAD" ? null : body, { status: 200, headers });
   } catch (error) {
     console.error("Forex Factory calendar request failed at", failureStage, String(error && error.message || error));
     return new Response(JSON.stringify({
       ok: false,
-      error: "The Forex Factory weekly calendar feed is temporarily unavailable. Open the full calendar for the latest schedule."
+      error: "The Forex Factory weekly calendar feed is temporarily rate-limited or unavailable. Please open the full calendar for the latest schedule."
     }), {
       status: 503,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store",
-        "Retry-After": "3600",
-        "X-Content-Type-Options": "nosniff",
-        "X-Calendar-Failure": failureStage
+        "Retry-After": retryAfter,
+        "X-Calendar-Failure": failureStage,
+        "X-Content-Type-Options": "nosniff"
       }
     });
   }
