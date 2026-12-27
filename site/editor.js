@@ -612,7 +612,9 @@
         escapeHtml(group) + '</span><span class="group-count">' + keys.length + ' fields</span></summary>' +
         '<div class="text-group-body"><div class="field-grid">';
       keys.forEach((key) => {
-        html += renderScalarField(["texts", key], key, currentValue);
+        const fieldValue = Object.prototype.hasOwnProperty.call(state.snapshot.texts, key)
+          ? state.snapshot.texts[key] : state.defaults[key];
+        html += renderScalarField(["texts", key], key, fieldValue);
       });
       return html + '</div></div></details>';
     }).join("");
