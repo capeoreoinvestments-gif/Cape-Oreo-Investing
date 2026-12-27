@@ -795,7 +795,20 @@
         !String(item.buttonText || "").trim() || String(item.buttonText).length > 60;
     });
     if (invalidPlan >= 0) {
-      setMessage("Plan " + (invalidPlan + 1) + " needs valid amounts, complete card text and features, and a clear no-return-promise disclosure.", "warn");
+      const plan = state.snapshot.editorPlans[invalidPlan] || {};
+      const minimum = Number(plan.min);
+      const maximum = plan.max == null || plan.max === "" ? null : Number(plan.max);
+      const features = Array.isArray(plan.features) ? plan.features : [];
+      const problems = [];
+      if (!String(plan.name || "").trim()) problems.push("enter a plan name");
+      if (!Number.isFinite(minimum) || minimum <= 0) problems.push("enter a valid minimum amount");
+      if (maximum !== null && (!Number.isFinite(maximum) || maximum <= minimum)) problems.push("maximum must be higher than minimum");
+      if (!isSafePlanReturnWording(plan.roi || plan.target_return)) problems.push("return wording must clearly say returns are not promised or guaranteed");
+      if (features.length < 1 || features.length > 5) problems.push("add 1–5 feature lines");
+      if (!String(plan.description || "").trim()) problems.push("add a card description");
+      if (!String(plan.badgeText || "").trim() || String(plan.badgeText).length > 32) problems.push("check the badge text");
+      if (!String(plan.buttonText || "").trim() || String(plan.buttonText).length > 60) problems.push("check the button text");
+      setMessage("Plan " + (invalidPlan + 1) + ": " + problems.join("; ") + ".", "warn");
       showView("plans");
       return;
     }
