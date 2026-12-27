@@ -229,6 +229,9 @@
     homePlansEyebrow: ["plansEyebrow"],
     homePlansTitle: ["plansTitle"],
     homePlansSubtitle: ["plansSubtitle"],
+    plansTierExplainerTitle: ["tierExplainerTitle"],
+    plansTierExplainerIntro: ["tierExplainerIntro"],
+    plansTierExplainerBody: ["tierExplainerBody"],
     homePlansCompareText: ["plansCompareText"],
     homeMarketTitle: ["marketTitle"],
     homeMarketSubtitle: ["marketRefreshText"],
@@ -394,7 +397,7 @@
     try {
       const [result, defaultsResponse] = await Promise.all([
         api("/api/site/settings"),
-        fetch("/editor-defaults.json?v=20261225-visual-editor-texts-v1", { cache: "no-store" })
+        fetch("/editor-defaults.json?v=20261227-tier-explainer-v2", { cache: "no-store" })
       ]);
       if (!defaultsResponse.ok) throw new Error("The main website text defaults could not be loaded.");
       const defaults = await defaultsResponse.json();
