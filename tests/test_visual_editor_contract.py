@@ -188,6 +188,21 @@ if (!captured.some((field) => field.key === "buttonCount" && field.value === 3))
                 self.assertIn(field, self.homepage_app)
         self.assertIn('features.map((o)=>f("li"', self.homepage_app)
 
+    def test_choose_your_level_uses_the_same_visual_editor_plan_copy_as_homepage(self):
+        page = self.homepage_app.split('A==="plans"&&', 1)[1].split('A==="referral"&&', 1)[0]
+        for field in (
+            "children:e.returnText",
+            "children:e.desc",
+            "children:e.badgeText",
+            "children:e.buttonText",
+            "children:e.features.map((feature)",
+        ):
+            with self.subTest(field=field):
+                self.assertIn(field, page)
+        self.assertIn("editorPlans", self.script)
+        for field in ("roi", "description", "features", "popular", "badgeText", "buttonText"):
+            self.assertIn('path("' + field + '")', self.script)
+
     def test_static_plan_fallback_uses_the_same_saved_plan_copy(self):
         for field in (
             'features.map((feature)',
