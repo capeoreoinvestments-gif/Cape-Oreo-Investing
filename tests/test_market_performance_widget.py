@@ -101,12 +101,19 @@ if (!stale.stale) throw new Error("Stale source state was lost");
         result = subprocess.run(["node", "-e", harness], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_calendar_retries_after_provider_retry_after_header(self):
+        self.assertIn('response.headers.get("Retry-After")', SCRIPT)
+        self.assertIn("setTimeout(loadEconomicCalendar,retrySeconds*1000)", SCRIPT)
+        self.assertIn("clearTimeout(retryTimer)", SCRIPT)
+        self.assertIn("window.clearTimeout(retryTimer)", SCRIPT)
+        self.assertIn("Math.min(3600", SCRIPT)
+
     def test_browser_cache_is_bumped_for_the_new_chart_bundle(self):
         index = (ROOT / "site/index.html").read_text()
         sw = (ROOT / "site/sw.js").read_text()
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v4", index)
-        self.assertIn("cape-oreo-v69-shell", sw)
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v4", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v5", index)
+        self.assertIn("cape-oreo-v70-shell", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v5", sw)
 
 
 if __name__ == "__main__":

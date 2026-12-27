@@ -450,7 +450,7 @@ p.useEffect(()=>{
 },[E,B]);
 
 p.useEffect(()=>{
-  let active=true,busy=false,timer=0;
+  let active=true,busy=false,timer=0,retryTimer=0;
   const loadEconomicCalendar=async()=>{
     if(busy||document.visibilityState!=="visible")return;
     busy=true;
@@ -458,7 +458,19 @@ p.useEffect(()=>{
     try{
       const response=await fetch("/api/market/economic-calendar",{method:"GET",cache:"no-store",headers:{"Accept":"application/json"}});
       const payload=await response.json().catch(()=>null);
-      if(!response.ok||!payload||!Array.isArray(payload.events))throw new Error(payload&&payload.error||"Economic calendar is temporarily unavailable.");
+      if(!response.ok||!payload||!Array.isArray(payload.events)){
+        if(response.status===429||response.status===503){
+          const retryRaw=response.headers.get("Retry-After")||"";
+          const retryNumber=Number(retryRaw);
+          const retryDate=Date.parse(retryRaw);
+          const retrySeconds=Math.max(30,Math.min(3600,Number.isFinite(retryNumber)&&retryNumber>0?retryNumber:Number.isFinite(retryDate)?Math.ceil((retryDate-Date.now())/1000):300));
+          window.clearTimeout(retryTimer);
+          if(active)retryTimer=window.setTimeout(loadEconomicCalendar,retrySeconds*1000);
+        }
+        throw new Error(payload&&payload.error||"Economic calendar is temporarily unavailable.");
+      }
+      window.clearTimeout(retryTimer);
+      retryTimer=0;
       if(active)setEconomicCalendar({events:payload.events,loading:false,error:"",updatedAt:payload.updatedAt||"",source:payload.source||"Forex Factory weekly export"});
     }catch(error){
       if(active)setEconomicCalendar((old)=>({...old,loading:false,error:String(error&&error.message||"Economic calendar is temporarily unavailable.")}));
@@ -468,7 +480,7 @@ p.useEffect(()=>{
   timer=window.setInterval(loadEconomicCalendar,1800000);
   const visible=()=>{if(document.visibilityState==="visible")loadEconomicCalendar();};
   document.addEventListener("visibilitychange",visible);
-  return()=>{active=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",visible);};
+  return()=>{active=false;window.clearInterval(timer);window.clearTimeout(retryTimer);document.removeEventListener("visibilitychange",visible);};
 },[]);
 
 const renderMarketPerformanceChart=()=>{
