@@ -31,6 +31,32 @@
   };
   const same = (a, b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
 
+  function collectDifferences(expected, actual, path, output) {
+    if (same(expected, actual)) return output;
+    const leftArray = Array.isArray(expected);
+    const rightArray = Array.isArray(actual);
+    if (leftArray && rightArray) {
+      const length = Math.max(expected.length, actual.length);
+      for (let index = 0; index < length && output.length < 12; index++) {
+        collectDifferences(expected[index], actual[index], path.concat(index), output);
+      }
+      return output;
+    }
+    const leftObject = expected && typeof expected === "object" && !leftArray;
+    const rightObject = actual && typeof actual === "object" && !rightArray;
+    if (leftObject && rightObject) {
+      const keys = Array.from(new Set(Object.keys(expected).concat(Object.keys(actual)))).sort();
+      keys.forEach((key) => {
+        if (output.length < 12 && key !== "savedAt") {
+          collectDifferences(expected[key], actual[key], path.concat(key), output);
+        }
+      });
+      return output;
+    }
+    output.push(path.join(".") || "settings");
+    return output;
+  }
+
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, (char) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -181,7 +207,8 @@
   function completePlanRanges(plans) {
     return (Array.isArray(plans) ? plans : []).map((plan) => {
       const item = Object.assign({}, plan || {});
-      const nameKey = String(item.name || "").trim().toLowerCase();
+      item.name = String(item.name || "").trim();
+      const nameKey = item.name.toLowerCase();
       const rangeFallback = PLAN_RANGE_DEFAULTS[nameKey];
       const presentation = PLAN_PRESENTATION_DEFAULTS[nameKey] || PLAN_PRESENTATION_DEFAULTS.growth;
       const minimum = Number(item.min);
@@ -189,15 +216,19 @@
         item.min = rangeFallback.min;
         item.max = rangeFallback.max;
       }
-      // Preserve owner-entered plan wording exactly; publishing must not impose a wording policy.
-      item.roi = String(item.roi || item.target_return || "").trim();
+      // Match the backend's saved-card shape before publishing and reading it back.
+      item.roi = String(item.roi || item.target_return || "").trim() || "No fixed return promised.";
+      item.duration = String(item.duration || "").trim();
+      if (item.max == null || item.max === "") delete item.max;
+      else if (Number.isFinite(Number(item.max))) item.max = Number(item.max);
+      if (Number.isFinite(Number(item.min))) item.min = Number(item.min);
       if (!String(item.description || "").trim()) item.description = presentation.description;
       if (typeof item.features === "string") item.features = item.features.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
       if (!Array.isArray(item.features) || !item.features.length) item.features = presentation.features.slice();
       else item.features = item.features.map((line) => String(line).trim()).filter(Boolean).slice(0, 5);
       if (typeof item.popular !== "boolean") item.popular = presentation.popular;
-      if (!String(item.badgeText || "").trim()) item.badgeText = "MOST POPULAR";
-      if (!String(item.buttonText || "").trim()) item.buttonText = "Choose {plan} tier →";
+      item.badgeText = String(item.badgeText || "").trim() || "MOST POPULAR";
+      item.buttonText = String(item.buttonText || "").trim() || "Choose {plan} tier →";
       return item;
     });
   }
@@ -781,9 +812,14 @@
       const minimum = Number(item.min);
       const maximum = item.max == null || item.max === "" ? null : Number(item.max);
       const features = Array.isArray(item.features) ? item.features : [];
-      return !String(item.name || "").trim() || !Number.isFinite(minimum) || minimum <= 0 ||
+      return !String(item.name || "").trim() || String(item.name).length > 80 ||
+        !Number.isFinite(minimum) || minimum <= 0 ||
         (maximum !== null && (!Number.isFinite(maximum) || maximum <= minimum)) ||
         features.length < 1 || features.length > 5 ||
+        features.some((feature) => String(feature).trim().length > 80) ||
+        String(item.duration || "").trim().length > 80 ||
+        String(item.roi || "").length > 120 ||
+        String(item.description || "").length > 500 ||
         !String(item.description || "").trim() ||
         !String(item.badgeText || "").trim() || String(item.badgeText).length > 32 ||
         !String(item.buttonText || "").trim() || String(item.buttonText).length > 60;
@@ -794,13 +830,17 @@
       const maximum = plan.max == null || plan.max === "" ? null : Number(plan.max);
       const features = Array.isArray(plan.features) ? plan.features : [];
       const problems = [];
-      if (!String(plan.name || "").trim()) problems.push("enter a plan name");
+      if (!String(plan.name || "").trim() || String(plan.name).length > 80) problems.push("enter a plan name of up to 80 characters");
       if (!Number.isFinite(minimum) || minimum <= 0) problems.push("enter a valid minimum amount");
       if (maximum !== null && (!Number.isFinite(maximum) || maximum <= minimum)) problems.push("maximum must be higher than minimum");
       if (features.length < 1 || features.length > 5) problems.push("add 1–5 feature lines");
+      if (features.some((feature) => String(feature).trim().length > 80)) problems.push("keep each feature line to 80 characters or fewer");
+      if (String(plan.duration || "").trim().length > 80) problems.push("keep duration to 80 characters or fewer");
+      if (String(plan.roi || "").length > 120) problems.push("keep return and risk wording to 120 characters or fewer");
+      if (String(plan.description || "").length > 500) problems.push("keep card description to 500 characters or fewer");
       if (!String(plan.description || "").trim()) problems.push("add a card description");
-      if (!String(plan.badgeText || "").trim() || String(plan.badgeText).length > 32) problems.push("check the badge text");
-      if (!String(plan.buttonText || "").trim() || String(plan.buttonText).length > 60) problems.push("check the button text");
+      if (!String(plan.badgeText || "").trim() || String(plan.badgeText).length > 32) problems.push("check the badge text (32 characters or fewer)");
+      if (!String(plan.buttonText || "").trim() || String(plan.buttonText).length > 60) problems.push("check the button text (60 characters or fewer)");
       setMessage("Plan " + (invalidPlan + 1) + ": " + problems.join("; ") + ".", "warn");
       showView("plans");
       return;
@@ -823,10 +863,10 @@
       const readBack = await api("/api/site/settings");
       const liveSnapshot = createEffectiveSnapshot(readBack.snapshot || readBack.settings || readBack);
       const compareKeys = Object.keys(state.snapshot).filter((key) => key !== "savedAt");
-      const mismatches = compareKeys.filter((key) => !same(state.snapshot[key], liveSnapshot[key]));
+      const mismatches = compareKeys.flatMap((key) => collectDifferences(state.snapshot[key], liveSnapshot[key], [key], []));
       if (mismatches.length) {
         setStatus("importStatus", "Read-back mismatch", "bad");
-        setMessage("The backend accepted the publish request, but the public website read-back differs in: " + mismatches.join(", ") + ". Do not assume all changes are live. Import again and inspect the differences.", "bad");
+        setMessage("The backend accepted the publish request, but these live fields differ: " + mismatches.join(", ") + ". No success was assumed; review the named fields before retrying.", "bad");
         return;
       }
 
