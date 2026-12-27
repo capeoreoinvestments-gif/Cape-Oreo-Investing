@@ -16,6 +16,89 @@ const OWNER_POLICY = [
 const BACKEND_ORIGIN = "https://cape-oreo-backend-3.onrender.com";
 const BACKEND_TRUSTED_ORIGIN = "https://1investor.capeoreoinvestments.workers.dev";
 
+
+const FOREX_FACTORY_CALENDAR_EXPORT = "https://nfs.faireconomy.media/ff_calendar_thisweek.json";
+
+async function handleForexFactoryCalendar(request, url) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(JSON.stringify({ ok: false, error: "Method not allowed" }), {
+      status: 405,
+      headers: { "Allow": "GET, HEAD", "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+  const origin = request.headers.get("Origin");
+  const fetchSite = (request.headers.get("Sec-Fetch-Site") || "").toLowerCase();
+  if ((origin && origin !== url.origin) || fetchSite === "cross-site") {
+    return new Response(JSON.stringify({ ok: false, error: "Cross-origin requests are not allowed" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Vary": "Origin" }
+    });
+  }
+
+  const cacheUrl = new URL("/__internal/forex-factory-calendar-v1", url.origin);
+  const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
+  const cache = caches.default;
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    const headers = new Headers(cached.headers);
+    headers.set("Cache-Control", "no-store");
+    headers.set("X-Calendar-Cache", "HIT");
+    return new Response(request.method === "HEAD" ? null : cached.body, { status: cached.status, headers });
+  }
+
+  try {
+    const upstream = await fetch(FOREX_FACTORY_CALENDAR_EXPORT, {
+      headers: { "Accept": "application/json", "User-Agent": "Cape Oreo Investing Calendar/1.0" }
+    });
+    if (!upstream.ok) throw new Error("Forex Factory export returned " + upstream.status);
+    const rows = await upstream.json();
+    if (!Array.isArray(rows)) throw new Error("Forex Factory export did not return an event list");
+    const events = rows.map((row) => ({
+      title: String(row && row.title || "").slice(0, 220),
+      currency: String(row && (row.country || row.currency) || "").slice(0, 8).toUpperCase(),
+      date: String(row && row.date || ""),
+      impact: String(row && row.impact || "Other").slice(0, 24),
+      actual: String(row && row.actual || "").slice(0, 48),
+      forecast: String(row && row.forecast || "").slice(0, 48),
+      previous: String(row && row.previous || "").slice(0, 48)
+    })).filter((event) => event.title && Number.isFinite(Date.parse(event.date)))
+      .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+      .slice(0, 300);
+
+    const body = JSON.stringify({
+      ok: true,
+      source: "Forex Factory weekly export",
+      updatedAt: new Date().toISOString(),
+      events
+    });
+    const stored = new Response(body, {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff"
+      }
+    });
+    await cache.put(cacheKey, stored.clone());
+    const headers = new Headers(stored.headers);
+    headers.set("Cache-Control", "no-store");
+    headers.set("X-Calendar-Cache", "MISS");
+    return new Response(request.method === "HEAD" ? null : body, { status: 200, headers });
+  } catch {
+    return new Response(JSON.stringify({
+      ok: false,
+      error: "The Forex Factory weekly calendar feed is temporarily unavailable. Open the full calendar for the latest schedule."
+    }), {
+      status: 503,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Retry-After": "3600",
+        "X-Content-Type-Options": "nosniff"
+      }
+    });
+  }
+}
+
 async function proxyApiRequest(request, url) {
   const method = request.method.toUpperCase();
   if (!["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"].includes(method)) {
@@ -161,7 +244,7 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
 
-    if (pathname === "/api" || pathname.startsWith("/api/")) {
+    if (pathname === "/api/market/economic-calendar") {\n      return handleForexFactoryCalendar(request, url);\n    }\n\n    if (pathname === "/api" || pathname.startsWith("/api/")) {
       return proxyApiRequest(request, url);
     }
 
