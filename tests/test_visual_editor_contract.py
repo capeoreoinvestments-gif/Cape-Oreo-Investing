@@ -378,6 +378,16 @@ if (context.result[0].roi !== "up to 120% roi") throw new Error("Custom plan wor
         self.assertIn('"/api/site/settings"', renderer)
         self.assertIn("snapshot && snapshot.editorPlans", renderer)
         self.assertIn("if (!ready) return", renderer)
+        for name, duration in (("Starter", "30 days"), ("Growth", "90 days"), ("Premium", "160 days"), ("Elite", "240 days")):
+            heading = ">" + name + "</h3>"
+            position = homepage.index(heading)
+            start = homepage.rfind('<div class="tilt"><article', 0, position)
+            end = homepage.index("</article></div>", position)
+            card = homepage[start:end]
+            self.assertIn("Duration: " + duration, card, name)
+            for other_name, other_duration in (("Starter", "30 days"), ("Growth", "90 days"), ("Premium", "160 days"), ("Elite", "240 days")):
+                if other_name != name:
+                    self.assertNotIn("Duration: " + other_duration, card, name + " contains " + other_name + " duration")
         self.assertIn('cache: "no-store"', renderer)
         self.assertIn("Keep the existing published homepage cards as a safe fallback", renderer)
 
