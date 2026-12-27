@@ -557,17 +557,17 @@
         '</small></span><span class="status">Edit plan</span></summary>' +
         '<div class="plan-body">' +
         '<div class="mini-grid">' +
-        '<div class="field"><label>Plan name</label><input data-path="' + path("name") + '" value="' + escapeHtml(p.name || "") + '"></div>' +
+        '<div class="field"><label>Plan name</label><input maxlength="80" data-path="' + path("name") + '" value="' + escapeHtml(p.name || "") + '"></div>' +
         '<div class="field"><label>Minimum amount</label><input type="number" step="any" data-path="' + path("min") + '" data-value-type="number" value="' + escapeHtml(p.min == null ? "" : p.min) + '"></div>' +
         '<div class="field"><label>Maximum amount</label><input type="number" step="any" data-path="' + path("max") + '" data-value-type="nullable-number" value="' + escapeHtml(p.max == null ? "" : p.max) + '"></div>' +
-        '<div class="field"><label>Duration</label><input data-path="' + path("duration") + '" value="' + escapeHtml(p.duration || "") + '"></div>' +
+        '<div class="field"><label>Duration</label><input maxlength="80" data-path="' + path("duration") + '" value="' + escapeHtml(p.duration || "") + '"></div>' +
         '</div>' +
-        '<div class="field" style="margin-top:10px"><label>Return and risk wording</label><textarea data-path="' + path("roi") + '">' + escapeHtml(p.roi || "No fixed return promised.") + '</textarea></div>' +
-        '<div class="field" style="margin-top:10px"><label>Card description</label><textarea data-path="' + path("description") + '">' + escapeHtml(p.description || "") + '</textarea></div>' +
-        '<div class="field" style="margin-top:10px"><label>Features (one per line)</label><textarea data-path="' + path("features") + '" data-value-type="lines">' + escapeHtml(features) + '</textarea><small>Enter between 1 and 5 feature lines.</small></div>' +
+        '<div class="field" style="margin-top:10px"><label>Return and risk wording</label><textarea maxlength="120" data-path="' + path("roi") + '">' + escapeHtml(p.roi || "No fixed return promised.") + '</textarea></div>' +
+        '<div class="field" style="margin-top:10px"><label>Card description</label><textarea maxlength="500" data-path="' + path("description") + '">' + escapeHtml(p.description || "") + '</textarea></div>' +
+        '<div class="field" style="margin-top:10px"><label>Features (one per line)</label><textarea maxlength="404" data-path="' + path("features") + '" data-value-type="lines">' + escapeHtml(features) + '</textarea><small>Enter 1–5 lines, up to 80 characters each.</small></div>' +
         '<div class="switch-field" style="margin-top:10px"><label for="plan-popular-' + index + '">Show popular badge</label><input id="plan-popular-' + index + '" type="checkbox" data-path="' + path("popular") + '" data-value-type="boolean" ' + (p.popular ? "checked" : "") + '></div>' +
-        '<div class="field" style="margin-top:10px"><label>Popular badge text</label><input data-path="' + path("badgeText") + '" value="' + escapeHtml(p.badgeText || "MOST POPULAR") + '"></div>' +
-        '<div class="field" style="margin-top:10px"><label>Choose button text</label><input data-path="' + path("buttonText") + '" value="' + escapeHtml(p.buttonText || "Choose {plan} tier →") + '"><small>Use {plan} where the plan name should appear.</small></div>' +
+        '<div class="field" style="margin-top:10px"><label>Popular badge text</label><input maxlength="32" data-path="' + path("badgeText") + '" value="' + escapeHtml(p.badgeText || "MOST POPULAR") + '"></div>' +
+        '<div class="field" style="margin-top:10px"><label>Choose button text</label><input maxlength="60" data-path="' + path("buttonText") + '" value="' + escapeHtml(p.buttonText || "Choose {plan} tier →") + '"><small>Use {plan} where the plan name should appear.</small></div>' +
         '</div></details>';
     }).join("");
   }
