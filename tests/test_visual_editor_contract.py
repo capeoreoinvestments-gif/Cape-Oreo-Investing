@@ -48,7 +48,7 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertEqual(defaults["homeHeroTitle"], "Explore the markets. Understand the risks.")
         self.assertEqual(defaults["homePayoutsTitle"], "Payout History")
         self.assertEqual(defaults["homePayoutsSubtitle"], "Every record below links to its transaction on the explorer, showing the amount and timing. Open one and check it for yourself.")
-        self.assertIn('fetch("/editor-defaults.json?v=20261225-visual-editor-texts-v1", { cache: "no-store" })', self.script)
+        self.assertIn('fetch("/editor-defaults.json?v=20261227-tier-explainer-v2", { cache: "no-store" })', self.script)
         self.assertIn("snapshot.texts = Object.assign({}, state.defaults, rawTexts || {})", self.script)
         self.assertIn('state.defaults = defaults', self.script)
 
@@ -61,6 +61,29 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn('id="publishedPayoutsTitle"', self.homepage_index)
         self.assertIn('id="publishedPayoutsSubtitle"', self.homepage_index)
         self.assertIn("DEDICATED_FAQ_TEXT_KEYS", self.script)
+
+    def test_choose_your_level_explainer_is_shared_and_visual_editor_editable(self):
+        import json
+        defaults = json.loads(Path("site/editor-defaults.json").read_text(encoding="utf-8"))
+        self.assertEqual(defaults["plansTierExplainerTitle"], "What your tier unlocks")
+        self.assertEqual(defaults["plansTierExplainerIntro"], "Selecting a tier opens you up to opportunities matched to your starting capital. Your choice carries into registration, and you create your account.")
+        self.assertEqual(defaults["plansTierExplainerBody"], "From your dashboard, you can view your balances, make deposits, request withdrawals and view market information. Always verify the asset and network before making a deposit or withdrawal. Returns can rise and fall, so no return is guaranteed.")
+        self.assertIn('plansTierExplainerTitle: ["tierExplainerTitle"]', self.script)
+        self.assertIn('plansTierExplainerIntro: ["tierExplainerIntro"]', self.script)
+        self.assertIn('plansTierExplainerBody: ["tierExplainerBody"]', self.script)
+        self.assertIn('tierExplainerTitle:"plansTierExplainerTitle"', self.homepage_app)
+        self.assertIn('tierExplainerIntro:"plansTierExplainerIntro"', self.homepage_app)
+        self.assertIn('tierExplainerBody:"plansTierExplainerBody"', self.homepage_app)
+        self.assertIn('tierExplainerTitle:"What your tier unlocks"', self.homepage_app)
+        self.assertIn('tierExplainerIntro:"Selecting a tier opens you up to opportunities matched to your starting capital. Your choice carries into registration, and you create your account."', self.homepage_app)
+        self.assertIn('tierExplainerBody:"From your dashboard, you can view your balances, make deposits, request withdrawals and view market information. Always verify the asset and network before making a deposit or withdrawal. Returns can rise and fall, so no return is guaranteed."', self.homepage_app)
+        self.assertIn('{key:"plansTierExplainerTitle",label:"Tier Explainer Title"', self.homepage_app)
+        self.assertIn('children:X.tierExplainerTitle||"What your tier unlocks"', self.homepage_app)
+        self.assertIn('children:X.tierExplainerIntro||"Selecting a tier opens you up to opportunities matched to your starting capital.', self.homepage_app)
+        self.assertIn('children:X.tierExplainerBody||"From your dashboard, you can view your balances', self.homepage_app)
+        self.assertNotIn("What selecting a tier does", self.homepage_app)
+        self.assertNotIn("Selecting a tier carries your choice into account registration", self.homepage_app)
+        self.assertNotIn("Use your dashboard to access assigned digital-asset receiving addresses", self.homepage_app)
 
     def test_text_settings_are_searchable_and_collapsible(self):
         self.assertIn('<details class="text-group"', self.script)
