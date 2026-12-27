@@ -374,7 +374,7 @@ if (context.result[0].roi !== "up to 120% roi") throw new Error("Custom plan wor
         homepage = Path("site/index.html").read_text(encoding="utf-8")
         renderer = Path("site/js/plan-publishing.js").read_text(encoding="utf-8")
         self.assertIn('id="publishedPlansGrid"', homepage)
-        self.assertIn('<script src="/js/plan-publishing.js?v=20261227-plan-copy-editable-v1"></script>', homepage)
+        self.assertIn('<script src="/js/plan-publishing.js?v=20261227-plan-copy-editable-v2"></script>', homepage)
         self.assertIn('"/api/site/settings"', renderer)
         self.assertIn("snapshot && snapshot.editorPlans", renderer)
         self.assertIn("if (!ready) return", renderer)
