@@ -35,22 +35,18 @@ async function handleForexFactoryCalendar(request, url) {
     });
   }
 
-  const cacheUrl = new URL("/__internal/forex-factory-calendar-v1", url.origin);
-  const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
-  const cache = caches.default;
-  const cached = await cache.match(cacheKey);
-  if (cached) {
-    const headers = new Headers(cached.headers);
-    headers.set("Cache-Control", "no-store");
-    headers.set("X-Calendar-Cache", "HIT");
-    return new Response(request.method === "HEAD" ? null : cached.body, { status: cached.status, headers });
-  }
-
   try {
+    // Forex Factory refreshes this public weekly export hourly. Use Cloudflare's
+    // native edge cache rather than the Cache API so a cache-write limitation
+    // can never turn a valid upstream calendar response into a 503.
     const upstream = await fetch(FOREX_FACTORY_CALENDAR_EXPORT, {
-      headers: { "Accept": "application/json", "User-Agent": "Cape Oreo Investing Calendar/1.0" }
+      headers: { "Accept": "application/json" },
+      cf: { cacheTtl: 3600, cacheEverything: true }
     });
-    if (!upstream.ok) throw new Error("Forex Factory export returned " + upstream.status);
+    if (!upstream.ok) {
+      console.error("Forex Factory weekly export returned HTTP", upstream.status);
+      throw new Error("Forex Factory weekly export returned " + upstream.status);
+    }
     const rows = await upstream.json();
     if (!Array.isArray(rows)) throw new Error("Forex Factory export did not return an event list");
     const events = rows.map((row) => ({
@@ -71,19 +67,15 @@ async function handleForexFactoryCalendar(request, url) {
       updatedAt: new Date().toISOString(),
       events
     });
-    const stored = new Response(body, {
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "public, max-age=3600",
-        "X-Content-Type-Options": "nosniff"
-      }
+    const headers = new Headers({
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Calendar-Cache": upstream.headers.get("CF-Cache-Status") || "EDGE"
     });
-    await cache.put(cacheKey, stored.clone());
-    const headers = new Headers(stored.headers);
-    headers.set("Cache-Control", "no-store");
-    headers.set("X-Calendar-Cache", "MISS");
     return new Response(request.method === "HEAD" ? null : body, { status: 200, headers });
-  } catch {
+  } catch (error) {
+    console.error("Forex Factory calendar request failed", String(error && error.message || error));
     return new Response(JSON.stringify({
       ok: false,
       error: "The Forex Factory weekly calendar feed is temporarily unavailable. Open the full calendar for the latest schedule."
