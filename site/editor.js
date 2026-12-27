@@ -164,12 +164,6 @@
     }
   };
 
-  function isSafePlanReturnWording(value) {
-    const wording = String(value || "").trim();
-    if (!wording || wording.length > 120 || /\d+(?:\.\d+)?\s*%|\broi\b|\b(?:profit|earnings?|income)\b/i.test(wording)) return false;
-    return /\b(?:no|not|never|without)\b[^.]{0,80}\breturns?\b|\breturns?\b[^.]{0,80}\b(?:not|never)\b[^.]{0,50}\b(?:promised|guaranteed|assured|fixed)\b/i.test(wording);
-  }
-
   function hasIncompletePlanRanges(plans) {
     return Array.isArray(plans) && plans.some((plan) => {
       if (!plan || !String(plan.name || "").trim()) return false;
@@ -177,7 +171,6 @@
       const minimum = Number(plan.min);
       const features = Array.isArray(plan.features) ? plan.features : [];
       return !Number.isFinite(minimum) || minimum <= 0 ||
-        !isSafePlanReturnWording(plan.roi || plan.target_return) ||
         !String(plan.description || "").trim() || !features.length ||
         typeof plan.popular !== "boolean" || !String(plan.badgeText || "").trim() ||
         !String(plan.buttonText || "").trim() ||
@@ -196,9 +189,8 @@
         item.min = rangeFallback.min;
         item.max = rangeFallback.max;
       }
-      item.roi = isSafePlanReturnWording(item.roi || item.target_return)
-        ? String(item.roi || item.target_return).trim()
-        : "No fixed return promised.";
+      // Preserve owner-entered plan wording exactly; publishing must not impose a wording policy.
+      item.roi = String(item.roi || item.target_return || "").trim();
       if (!String(item.description || "").trim()) item.description = presentation.description;
       if (typeof item.features === "string") item.features = item.features.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
       if (!Array.isArray(item.features) || !item.features.length) item.features = presentation.features.slice();
@@ -536,7 +528,7 @@
         '<div class="field"><label>Maximum amount</label><input type="number" step="any" data-path="' + path("max") + '" data-value-type="nullable-number" value="' + escapeHtml(p.max == null ? "" : p.max) + '"></div>' +
         '<div class="field"><label>Duration</label><input data-path="' + path("duration") + '" value="' + escapeHtml(p.duration || "") + '"></div>' +
         '</div>' +
-        '<div class="field" style="margin-top:10px"><label>Return and risk wording</label><textarea data-path="' + path("roi") + '">' + escapeHtml(p.roi || "No fixed return promised.") + '</textarea><small>This must remain clear that returns are not promised or guaranteed.</small></div>' +
+        '<div class="field" style="margin-top:10px"><label>Return and risk wording</label><textarea data-path="' + path("roi") + '">' + escapeHtml(p.roi || "No fixed return promised.") + '</textarea></div>' +
         '<div class="field" style="margin-top:10px"><label>Card description</label><textarea data-path="' + path("description") + '">' + escapeHtml(p.description || "") + '</textarea></div>' +
         '<div class="field" style="margin-top:10px"><label>Features (one per line)</label><textarea data-path="' + path("features") + '" data-value-type="lines">' + escapeHtml(features) + '</textarea><small>Enter between 1 and 5 feature lines.</small></div>' +
         '<div class="switch-field" style="margin-top:10px"><label for="plan-popular-' + index + '">Show popular badge</label><input id="plan-popular-' + index + '" type="checkbox" data-path="' + path("popular") + '" data-value-type="boolean" ' + (p.popular ? "checked" : "") + '></div>' +
@@ -788,7 +780,6 @@
       const features = Array.isArray(item.features) ? item.features : [];
       return !String(item.name || "").trim() || !Number.isFinite(minimum) || minimum <= 0 ||
         (maximum !== null && (!Number.isFinite(maximum) || maximum <= minimum)) ||
-        !isSafePlanReturnWording(item.roi || item.target_return) ||
         features.length < 1 || features.length > 5 ||
         !String(item.description || "").trim() ||
         !String(item.badgeText || "").trim() || String(item.badgeText).length > 32 ||
@@ -803,7 +794,6 @@
       if (!String(plan.name || "").trim()) problems.push("enter a plan name");
       if (!Number.isFinite(minimum) || minimum <= 0) problems.push("enter a valid minimum amount");
       if (maximum !== null && (!Number.isFinite(maximum) || maximum <= minimum)) problems.push("maximum must be higher than minimum");
-      if (!isSafePlanReturnWording(plan.roi || plan.target_return)) problems.push("return wording must clearly say returns are not promised or guaranteed");
       if (features.length < 1 || features.length > 5) problems.push("add 1–5 feature lines");
       if (!String(plan.description || "").trim()) problems.push("add a card description");
       if (!String(plan.badgeText || "").trim() || String(plan.badgeText).length > 32) problems.push("check the badge text");
