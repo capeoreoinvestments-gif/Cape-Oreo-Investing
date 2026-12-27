@@ -50,7 +50,10 @@ class MarketPerformanceWidgetTests(unittest.TestCase):
         self.assertIn("function handleForexFactoryCalendar(request, url)", WORKER)
         self.assertIn("https://nfs.faireconomy.media/ff_calendar_thisweek.json", WORKER)
         self.assertIn("cf: { cacheTtl: 3600, cacheEverything: true }", WORKER)
-        self.assertNotIn("caches.default", WORKER)
+        self.assertIn("await caches.default.match(cacheKey)", WORKER)
+        self.assertIn("await caches.default.put(cacheKey, stored.clone())", WORKER)
+        self.assertIn('upstream.headers.get("Retry-After")', WORKER)
+        self.assertIn('"X-Calendar-Failure": failureStage', WORKER)
         self.assertIn('"Accept": "application/json"', WORKER)
 
     def test_market_coverage_is_based_on_live_tracked_quotes(self):
