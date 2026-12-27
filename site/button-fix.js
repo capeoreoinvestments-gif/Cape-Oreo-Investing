@@ -158,11 +158,16 @@ Rules:
 
   function openTierDetails(tier, trigger){
     var data={
-      starter:{name:"Starter",range:"$500 — $4,999"},
-      growth:{name:"Growth",range:"$5,000 — $19,999"},
-      premium:{name:"Premium",range:"$20,000 — $99,999"},
-      elite:{name:"Elite",range:"$100,000+"}
+      starter:{name:"Starter",range:"$500 — $4,999",duration:"30 days"},
+      growth:{name:"Growth",range:"$5,000 — $19,999",duration:"90 days"},
+      premium:{name:"Premium",range:"$20,000 — $99,999",duration:"160 days"},
+      elite:{name:"Elite",range:"$100,000+",duration:"240 days"}
     };
+    var publishedPlans=Array.isArray(window.CO_PUBLISHED_PLANS)?window.CO_PUBLISHED_PLANS:[];
+    Object.keys(data).forEach(function(key){
+      var saved=publishedPlans.find(function(plan){return String(plan&&plan.name||"").toLowerCase()===key;});
+      if(saved&&String(saved.duration||"").trim())data[key].duration=String(saved.duration).trim();
+    });
     var overlay=document.getElementById("co-tier-details");
     if(overlay)overlay.remove();
     overlay=document.createElement("div");
@@ -198,7 +203,7 @@ Rules:
       intro.textContent="Reference ranges only — not deposit requirements.";
       note.textContent="These categories describe access to market information, account-ledger views, risk disclosures and support. They are not investment products.";
       Object.keys(data).forEach(function(key){
-        var li=document.createElement("li");li.textContent=data[key].name+" — "+data[key].range;list.appendChild(li);
+        var li=document.createElement("li");li.textContent=data[key].name+" — "+data[key].range+" • Duration: "+data[key].duration;list.appendChild(li);
       });
     }else if(tier==="security"){
       title.textContent="How the service safeguards work";
@@ -211,7 +216,7 @@ Rules:
       var selected=data[tier];if(!selected)return;
       title.textContent=selected.name+" account tier";
       intro.textContent=selected.range;
-      note.textContent="Reference range only — not a deposit requirement.";
+      note.textContent="Duration: "+selected.duration+" • Reference range only — not a deposit requirement.";
       ["Market information","Account-ledger view","Risk disclosures","Support contact"].forEach(function(item){
         var li=document.createElement("li");li.textContent=item;list.appendChild(li);
       });
