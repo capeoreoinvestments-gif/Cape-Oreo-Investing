@@ -40,21 +40,34 @@ class MarketPerformanceWidgetTests(unittest.TestCase):
         self.assertIn("JPY=X", SCRIPT)
         self.assertIn("if(priceMap[id]==null&&px&&isFinite(px))priceMap[id]=px", SCRIPT)
 
-    def test_calendar_panels_render_the_official_weekly_export_as_native_events(self):
+    def test_calendar_uses_public_fxtrusts_high_and_medium_release_feeds(self):
         self.assertEqual(SCRIPT.count("renderEconomicCalendar()"), 2)
         self.assertIn('fetch("/api/market/economic-calendar"', SCRIPT)
         self.assertIn("const renderEconomicCalendar=()=>", SCRIPT)
-        self.assertIn("setInterval(loadEconomicCalendar,1800000)", SCRIPT)
-        self.assertIn("event.actual?f", SCRIPT)
+        self.assertIn("setInterval(loadEconomicCalendar,900000)", SCRIPT)
+        self.assertIn("Scheduled date; time not published", SCRIPT)
+        self.assertIn("economicCalendar.attribution", SCRIPT)
+        self.assertNotIn("event.forecast", SCRIPT)
+        self.assertNotIn("event.actual", SCRIPT)
         self.assertNotIn("calendar?embed=true", SCRIPT)
-        self.assertIn("function handleForexFactoryCalendar(request, url)", WORKER)
-        self.assertIn("https://nfs.faireconomy.media/ff_calendar_thisweek.json", WORKER)
-        self.assertIn("cf: { cacheTtl: 3600, cacheEverything: true }", WORKER)
-        self.assertIn("await caches.default.match(cacheKey)", WORKER)
-        self.assertIn("await caches.default.put(cacheKey, stored.clone())", WORKER)
-        self.assertIn('upstream.headers.get("Retry-After")', WORKER)
-        self.assertIn('"X-Calendar-Failure": failureStage', WORKER)
-        self.assertIn('"Accept": "application/json"', WORKER)
+        self.assertIn("function handleEconomicCalendar(request, url)", WORKER)
+        self.assertIn('https://fxtrusts.com/api/v1/economic-calendar', WORKER)
+        self.assertIn('endpoint.searchParams.set("impact", impact)', WORKER)
+        self.assertIn('loadImpact("high"), loadImpact("medium")', WORKER)
+        self.assertIn("cf: { cacheTtl: 900, cacheEverything: true }", WORKER)
+        self.assertIn("economic-calendar-fxtrusts-v2", WORKER)
+        self.assertIn("economic-calendar-fxtrusts-v2-stale", WORKER)
+        self.assertIn("cache.put(staleKey, staleStored)", WORKER)
+        self.assertIn('"X-Calendar-Cache": "STALE"', WORKER)
+        self.assertIn('payload.attribution', WORKER)
+        self.assertNotIn("nfs.faireconomy.media", WORKER)
+
+    def test_calendar_retries_after_provider_retry_after_header(self):
+        self.assertIn('response.headers.get("Retry-After")', SCRIPT)
+        self.assertIn("setTimeout(loadEconomicCalendar,retrySeconds*1000)", SCRIPT)
+        self.assertIn("clearTimeout(retryTimer)", SCRIPT)
+        self.assertIn("window.clearTimeout(retryTimer)", SCRIPT)
+        self.assertIn("Math.min(3600", SCRIPT)
 
     def test_market_coverage_is_based_on_live_tracked_quotes(self):
         self.assertIn("const renderMarketCoverage=()=>", SCRIPT)
@@ -111,9 +124,9 @@ if (!stale.stale) throw new Error("Stale source state was lost");
     def test_browser_cache_is_bumped_for_the_new_chart_bundle(self):
         index = (ROOT / "site/index.html").read_text()
         sw = (ROOT / "site/sw.js").read_text()
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v5", index)
-        self.assertIn("cape-oreo-v70-shell", sw)
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v5", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v6", index)
+        self.assertIn("cape-oreo-v71-shell", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v6", sw)
 
 
 if __name__ == "__main__":
