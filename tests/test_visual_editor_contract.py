@@ -21,7 +21,7 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertNotIn('fetch(document.getElementById("backendUrl").value', self.script)
 
     def test_editor_logic_is_loaded_as_same_origin_external_script(self):
-        self.assertIn('<script src="./editor.js?v=20261227-plan-copy-editable-v1" defer></script>', self.html)
+        self.assertIn('<script src="./editor.js" defer></script>', self.html)
         self.assertNotRegex(self.html, r"<script>(?s:.*?)</script>")
 
     def test_editor_uses_existing_signed_owner_authentication(self):
