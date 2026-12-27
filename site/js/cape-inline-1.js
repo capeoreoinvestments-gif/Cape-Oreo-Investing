@@ -460,7 +460,7 @@ p.useEffect(()=>{
     if(active)retryTimer=window.setTimeout(loadEconomicCalendar,retrySeconds*1000);
   };
   const loadEconomicCalendar=async()=>{
-    if(busy||document.visibilityState!=="visible")return;
+    if(busy)return;
     busy=true;
     setEconomicCalendar((old)=>({...old,loading:!old.events.length,error:""}));
     try{
