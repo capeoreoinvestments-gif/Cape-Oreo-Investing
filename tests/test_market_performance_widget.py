@@ -40,23 +40,26 @@ class MarketPerformanceWidgetTests(unittest.TestCase):
         self.assertIn("JPY=X", SCRIPT)
         self.assertIn("if(priceMap[id]==null&&px&&isFinite(px))priceMap[id]=px", SCRIPT)
 
-    def test_calendar_uses_public_fxtrusts_high_and_medium_release_feeds(self):
+    def test_calendar_uses_public_fxtrusts_high_medium_and_low_release_feeds(self):
         self.assertEqual(SCRIPT.count("renderEconomicCalendar()"), 2)
         self.assertIn('fetch("/api/market/economic-calendar"', SCRIPT)
         self.assertIn("const renderEconomicCalendar=()=>", SCRIPT)
         self.assertIn("setInterval(loadEconomicCalendar,900000)", SCRIPT)
-        self.assertIn("Scheduled date; time not published", SCRIPT)
+        self.assertIn("Time not published", SCRIPT)
         self.assertIn("economicCalendar.attribution", SCRIPT)
         self.assertNotIn("event.forecast", SCRIPT)
         self.assertNotIn("event.actual", SCRIPT)
         self.assertNotIn("calendar?embed=true", SCRIPT)
+        self.assertIn('flag:"bg-red-500"', SCRIPT)
+        self.assertIn('flag:"bg-yellow-400"', SCRIPT)
+        self.assertIn('flag:"bg-emerald-500"', SCRIPT)
         self.assertIn("function handleEconomicCalendar(request, url)", WORKER)
         self.assertIn('https://fxtrusts.com/api/v1/economic-calendar', WORKER)
         self.assertIn('endpoint.searchParams.set("impact", impact)', WORKER)
-        self.assertIn('loadImpact("high"), loadImpact("medium")', WORKER)
+        self.assertIn('loadImpact("high"), loadImpact("medium"), loadImpact("low")', WORKER)
         self.assertIn("cf: { cacheTtl: 900, cacheEverything: true }", WORKER)
-        self.assertIn("economic-calendar-fxtrusts-v2", WORKER)
-        self.assertIn("economic-calendar-fxtrusts-v2-stale", WORKER)
+        self.assertIn("economic-calendar-fxtrusts-v3", WORKER)
+        self.assertIn("economic-calendar-fxtrusts-v3-stale", WORKER)
         self.assertIn("cache.put(staleKey, staleStored)", WORKER)
         self.assertIn('"X-Calendar-Cache": "STALE"', WORKER)
         self.assertIn('payload.attribution', WORKER)
@@ -132,9 +135,9 @@ if (!stale.stale) throw new Error("Stale source state was lost");
     def test_browser_cache_is_bumped_for_the_new_chart_bundle(self):
         index = (ROOT / "site/index.html").read_text()
         sw = (ROOT / "site/sw.js").read_text()
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v7", index)
-        self.assertIn("cape-oreo-v71-shell", sw)
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v7", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v8", index)
+        self.assertIn("cape-oreo-v73-shell", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v8", sw)
 
 
 if __name__ == "__main__":

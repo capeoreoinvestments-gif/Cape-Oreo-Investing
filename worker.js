@@ -42,8 +42,8 @@ async function handleEconomicCalendar(request, url) {
   }
 
   const cache = caches.default;
-  const freshKey = new Request(new URL("/__internal/economic-calendar-fxtrusts-v2", url.origin).toString());
-  const staleKey = new Request(new URL("/__internal/economic-calendar-fxtrusts-v2-stale", url.origin).toString());
+  const freshKey = new Request(new URL("/__internal/economic-calendar-fxtrusts-v3", url.origin).toString());
+  const staleKey = new Request(new URL("/__internal/economic-calendar-fxtrusts-v3-stale", url.origin).toString());
   let staleResponse = null;
   try {
     const fresh = await cache.match(freshKey);
@@ -87,7 +87,7 @@ async function handleEconomicCalendar(request, url) {
     };
 
     failureStage = "upstream-events";
-    const results = await Promise.allSettled([loadImpact("high"), loadImpact("medium")]);
+    const results = await Promise.allSettled([loadImpact("high"), loadImpact("medium"), loadImpact("low")]);
     const successful = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
     const failures = results.filter((result) => result.status === "rejected").map((result) => result.reason);
     for (const error of failures) {
@@ -114,14 +114,14 @@ async function handleEconomicCalendar(request, url) {
           title,
           date,
           currency,
-          impact: ["high", "medium"].includes(impact) ? impact : "Other",
+          impact: ["high", "medium", "low"].includes(impact) ? impact : "Other",
           category: String(row && row.category || "macro").slice(0, 40),
           source: String(row && row.source || "Official release schedule").slice(0, 100),
           lastUpdated: String(row && row.lastUpdated || "").slice(0, 48)
         });
       }
     }
-    const impactRank = { high: 0, medium: 1, other: 2 };
+    const impactRank = { high: 0, medium: 1, low: 2, other: 3 };
     const events = Array.from(eventsById.values()).sort((a, b) =>
       a.date.localeCompare(b.date) ||
       (impactRank[a.impact] ?? 2) - (impactRank[b.impact] ?? 2) ||
@@ -129,7 +129,7 @@ async function handleEconomicCalendar(request, url) {
     ).slice(0, 200);
     const updatedValues = successful.map((payload) => payload.updatedAt).filter(Boolean).sort();
     const attribution = Array.from(new Set(successful.map((payload) => payload.attribution).filter(Boolean))).join(" ");
-    const partial = successful.length < 2;
+    const partial = successful.length < 3;
     const body = JSON.stringify({
       ok: true,
       source: "FxTrusts public economic calendar",

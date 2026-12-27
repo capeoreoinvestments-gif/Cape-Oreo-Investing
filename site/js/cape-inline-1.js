@@ -609,7 +609,7 @@ const renderEconomicCalendar=()=>{
     const stamp=Date.parse(raw);
     return Number.isFinite(stamp)?new Date(stamp).toISOString().slice(0,10):"";
   };
-  const impactRank={high:0,medium:1,other:2};
+  const impactRank={high:0,medium:1,low:2,other:3};
   const upcoming=(economicCalendar.events||[])
     .filter((event)=>dateKey(event.date)>=today)
     .sort((a,b)=>dateKey(a.date).localeCompare(dateKey(b.date))||
@@ -622,25 +622,32 @@ const renderEconomicCalendar=()=>{
   };
   const impactStyle=(impact)=>{
     const value=String(impact||"").toLowerCase();
-    if(value==="high")return "bg-rose-500/15 text-rose-300";
-    if(value==="medium")return "bg-amber-500/15 text-amber-200";
-    return "bg-white/10 text-white/70";
+    if(value==="high")return {badge:"border-red-400/25 bg-red-500/10 text-red-300",flag:"bg-red-500"};
+    if(value==="medium")return {badge:"border-yellow-300/25 bg-yellow-400/10 text-yellow-200",flag:"bg-yellow-400"};
+    if(value==="low")return {badge:"border-emerald-400/25 bg-emerald-500/10 text-emerald-300",flag:"bg-emerald-500"};
+    return {badge:"border-white/10 bg-white/[.04] text-white/65",flag:"bg-slate-400"};
   };
   const updated=economicCalendar.updatedAt?new Date(economicCalendar.updatedAt).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
-  const eventCards=upcoming.map((event,eventIndex)=>f("article",{className:"rounded-lg border border-white/10 bg-white/[.04] p-3",children:[
-    f("div",{className:"flex flex-wrap items-center justify-between gap-2",children:[
-      l("span",{className:"text-[11px] font-bold text-white/65",children:dateLabel(event.date)+" • Scheduled date; time not published"}),
-      f("div",{className:"flex items-center gap-2",children:[
-        l("span",{className:"rounded-md bg-white/10 px-2 py-1 text-[10px] font-extrabold tracking-wide",children:event.currency||"—"}),
-        l("span",{className:"rounded-md px-2 py-1 text-[10px] font-extrabold "+impactStyle(event.impact),children:String(event.impact||"Other").toUpperCase()})
+  const eventCards=upcoming.map((event,eventIndex)=>{
+    const impact=impactStyle(event.impact);
+    return f("article",{className:"rounded-lg border border-white/8 bg-[#0b1020]/55 p-2.5",children:[
+      f("div",{className:"flex flex-wrap items-center justify-between gap-2",children:[
+        l("span",{className:"text-[11px] font-semibold text-white/60",children:dateLabel(event.date)+" • Time not published"}),
+        f("div",{className:"flex items-center gap-1.5",children:[
+          l("span",{className:"rounded-md border border-white/10 bg-white/[.03] px-2 py-1 text-[10px] font-bold tracking-wide text-white/75",children:event.currency||"—"}),
+          f("span",{className:"inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-extrabold tracking-wide "+impact.badge,children:[
+            l("span",{className:"h-2 w-2 rounded-[2px] "+impact.flag,"aria-hidden":true}),
+            String(event.impact||"Other").toUpperCase()
+          ]})
+        ]})
+      ]}),
+      l("p",{className:"mt-1.5 text-[13px] leading-snug font-bold",children:event.title}),
+      f("div",{className:"mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-white/50",children:[
+        l("span",{className:"capitalize",children:String(event.category||"macro").replace(/-/g," ")}),
+        l("span",{className:"max-w-[65%] text-right break-words",children:event.source||"Official release schedule"})
       ]})
-    ]}),
-    l("p",{className:"mt-2 text-[13px] leading-snug font-bold",children:event.title}),
-    f("div",{className:"mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-white/55",children:[
-      l("span",{className:"capitalize",children:String(event.category||"macro").replace(/-/g," ")}),
-      l("span",{className:"max-w-[65%] text-right break-words",children:event.source||"Official release schedule"})
-    ]})
-  ]},(event.id||event.title)+"-"+event.date+"-"+eventIndex));
+    ]},(event.id||event.title)+"-"+event.date+"-"+eventIndex);
+  });
   const updatedText=updated?"Updated "+updated+" • Refreshes every 15 minutes":"Refreshes every 15 minutes";
   return l("div",{className:"mt-3",children:[
     economicCalendar.loading&&!economicCalendar.events.length
@@ -648,7 +655,7 @@ const renderEconomicCalendar=()=>{
       : economicCalendar.error&&!economicCalendar.events.length
         ? l("div",{className:"rounded-lg border border-rose-400/20 bg-rose-400/5 p-4 text-[12px] text-white/75",children:economicCalendar.error})
         : upcoming.length
-          ? l("div",{className:"max-h-[420px] overflow-y-auto pr-1 space-y-2",children:eventCards})
+          ? l("div",{className:"max-h-[360px] overflow-y-auto pr-1 space-y-1.5",children:eventCards})
           : l("div",{className:"rounded-lg border border-white/10 bg-white/[.03] p-4 text-[12px] text-white/65",children:"No upcoming high- or medium-impact releases were returned for the next 14 days."}),
     economicCalendar.partial?l("p",{className:"mt-2 text-[10px] text-amber-200/80",children:"Some event categories are temporarily unavailable. The calendar will retry automatically."}):null,
     economicCalendar.stale?l("p",{className:"mt-2 text-[10px] text-amber-200/80",children:"Showing the last saved schedule while the live feed reconnects."}):null,
