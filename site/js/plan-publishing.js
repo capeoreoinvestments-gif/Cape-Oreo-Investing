@@ -2,7 +2,9 @@
   "use strict";
 
   const API_ORIGIN = "https://cape-oreo-backend-3.onrender.com";
-  const grid = document.getElementById("publishedPlansGrid");
+  const plansSection = document.getElementById("section-plans");
+  const grid = document.getElementById("publishedPlansGrid") ||
+    (plansSection && plansSection.querySelector(".grid"));
   if (!grid) return;
 
   const escapeHtml = (value) => String(value == null ? "" : value).replace(/[&<>\"']/g, (char) => ({
@@ -60,14 +62,27 @@
     .then((result) => {
       const snapshot = result && (result.snapshot || result.settings || result);
       const site = snapshot && snapshot.site && typeof snapshot.site === "object" ? snapshot.site : {};
+      const texts = snapshot && snapshot.texts && typeof snapshot.texts === "object" ? snapshot.texts : {};
       const setCopy = (id, value) => {
         const node = document.getElementById(id);
+        if (node && typeof value === "string" && value.trim()) node.textContent = value;
+      };
+      const setNodeCopy = (node, value) => {
         if (node && typeof value === "string" && value.trim()) node.textContent = value;
       };
       setCopy("publishedPlansEyebrow", site.plansEyebrow);
       setCopy("publishedPlansTitle", site.plansTitle);
       setCopy("publishedPlansSubtitle", site.plansSubtitle);
       setCopy("publishedPlansCompareText", site.plansCompareText);
+      setCopy("publishedRiskDisclosure", site.footerText);
+      if (site.referralSubtitle && site.referralSubtitle !== "Your permanent account referral code is available in the signed-in dashboard and can be copied to share.") {
+        setCopy("publishedReferralSubtitle", site.referralSubtitle);
+      }
+      const payoutsSection = document.getElementById("section-payouts");
+      if (payoutsSection) {
+        setNodeCopy(payoutsSection.querySelector("h2"), texts.homePayoutsTitle || site.payoutsTitle);
+        setNodeCopy(payoutsSection.querySelector("p:not(.eyebrow)"), texts.homePayoutsSubtitle || site.payoutsSubtitle);
+      }
       render(snapshot && snapshot.editorPlans);
     })
     .catch(() => { /* Keep the existing published homepage cards as a safe fallback. */ });

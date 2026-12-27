@@ -26,10 +26,11 @@ class ReferralFlowContractTests(unittest.TestCase):
         self.assertIn('new URLSearchParams(window.location.search).get("ref")', self.source)
         self.assertIn('referralCode:z||"NONE"', self.source)
 
-    def test_referral_rewards_remain_inactive_and_zero(self):
+    def test_referral_copy_changes_without_changing_reward_ledger_logic(self):
         self.assertIn('earnings:0,pendingEarnings:0', self.source)
-        self.assertIn('referralRewardsBody:"Referral rewards are currently inactive.', self.source)
-        self.assertIn('referralStep3Title:"Rewards are not active"', self.source)
+        self.assertIn('referralRewardsBody:"Share your referral code and earn rewards based on your referrals\' account performance. Rewards are calculated and paid weekly, so the amount can vary from week to week depending on performance. Your referral history shows who has joined, their account status, and the earnings recorded for you.', self.source)
+        self.assertIn('referralStep3Title:"Earn weekly rewards"', self.source)
+        self.assertIn('referralStep3Text:"Rewards are based on their account performance and are paid every week."', self.source)
 
     def test_referral_history_refreshes_when_the_page_opens(self):
         self.assertIn('if(A==="referral")tf()', self.source)
@@ -45,6 +46,31 @@ class ReferralFlowContractTests(unittest.TestCase):
         self.assertNotIn('collection:"cape-oreo-referrals"', self.source)
         self.assertNotIn('collection:"cape-oreo-transactions"', loader)
         self.assertNotIn("jc.filter(", loader)
+
+
+class FooterAndRiskCopyTests(unittest.TestCase):
+    def test_risk_disclosure_uses_approved_copy(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        expected = "Gold and digital asset markets are volatile, and you can lose money as well as make it. Verified account holders can view receiving addresses for supported assets and request withdrawals from their confirmed balance, subject to security review. Market information is educational only."
+        self.assertIn(expected, bundle)
+        self.assertIn(expected, homepage)
+        self.assertIn('referralStep3Title:"Earn weekly rewards"', bundle)
+        self.assertIn('referralStep3Text:"Rewards are based on their account performance and are paid every week."', bundle)
+        self.assertIn('Share your referral code and earn rewards based on your referrals\' account performance. Rewards are calculated and paid weekly.', bundle)
+
+    def test_public_bundle_migrates_only_known_legacy_copy_values(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertIn('legacyCopy={homeRiskDisclosure:', bundle)
+        self.assertIn('referralStep3Title:{from:"Rewards are not active",to:"Earn weekly rewards"}', bundle)
+        self.assertIn('referralStep3Text:{from:"No referral reward, commission, or account credit is currently offered.",to:"Rewards are based on their account performance and are paid every week."}', bundle)
+
+    def test_removed_footer_items_are_not_rendered(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        homepage = Path("site/index.html").read_text(encoding="utf-8")
+        self.assertNotIn('children:X.socialLinks', bundle)
+        self.assertNotIn('children:"access"', bundle)
+        self.assertNotIn("Instagram • Facebook • Threads", homepage)
 
 
 if __name__ == "__main__":
