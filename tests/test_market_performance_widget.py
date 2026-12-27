@@ -62,6 +62,14 @@ class MarketPerformanceWidgetTests(unittest.TestCase):
         self.assertIn('payload.attribution', WORKER)
         self.assertNotIn("nfs.faireconomy.media", WORKER)
 
+    def test_calendar_initial_fetch_does_not_depend_on_tab_visibility(self):
+        start = SCRIPT.index("const loadEconomicCalendar=async()=>")
+        end = SCRIPT.index("},[]);", start)
+        calendar_effect = SCRIPT[start:end]
+        self.assertIn("if(busy)return;", calendar_effect)
+        self.assertNotIn('document.visibilityState!=="visible"', calendar_effect)
+        self.assertIn("loadEconomicCalendar();", calendar_effect)
+
     def test_calendar_retries_after_provider_retry_after_header(self):
         self.assertIn('response.headers.get("Retry-After")', SCRIPT)
         self.assertIn("setTimeout(loadEconomicCalendar,retrySeconds*1000)", SCRIPT)
