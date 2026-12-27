@@ -557,12 +557,12 @@ const renderMarketCoverage=()=>{
   const ring=total?"conic-gradient("+segments+")":"repeating-conic-gradient(rgba(255,255,255,.15) 0deg 8deg, transparent 8deg 16deg)";
   return f("div",{children:[
     l("h3",{className:"text-[20px]",children:"Market Coverage"}),
-    l("p",{className:"text-[13px] text-white/70 mt-1",children:"Tracked instruments currently returning a valid quote. This is quote coverage, not global market-cap share."}),
+    l("p",{className:"text-[13px] text-white/70 mt-1",children:g9G.stale?"Last available quote coverage across tracked instruments. This is quote coverage, not global market-cap share.":"Tracked instruments currently returning a valid quote. This is quote coverage, not global market-cap share."}),
     f("div",{className:"flex justify-center mt-4",children:[
       l("div",{role:"img","aria-label":total+" live quotes out of "+Ql.length+" tracked instruments",className:"w-[170px] h-[170px] rounded-full grid place-items-center shrink-0 p-[16px]",style:{background:ring},children:[
         l("div",{className:"w-full h-full rounded-full bg-[#020617] border border-white/10 grid place-items-center text-center px-3",children:[
           l("b",{className:"text-[25px] leading-none tabular-nums",children:String(total)}),
-          l("p",{className:"mt-1 text-[10px] tracking-[.14em] font-extrabold text-[#FFD700]",children:"LIVE QUOTES"}),
+          l("p",{className:"mt-1 text-[10px] tracking-[.14em] font-extrabold text-[#FFD700]",children:g9G.stale?"LAST QUOTES":"LIVE QUOTES"}),
           l("p",{className:"mt-1 text-[10px] text-white/65",children:"of "+Ql.length+" tracked"})
         ]})
       ])
@@ -608,8 +608,8 @@ const renderEconomicCalendar=()=>{
       ]})
     ]}),
     l("p",{className:"mt-2 text-[13px] leading-snug font-bold",children:event.title}),
-    f("div",{className:"mt-2 grid grid-cols-3 gap-2 text-[10px]",children:[
-      f("div",{className:"min-w-0",children:[l("span",{className:"block text-white/50",children:"ACTUAL"}),l("b",{className:"block mt-0.5 break-words",children:event.actual||"—"})]}),
+    f("div",{className:"mt-2 grid "+(event.actual?"grid-cols-3":"grid-cols-2")+" gap-2 text-[10px]",children:[
+      event.actual?f("div",{className:"min-w-0",children:[l("span",{className:"block text-white/50",children:"ACTUAL"}),l("b",{className:"block mt-0.5 break-words",children:event.actual})]}):null,
       f("div",{className:"min-w-0",children:[l("span",{className:"block text-white/50",children:"FORECAST"}),l("b",{className:"block mt-0.5 break-words",children:event.forecast||"—"})]}),
       f("div",{className:"min-w-0",children:[l("span",{className:"block text-white/50",children:"PREVIOUS"}),l("b",{className:"block mt-0.5 break-words",children:event.previous||"—"})]})
     ]})
@@ -622,7 +622,7 @@ const renderEconomicCalendar=()=>{
         : upcoming.length
           ? l("div",{className:"max-h-[420px] overflow-y-auto pr-1 space-y-2",children:eventCards})
           : l("div",{className:"rounded-lg border border-white/10 bg-white/[.03] p-4 text-[12px] text-white/65",children:economicCalendar.loading?"Loading this week's economic events…":"No upcoming events remain in this week's export."}),
-    l("p",{className:"mt-3 text-[10px] text-white/50",children:updated?"Forex Factory weekly export • Updated "+updated+" • Source refreshes hourly":"Forex Factory weekly export • Source refreshes hourly"})
+    l("p",{className:"mt-3 text-[10px] text-white/50",children:updated?"Forex Factory weekly feed • Fetched "+updated+" • Source refreshes hourly":"Forex Factory weekly feed • Source refreshes hourly"})
   ]});
 };
 
