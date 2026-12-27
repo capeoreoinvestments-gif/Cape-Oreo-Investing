@@ -21,7 +21,7 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertNotIn('fetch(document.getElementById("backendUrl").value', self.script)
 
     def test_editor_logic_is_loaded_as_same_origin_external_script(self):
-        self.assertIn('<script src="./editor.js" defer></script>', self.html)
+        self.assertIn('<script src="./editor.js?v=20261227-readback-fix" defer></script>', self.html)
         self.assertNotRegex(self.html, r"<script>(?s:.*?)</script>")
 
     def test_editor_uses_existing_signed_owner_authentication(self):
@@ -349,9 +349,25 @@ if (context.result[0].roi !== "up to 120% roi") throw new Error("Custom plan wor
         publish = self.script[start:end]
         self.assertIn('api("/api/site/settings")', publish)
         self.assertIn("const compareKeys = Object.keys(state.snapshot).filter((key) => key !== \"savedAt\")", publish)
-        self.assertIn("const mismatches = compareKeys.filter", publish)
+        self.assertIn("const mismatches = compareKeys.flatMap", publish)
+        self.assertIn("function collectDifferences(expected, actual, path, output)", self.script)
         self.assertIn("Published successfully. The live website settings were read back", publish)
         self.assertIn("Read-back mismatch", publish)
+
+    def test_plan_editor_normalizes_to_the_public_readback_shape_and_limits_fields(self):
+        normalizer = self.script[self.script.index("function completePlanRanges(plans)"):self.script.index("function normalizeSnapshot(input)")]
+        self.assertIn('item.roi = String(item.roi || item.target_return || "").trim() || "No fixed return promised."', normalizer)
+        self.assertIn('item.duration = String(item.duration || "").trim()', normalizer)
+        self.assertIn('if (item.max == null || item.max === "") delete item.max', normalizer)
+        renderer = self.script[self.script.index("function renderPlans()"):self.script.index("function renderFaqs()")]
+        for limit in ('maxlength="80"', 'maxlength="120"', 'maxlength="500"', 'maxlength="404"', 'maxlength="32"', 'maxlength="60"'):
+            self.assertIn(limit, renderer)
+        self.assertIn('String(item.duration || "").trim().length > 80', self.script)
+        self.assertIn('String(item.roi || "").length > 120', self.script)
+        self.assertIn('String(item.description || "").length > 500', self.script)
+
+    def test_editor_bundle_version_is_refreshed_for_readback_fix(self):
+        self.assertIn('editor.js?v=20261227-readback-fix', self.html)
 
     def test_unsaved_editor_changes_do_not_change_public_site(self):
         self.assertIn("Changes stay in this editor until you publish", self.html)
