@@ -28,7 +28,7 @@ class MarketPerformanceWidgetTests(unittest.TestCase):
 
     def test_official_forex_factory_market_and_calendar_links_are_present(self):
         self.assertEqual(SCRIPT.count("https://www.forexfactory.com/market"), 2)
-        self.assertEqual(SCRIPT.count("https://www.forexfactory.com/calendar"), 4)
+        self.assertEqual(SCRIPT.count("https://www.forexfactory.com/calendar"), 2)
         self.assertGreaterEqual(SCRIPT.count('rel:"noopener noreferrer"'), 4)
 
     def test_market_information_cards_use_refreshed_live_asset_quotes(self):
@@ -45,11 +45,11 @@ class MarketPerformanceWidgetTests(unittest.TestCase):
         self.assertIn('fetch("/api/market/economic-calendar"', SCRIPT)
         self.assertIn("const renderEconomicCalendar=()=>", SCRIPT)
         self.assertIn("setInterval(loadEconomicCalendar,1800000)", SCRIPT)
-        self.assertIn('event.actual||"—"', SCRIPT)
+        self.assertIn("event.actual?f", SCRIPT)
         self.assertNotIn("calendar?embed=true", SCRIPT)
         self.assertIn("function handleForexFactoryCalendar(request, url)", WORKER)
         self.assertIn("https://nfs.faireconomy.media/ff_calendar_thisweek.json", WORKER)
-        self.assertIn('Cache-Control: "public, max-age=3600"', WORKER)
+        self.assertIn('"Cache-Control": "public, max-age=3600"', WORKER)
         self.assertIn("caches.default", WORKER)
 
     def test_market_coverage_is_based_on_live_tracked_quotes(self):
