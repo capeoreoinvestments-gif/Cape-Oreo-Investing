@@ -1105,5 +1105,78 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn("const CACHE = 'cape-oreo-v34-shell';", worker)
 
 
+class EducationalArticleBodyCopyTests(unittest.TestCase):
+    def setUp(self):
+        self.bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.home = Path("site/index.html").read_text(encoding="utf-8")
+        self.worker = Path("site/sw.js").read_text(encoding="utf-8")
+
+    def test_risk_101_body_uses_the_supplied_copy(self):
+        expected = (
+            "Every investment carries risk. Understanding that risk is the first step to investing well, because return and risk are connected. "
+            "An asset that can rise quickly can also fall quickly. The goal is not to remove risk completely. "
+            "The goal is to understand the risk you are taking, size it properly, and have a plan before the market moves.",
+            "The main risks in gold and crypto",
+            "Volatility risk", "Concentration risk", "Liquidity risk", "Timing risk", "Operational risk",
+            "How strategy manages risk", "Where returns can come from",
+            "Returns are generated when the assets held rise in value, when rebalancing sells strength and buys weakness, and when cash is deployed after a fall rather than during excitement.",
+            "Past performance is not a guarantee of future results. A strong year does not promise another strong year.",
+            "Diversification reduces concentration, not all risk",
+            "Position size and cash reserves matter",
+        )
+        for value in expected:
+            with self.subTest(value=value):
+                self.assertIn(value, self.bundle)
+
+    def test_gold_and_digital_assets_body_uses_the_supplied_copy(self):
+        expected = (
+            "Gold and digital assets behave differently, and that difference is the point. They have different volatility, liquidity, history, and drivers. Used together, each asset can do a job the other cannot do as well.",
+            "Gold: the ballast", "Crypto: the growth engine", "Cash: the flexibility",
+            "How the combination can generate returns",
+            "Imagine a simple example mix of 40 percent gold, 50 percent crypto, and 10 percent cash. This is an illustration, not a promise.",
+            "Over time, returns can come from three places: crypto appreciation, gold holding or rising during stress, and disciplined rebalancing between them.",
+            "Different assets should have different jobs",
+        )
+        for value in expected:
+            with self.subTest(value=value):
+                self.assertIn(value, self.bundle)
+
+    def test_auto_rebalancing_body_uses_the_supplied_copy(self):
+        expected = (
+            "Markets move. Your target allocation should not drift with every swing. Auto-rebalancing is the process that checks the actual mix in an account against the target mix, then adjusts it back toward plan.",
+            "Step 1: Set the target", "Step 2: Watch for drift", "Step 3: Trim strength, top up weakness",
+            "How rebalancing can support returns",
+            "Rebalancing does not create profit from nothing. Returns still depend on market movement.",
+            "There are limits. Rebalancing too often can create unnecessary fees and transactions.",
+            "Trim strength and top up weakness", "Statements should make every change clear",
+        )
+        for value in expected:
+            with self.subTest(value=value):
+                self.assertIn(value, self.bundle)
+
+    def test_article_subheadings_and_emphasis_render_inside_the_body(self):
+        self.assertIn('e&&typeof e==="object"&&e.heading?l("h3"', self.bundle)
+        self.assertIn('className:"text-lg font-semibold mt-6"', self.bundle)
+        self.assertIn('e&&typeof e==="object"&&e.lead?l("p"', self.bundle)
+        self.assertIn('l("strong",{children:e.lead})', self.bundle)
+
+    def test_article_titles_badges_and_disclaimer_callouts_are_preserved(self):
+        preserved = (
+            'title:"Risk 101 — What every investor should know",tag:"RISK • 5 MIN"',
+            'title:"Gold and digital assets: understanding different risks",tag:"STRATEGY • 6 MIN"',
+            'title:"How auto-rebalancing works",tag:"HOW IT WORKS • 4 MIN"',
+            'risk:"Investing involves risk, including possible loss of principal."',
+            'risk:"This is education, not financial advice. Investing involves risk."',
+            'risk:"Allocation weights can change as markets move."',
+            'className:"w-10 h-10 grid place-items-center rounded-lg bg-slate-100 shrink-0"',
+            'children:"Key takeaways"',
+        )
+        for value in preserved:
+            with self.subTest(value=value):
+                self.assertIn(value, self.bundle)
+        self.assertIn('cape-inline-1.js?v=20261227-market-performance-v10', self.home)
+        self.assertIn('cape-oreo-v75-shell', self.worker)
+
+
 if __name__ == "__main__":
     unittest.main()
