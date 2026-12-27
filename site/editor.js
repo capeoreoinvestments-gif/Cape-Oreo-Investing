@@ -2,6 +2,9 @@
   "use strict";
 
   const API_ORIGIN = "https://cape-oreo-backend-3.onrender.com";
+  const DEDICATED_FAQ_TEXT_KEYS = new Set([
+    "faqQ1", "faqA1", "faqQ2", "faqA2", "faqQ3", "faqA3", "faqQ4", "faqA4"
+  ]);
   const state = {
     token: "",
     snapshot: null,
@@ -10,11 +13,8 @@
     dirty: false,
     clickMatches: [],
     defaults: {},
-    lockedTextKeys: [
-      "homePayoutsTitle", "homePayoutsSubtitle",
-      "faqQ1", "faqA1", "faqQ2", "faqA2", "faqQ3", "faqA3", "faqQ4", "faqA4"
-    ],
-    rendererPinnedTextKeys: ["homePayoutsTitle", "homePayoutsSubtitle"]
+    copyDefaultsMigrated: false,
+    copyMigrationBaseline: null
   };
 
   const byId = (id) => document.getElementById(id);
@@ -247,6 +247,7 @@
     homeFaqTitle: ["faqTitle"],
     footerAbout: ["footerAbout"],
     footerCopyright: ["copyrightText"],
+    homeRiskDisclosure: ["footerText"],
     dashLiveWarning: ["liveWarningText"]
   };
   const DUPLICATE_SITE_KEYS = new Set(Object.values(TEXT_SITE_FIELDS).flat().concat(["heroStats", "trustItems"]));
@@ -266,6 +267,41 @@
       value: String(snapshot.texts["homeTrust" + number + "Value"] || "")
     }));
     return snapshot;
+  }
+
+  const LEGACY_COPY_MIGRATIONS = {
+    homeRiskDisclosure: {
+      from: "Gold and digital-asset markets are volatile and involve risk. Verified customers can access receiving addresses for supported assets and submit Bitcoin withdrawal requests against confirmed balances, subject to Cape Oreo review and additional security approval. Market information is educational only; no return is promised.",
+      to: "Gold and digital asset markets are volatile, and you can lose money as well as make it. Verified account holders can view receiving addresses for supported assets and request withdrawals from their confirmed balance, subject to security review. Market information is educational only."
+    },
+    referralRewardsBody: {
+      from: "Referral rewards are currently inactive. Sharing a code does not create a reward or account credit. No percentage or payment is currently offered.",
+      to: "Share your referral code and earn rewards based on your referrals' account performance. Rewards are calculated and paid weekly, so the amount can vary from week to week depending on performance. Your referral history shows who has joined, their account status, and the earnings recorded for you."
+    },
+    referralCodeHint: {
+      from: "Referral rewards are currently inactive. Written terms will be published before any rewards are offered.",
+      to: "Share your referral code. Rewards are based on referred account performance and are paid weekly."
+    },
+    homeReferralSubtitle: {
+      from: "Your permanent account referral code is available in the signed-in dashboard and can be copied to share.",
+      to: "Share your referral code and earn rewards based on your referrals' account performance. Rewards are calculated and paid weekly."
+    },
+    referralStep3Title: { from: "Rewards are not active", to: "Earn weekly rewards" },
+    referralStep3Text: {
+      from: "No referral reward, commission, or account credit is currently offered.",
+      to: "Rewards are based on their account performance and are paid every week."
+    }
+  };
+
+  function migrateLegacyCopy(snapshot) {
+    let changed = false;
+    Object.entries(LEGACY_COPY_MIGRATIONS).forEach(([key, migration]) => {
+      if (snapshot.texts[key] === migration.from) {
+        snapshot.texts[key] = migration.to;
+        changed = true;
+      }
+    });
+    return changed;
   }
 
   function syncFaqTextFromItems(snapshot) {
@@ -313,11 +349,12 @@
       }
     });
 
-    state.rendererPinnedTextKeys.forEach((key) => {
-      if (Object.prototype.hasOwnProperty.call(state.defaults, key)) snapshot.texts[key] = state.defaults[key];
-    });
     syncFaqTextFromItems(snapshot);
-    return syncSiteFieldsFromTexts(snapshot);
+    syncSiteFieldsFromTexts(snapshot);
+    state.copyMigrationBaseline = clone(snapshot);
+    state.copyDefaultsMigrated = migrateLegacyCopy(snapshot);
+    if (state.copyDefaultsMigrated) syncSiteFieldsFromTexts(snapshot);
+    return snapshot;
   }
 
   async function unlock() {
@@ -377,15 +414,20 @@
       const planDefaultsAdded = hasIncompletePlanRanges(rawSnapshot.editorPlans);
       const snapshot = createEffectiveSnapshot(rawSnapshot);
       state.snapshot = snapshot;
-      state.baseline = clone(snapshot);
+      state.baseline = clone(state.copyMigrationBaseline || snapshot);
       if (planDefaultsAdded) state.baseline.editorPlans = clone(rawSnapshot.editorPlans || []);
       state.importedAt = new Date();
       renderAll();
-      setDraftDirty(planDefaultsAdded);
-      setStatus("importStatus", planDefaultsAdded ? "Live settings imported · plans ready" : "Live settings imported", "ok");
-      setMessage(planDefaultsAdded
-        ? "Imported the current website settings and completed missing plan ranges using the existing homepage tiers. Review the plans, then publish when ready."
-        : "Imported the current website settings successfully. Edit a value and publish when ready.", "good");
+      const updatesReady = planDefaultsAdded || state.copyDefaultsMigrated;
+      setDraftDirty(updatesReady);
+      setStatus("importStatus", updatesReady ? "Live settings imported · updates ready" : "Live settings imported", "ok");
+      setMessage(planDefaultsAdded && state.copyDefaultsMigrated
+        ? "Imported the live settings, prepared the approved Risk Disclosure and referral wording, and completed missing plan ranges. Review, then publish when ready."
+        : planDefaultsAdded
+          ? "Imported the current website settings and completed missing plan ranges using the existing homepage tiers. Review the plans, then publish when ready."
+          : state.copyDefaultsMigrated
+            ? "The approved Risk Disclosure and referral wording updates are ready. Review the text, then publish to update the live website."
+            : "Imported the current website settings successfully. Edit a value and publish when ready.", "good");
       byId("metricTexts").textContent = Object.keys(snapshot.texts).length + Object.keys(snapshot.site).length;
       byId("metricPlans").textContent = snapshot.editorPlans.length;
       byId("metricFaqs").textContent = snapshot.faqItems.length;
@@ -403,24 +445,26 @@
 
   function renderScalarField(path, key, value) {
     const pathAttr = escapeHtml(JSON.stringify(path));
+    const controlId = "editor-field-" + path.map(String).join("-").replace(/[^a-zA-Z0-9_-]/g, "-");
+    const idAttr = escapeHtml(controlId);
     const title = escapeHtml(labelFor(key));
     const valueType = typeof value;
 
     if (valueType === "boolean") {
-      return '<div class="switch-field"><label for="' + escapeHtml(path.join("-")) + '">' + title +
-        '</label><input id="' + escapeHtml(path.join("-")) + '" type="checkbox" data-path="' + pathAttr +
+      return '<div class="switch-field"><label for="' + idAttr + '">' + title +
+        '</label><input id="' + idAttr + '" type="checkbox" data-path="' + pathAttr +
         '" data-value-type="boolean" ' + (value ? "checked" : "") + '></div>';
     }
 
     const numeric = valueType === "number";
     const text = value == null ? "" : String(value);
     if (text.length > 100 || /subtitle|description|disclaimer|message|copy|content|terms/i.test(key)) {
-      return '<div class="field"><label>' + title + '</label><textarea data-path="' + pathAttr +
+      return '<div class="field"><label for="' + idAttr + '">' + title + '</label><textarea id="' + idAttr + '" data-path="' + pathAttr +
         '" data-value-type="' + (numeric ? "number" : "string") + '">' + escapeHtml(text) +
         '</textarea></div>';
     }
 
-    return '<div class="field"><label>' + title + '</label><input type="' + (numeric ? "number" : "text") +
+    return '<div class="field"><label for="' + idAttr + '">' + title + '</label><input id="' + idAttr + '" type="' + (numeric ? "number" : "text") +
       '" ' + (numeric ? 'step="any"' : "") + ' value="' + escapeHtml(text) + '" data-path="' + pathAttr +
       '" data-value-type="' + (numeric ? "number" : "string") + '"></div>';
   }
@@ -478,8 +522,14 @@
       const p = plan || {};
       const path = (key) => escapeHtml(JSON.stringify(["editorPlans", index, key]));
       const features = Array.isArray(p.features) ? p.features.join("\n") : "";
-      return '<article class="plan">' +
-        '<div class="plan-head"><strong>Plan ' + (index + 1) + '</strong><span class="status">Imported</span></div>' +
+      const maximum = p.max == null || p.max === "" ? "No maximum" : "$" + p.max;
+      const isNewPlan = String(p.name || "").trim() === "New plan";
+      const open = index === 0 || isNewPlan ? " open" : "";
+      return '<details class="plan"' + open + '>' +
+        '<summary><span class="plan-summary"><strong>' + escapeHtml(p.name || ("Plan " + (index + 1))) +
+        '</strong><small>$' + escapeHtml(p.min == null ? "—" : p.min) + ' – ' + escapeHtml(maximum) +
+        '</small></span><span class="status">Edit plan</span></summary>' +
+        '<div class="plan-body">' +
         '<div class="mini-grid">' +
         '<div class="field"><label>Plan name</label><input data-path="' + path("name") + '" value="' + escapeHtml(p.name || "") + '"></div>' +
         '<div class="field"><label>Minimum amount</label><input type="number" step="any" data-path="' + path("min") + '" data-value-type="number" value="' + escapeHtml(p.min == null ? "" : p.min) + '"></div>' +
@@ -492,7 +542,7 @@
         '<div class="switch-field" style="margin-top:10px"><label for="plan-popular-' + index + '">Show popular badge</label><input id="plan-popular-' + index + '" type="checkbox" data-path="' + path("popular") + '" data-value-type="boolean" ' + (p.popular ? "checked" : "") + '></div>' +
         '<div class="field" style="margin-top:10px"><label>Popular badge text</label><input data-path="' + path("badgeText") + '" value="' + escapeHtml(p.badgeText || "MOST POPULAR") + '"></div>' +
         '<div class="field" style="margin-top:10px"><label>Choose button text</label><input data-path="' + path("buttonText") + '" value="' + escapeHtml(p.buttonText || "Choose {plan} tier →") + '"><small>Use {plan} where the plan name should appear.</small></div>' +
-        '</article>';
+        '</div></details>';
     }).join("");
   }
 
@@ -534,31 +584,37 @@
   function renderTextSettings() {
     const groups = {};
     const query = (byId("textSearch") && byId("textSearch").value || "").trim().toLowerCase();
-    Object.keys(state.defaults).filter((key) => {
-      if (!query) return true;
-      const value = state.snapshot.texts[key] == null ? "" : String(state.snapshot.texts[key]);
-      return key.toLowerCase().includes(query) || labelFor(key).toLowerCase().includes(query) || value.toLowerCase().includes(query);
-    }).forEach((key) => {
+    const textKeys = Array.from(new Set([
+      ...Object.keys(state.defaults || {}),
+      ...Object.keys(state.snapshot.texts || {})
+    ])).filter((key) => !DEDICATED_FAQ_TEXT_KEYS.has(key))
+      .filter((key) => {
+        const value = state.snapshot.texts[key];
+        return value == null || ["string", "number", "boolean"].includes(typeof value);
+      }).sort((a, b) => a.localeCompare(b));
+    textKeys.forEach((key) => {
+      const currentValue = Object.prototype.hasOwnProperty.call(state.snapshot.texts, key)
+        ? state.snapshot.texts[key] : state.defaults[key];
+      const value = currentValue == null ? "" : String(currentValue);
       const group = textGroupFor(key);
+      if (query && ![key, labelFor(key), value, group].some((part) => String(part).toLowerCase().includes(query))) return;
       if (!groups[group]) groups[group] = [];
       groups[group].push(key);
     });
     const container = byId("textFields");
-    container.innerHTML = Object.entries(groups).map(([group, keys]) => {
-      let html = '<div class="card"><h2>' + escapeHtml(group) + '</h2><div class="field-grid" style="margin-top:14px">';
+    const entries = Object.entries(groups);
+    if (!entries.length) {
+      container.innerHTML = '<div class="empty">No matching text settings. Try a different word or section name.</div>';
+      return;
+    }
+    container.innerHTML = entries.map(([group, keys]) => {
+      let html = '<details class="text-group"' + (query ? " open" : "") + '><summary><span>' +
+        escapeHtml(group) + '</span><span class="group-count">' + keys.length + ' fields</span></summary>' +
+        '<div class="text-group-body"><div class="field-grid">';
       keys.forEach((key) => {
-        const value = state.snapshot.texts[key];
-        if (state.lockedTextKeys.includes(key)) {
-          const note = state.rendererPinnedTextKeys.includes(key)
-            ? "Currently fixed by the public page renderer and shown here for reference."
-            : "Managed in the dedicated FAQs section so the public question and answer stay in sync.";
-          html += '<div class="field"><label>' + escapeHtml(labelFor(key)) + '</label><input readonly value="' +
-            escapeHtml(value) + '"><small>' + note + '</small></div>';
-        } else {
-          html += renderScalarField(["texts", key], key, value);
-        }
+        html += renderScalarField(["texts", key], key, currentValue);
       });
-      return html + '</div></div>';
+      return html + '</div></div></details>';
     }).join("");
   }
 
@@ -622,7 +678,7 @@
     if (matches.length >= 40 || root == null) return;
     if (path.length === 2 && path[0] === "site" && DUPLICATE_SITE_KEYS.has(path[1])) return;
     if (typeof root === "string" || typeof root === "number") {
-      if (path.length === 2 && path[0] === "texts" && state.lockedTextKeys.includes(path[1])) return;
+      if (path.length === 2 && path[0] === "texts" && DEDICATED_FAQ_TEXT_KEYS.has(path[1])) return;
       if (String(root).trim() === value.trim()) matches.push({ path: path.slice(), value: root });
       return;
     }
@@ -656,8 +712,15 @@
     if (state.clickMatches.length === 1) select.value = "0";
     byId("applyClickButton").disabled = state.clickMatches.length === 0;
     byId("clickHelp").textContent = state.clickMatches.length
-      ? state.clickMatches.length + " exact matching setting(s) found. Select the correct field, enter the replacement, and apply it to the draft."
-      : "No exact match was found in imported site settings. This text is not editable through the current settings model.";
+      ? state.clickMatches.length + " matching setting(s) found. Select the correct field, enter the replacement, and apply it to the draft."
+      : "No direct match was found. Search the text catalogue for a related setting; copy that is not listed needs a new website setting connection.";
+    if (!state.clickMatches.length) {
+      byId("textSearch").value = text;
+      renderTextSettings();
+      showView("content");
+      setMessage("No exact match was found. I searched the text catalogue for this wording; if nothing appears, this copy still needs to be connected to an editable setting.", "warn");
+      return;
+    }
     showView("click");
   }
 
@@ -875,6 +938,15 @@
     byId("reloadPreviewButton").addEventListener("click", () => {
       byId("previewFrame").src = "/?editorPreview=" + Date.now();
     });
+    const setPreviewOpen = (open) => {
+      byId("editorApp").classList.toggle("preview-open", Boolean(open));
+      byId("togglePreviewButton").setAttribute("aria-expanded", String(Boolean(open)));
+      byId("togglePreviewButton").textContent = open ? "Hide preview" : "Show preview";
+    };
+    byId("togglePreviewButton").addEventListener("click", () => {
+      setPreviewOpen(!byId("editorApp").classList.contains("preview-open"));
+    });
+    byId("closePreviewButton").addEventListener("click", () => setPreviewOpen(false));
     byId("importButton").disabled = true;
     byId("publishButton").disabled = true;
     window.addEventListener("message", receivePreviewClick);

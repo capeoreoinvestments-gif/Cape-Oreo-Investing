@@ -34,7 +34,7 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn('api("/api/site/settings")', self.script)
         self.assertIn("const rawSnapshot = result.snapshot || result.settings || result", self.script)
         self.assertIn("createEffectiveSnapshot(rawSnapshot)", self.script)
-        self.assertIn("state.baseline = clone(snapshot)", self.script)
+        self.assertIn("state.baseline = clone(state.copyMigrationBaseline || snapshot)", self.script)
         self.assertIn('id="importButton"', self.html)
         self.assertIn("importLiveSettings()", self.script)
 
@@ -51,20 +51,71 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn("snapshot.texts = Object.assign({}, state.defaults, rawTexts || {})", self.script)
         self.assertIn('state.defaults = defaults', self.script)
 
-    def test_renderer_locked_payout_copy_is_not_misrepresented_as_editable(self):
-        self.assertIn('rendererPinnedTextKeys: ["homePayoutsTitle", "homePayoutsSubtitle"]', self.script)
-        self.assertIn('"faqQ1", "faqA1", "faqQ2", "faqA2"', self.script)
-        self.assertIn("Currently fixed by the public page renderer", self.script)
-        self.assertIn("Managed in the dedicated FAQs section", self.script)
-        self.assertIn('state.lockedTextKeys.includes(path[1])', self.script)
+    def test_payout_copy_is_editable_and_bound_to_the_live_homepage(self):
+        self.assertNotIn("rendererPinnedTextKeys", self.script)
+        self.assertIn('homePayoutsTitle: ["payoutsTitle"]', self.script)
+        self.assertIn('homePayoutsSubtitle: ["payoutsSubtitle"]', self.script)
+        self.assertIn("texts.homePayoutsTitle || site.payoutsTitle", self.plan_publishing)
+        self.assertIn("texts.homePayoutsSubtitle || site.payoutsSubtitle", self.plan_publishing)
+        self.assertIn('id="publishedPayoutsTitle"', self.homepage_index)
+        self.assertIn('id="publishedPayoutsSubtitle"', self.homepage_index)
+        self.assertIn("DEDICATED_FAQ_TEXT_KEYS", self.script)
+
+    def test_text_settings_are_searchable_and_collapsible(self):
+        self.assertIn('<details class="text-group"', self.script)
+        self.assertIn("group-count", self.script)
+        self.assertIn("!DEDICATED_FAQ_TEXT_KEYS.has(key)", self.script)
         self.assertIn('id="textSearch"', self.html)
-        self.assertIn('byId("textSearch").addEventListener("input", renderTextSettings)', self.script)
+        self.assertIn("Search by section, label or current wording", self.html)
+
+    def test_plan_cards_are_collapsible_and_preview_is_optional(self):
+        self.assertIn('<details class="plan"', self.script)
+        self.assertIn('class="plan-summary"', self.script)
+        self.assertIn('id="togglePreviewButton"', self.html)
+        self.assertIn('aria-controls="previewPanel"', self.html)
+        self.assertIn(".layout.preview-open .preview", self.html)
+        self.assertIn('byId("togglePreviewButton").addEventListener("click"', self.script)
+
+    def test_editor_text_catalogue_includes_all_imported_primitive_fields_and_risk_copy_is_connected(self):
+        self.assertIn('...Object.keys(state.defaults || {})', self.script)
+        self.assertIn('...Object.keys(state.snapshot.texts || {})', self.script)
+        self.assertIn('homeRiskDisclosure: ["footerText"]', self.script)
+        self.assertIn('id="publishedRiskDisclosure"', self.homepage_index)
+        self.assertIn('setCopy("publishedRiskDisclosure", site.footerText)', self.plan_publishing)
+        self.assertIn('site.referralSubtitle !== "Your permanent account referral code is available in the signed-in dashboard and can be copied to share."', self.plan_publishing)
+
+    def test_stale_live_copy_is_migrated_once_and_marked_for_publication(self):
+        self.assertIn("const LEGACY_COPY_MIGRATIONS", self.script)
+        self.assertIn("state.copyMigrationBaseline = clone(snapshot)", self.script)
+        self.assertIn("state.copyDefaultsMigrated = migrateLegacyCopy(snapshot)", self.script)
+        self.assertIn("planDefaultsAdded || state.copyDefaultsMigrated", self.script)
+        self.assertIn('referralStep3Title: { from: "Rewards are not active", to: "Earn weekly rewards" }', self.script)
+        self.assertIn('referralStep3Text: {', self.script)
+
+    def test_payout_heading_text_is_not_hardcoded_over_editor_settings(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        self.assertNotIn('z.homePayoutsTitle="Payout History"', bundle)
+        self.assertNotIn('v.payoutsTitle="Payout History"', bundle)
+        self.assertNotIn("rendererPinnedTextKeys", self.script)
+
+    def test_preview_is_an_overlay_and_does_not_resize_the_editor(self):
+        self.assertIn('position:fixed;z-index:30', self.html)
+        self.assertIn('id="closePreviewButton"', self.html)
+        self.assertIn('byId("closePreviewButton").addEventListener("click"', self.script)
+        self.assertIn('.layout.preview-open{grid-template-columns:220px minmax(0,1fr)}', self.html)
+
+    def test_plan_renderer_falls_back_to_the_live_section_and_updates_payout_copy(self):
+        self.assertIn('document.getElementById("section-plans")', self.plan_publishing)
+        self.assertIn('plansSection.querySelector(".grid")', self.plan_publishing)
+        self.assertIn('payoutsSection.querySelector("h2")', self.plan_publishing)
+        self.assertIn('payoutsSection.querySelector("p:not(.eyebrow)")', self.plan_publishing)
 
     def test_text_and_number_fields_are_generated_from_imported_settings(self):
         self.assertIn('renderObjectFields("siteFields", uniqueSiteFields', self.script)
         self.assertIn("function renderTextSettings()", self.script)
-        self.assertIn("Object.keys(state.defaults)", self.script)
-        self.assertIn('renderScalarField(["texts", key], key, value)', self.script)
+        self.assertIn("Object.keys(state.defaults || {})", self.script)
+        self.assertIn("...Object.keys(state.snapshot.texts || {})", self.script)
+        self.assertIn('renderScalarField(["texts", key], key, currentValue)', self.script)
         self.assertIn('Object.entries(object || {})', self.script)
         self.assertIn('const numeric = valueType === "number"', self.script)
         self.assertIn('(numeric ? "number" : "text")', self.script)
@@ -209,14 +260,14 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn('elite: { min: 100000, max: null }', self.script)
         self.assertIn("function hasIncompletePlanRanges(plans)", self.script)
         self.assertIn("function completePlanRanges(plans)", self.script)
-        self.assertIn("setDraftDirty(planDefaultsAdded)", self.script)
+        self.assertIn("setDraftDirty(updatesReady)", self.script)
         self.assertIn("Review the plans, then publish when ready", self.script)
 
     def test_public_homepage_displays_only_a_complete_published_plan_set(self):
         homepage = Path("site/index.html").read_text(encoding="utf-8")
         renderer = Path("site/js/plan-publishing.js").read_text(encoding="utf-8")
         self.assertIn('id="publishedPlansGrid"', homepage)
-        self.assertIn('<script src="/js/plan-publishing.js?v=20261225"></script>', homepage)
+        self.assertIn('<script src="/js/plan-publishing.js?v=20261227"></script>', homepage)
         self.assertIn('"/api/site/settings"', renderer)
         self.assertIn("snapshot && snapshot.editorPlans", renderer)
         self.assertIn("if (!ready) return", renderer)
@@ -290,7 +341,8 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn("snapshot.site = snapshot.site", self.script)
         self.assertIn("snapshot.texts = snapshot.texts", self.script)
         self.assertIn("const rawTexts = snapshot.texts", self.script)
-        self.assertIn("return syncSiteFieldsFromTexts(snapshot)", self.script)
+        self.assertIn("syncSiteFieldsFromTexts(snapshot)", self.script)
+        self.assertIn("return snapshot;", self.script)
         self.assertIn("JSON.stringify(state.snapshot, null, 2)", self.script)
         self.assertIn("createEffectiveSnapshot(parsed)", self.script)
 
