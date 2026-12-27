@@ -258,6 +258,11 @@ if (!captured.some((field) => field.key === "buttonCount" && field.value === 3))
         self.assertNotIn('settings: state.snapshot', self.script)
         self.assertNotIn('api("/api/plans", { method: "POST"', self.script)
 
+    def test_plan_publish_error_identifies_the_fields_that_need_correction(self):
+        self.assertIn('problems.push("return wording must clearly say returns are not promised or guaranteed")', self.script)
+        self.assertIn('problems.push("add 1–5 feature lines")', self.script)
+        self.assertIn('setMessage("Plan " + (invalidPlan + 1) + ": " + problems.join("; ") + ".", "warn")', self.script)
+
     def test_plan_values_are_validated_before_publishing(self):
         publish = self.script[self.script.index("async function publishChanges()"):self.script.index("function applyRawSnapshot()")]
         self.assertIn('const invalidPlan = (state.snapshot.editorPlans || []).findIndex', publish)
