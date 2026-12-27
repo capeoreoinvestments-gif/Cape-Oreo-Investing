@@ -188,6 +188,18 @@ if (!captured.some((field) => field.key === "buttonCount" && field.value === 3))
                 self.assertIn(field, self.homepage_app)
         self.assertIn('features.map((o)=>f("li"', self.homepage_app)
 
+    def test_plan_amount_ranges_show_usd_symbols_on_both_plan_card_sections(self):
+        self.assertIn('range:z>0?`$${v.toLocaleString()} — $${z.toLocaleString()}`:`$${v.toLocaleString()}+`', self.homepage_app)
+        self.assertIn("children:e.range", self.homepage_app)
+
+    def test_popular_white_plan_card_uses_high_contrast_text_and_icons(self):
+        self.assertIn('e.popular?"text-slate-700":"text-white/85"', self.homepage_app)
+        self.assertIn('e.popular?"text-cyan-700 shrink-0":"text-[#00E5FF] shrink-0"', self.homepage_app)
+        self.assertIn('e.popular?"text-amber-800":"text-[#FFD700]"', self.homepage_app)
+        page = self.homepage_app.split('A==="plans"&&', 1)[1].split('A==="referral"&&', 1)[0]
+        self.assertIn('e.popular?"text-slate-700":"text-white/85"', page)
+        self.assertIn('e.popular?"text-cyan-700 shrink-0":"text-[#00E5FF] shrink-0"', page)
+
     def test_choose_your_level_uses_the_same_visual_editor_plan_copy_as_homepage(self):
         page = self.homepage_app.split('A==="plans"&&', 1)[1].split('A==="referral"&&', 1)[0]
         for field in (

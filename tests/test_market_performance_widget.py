@@ -82,9 +82,9 @@ if (!stale.stale) throw new Error("Stale source state was lost");
     def test_browser_cache_is_bumped_for_the_new_chart_bundle(self):
         index = (ROOT / "site/index.html").read_text()
         sw = (ROOT / "site/sw.js").read_text()
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v2", index)
-        self.assertIn("cape-oreo-v67-shell", sw)
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v2", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v3", index)
+        self.assertIn("cape-oreo-v68-shell", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v3", sw)
 
 
 if __name__ == "__main__":
