@@ -35,6 +35,7 @@ async function handleForexFactoryCalendar(request, url) {
     });
   }
 
+  let failureStage = "upstream-fetch";
   try {
     // Forex Factory refreshes this public weekly export hourly. Use Cloudflare's
     // native edge cache rather than the Cache API so a cache-write limitation
@@ -44,11 +45,14 @@ async function handleForexFactoryCalendar(request, url) {
       cf: { cacheTtl: 3600, cacheEverything: true }
     });
     if (!upstream.ok) {
+      failureStage = "upstream-http-" + upstream.status;
       console.error("Forex Factory weekly export returned HTTP", upstream.status);
       throw new Error("Forex Factory weekly export returned " + upstream.status);
     }
+    failureStage = "upstream-json";
     const rows = await upstream.json();
-    if (!Array.isArray(rows)) throw new Error("Forex Factory export did not return an event list");
+    if (!Array.isArray(rows)) { failureStage = "invalid-json-shape"; throw new Error("Forex Factory export did not return an event list"); }
+    failureStage = "normalize-events";
     const events = rows.map((row) => ({
       title: String(row && row.title || "").slice(0, 220),
       currency: String(row && (row.country || row.currency) || "").slice(0, 8).toUpperCase(),
@@ -61,12 +65,14 @@ async function handleForexFactoryCalendar(request, url) {
       .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
       .slice(0, 300);
 
+    failureStage = "serialize-response";
     const body = JSON.stringify({
       ok: true,
       source: "Forex Factory weekly export",
       updatedAt: new Date().toISOString(),
       events
     });
+    failureStage = "build-response";
     const headers = new Headers({
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
@@ -75,7 +81,7 @@ async function handleForexFactoryCalendar(request, url) {
     });
     return new Response(request.method === "HEAD" ? null : body, { status: 200, headers });
   } catch (error) {
-    console.error("Forex Factory calendar request failed", String(error && error.message || error));
+    console.error("Forex Factory calendar request failed at", failureStage, String(error && error.message || error));
     return new Response(JSON.stringify({
       ok: false,
       error: "The Forex Factory weekly calendar feed is temporarily unavailable. Open the full calendar for the latest schedule."
@@ -85,7 +91,8 @@ async function handleForexFactoryCalendar(request, url) {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store",
         "Retry-After": "3600",
-        "X-Content-Type-Options": "nosniff"
+        "X-Content-Type-Options": "nosniff",
+        "X-Calendar-Failure": failureStage
       }
     });
   }
