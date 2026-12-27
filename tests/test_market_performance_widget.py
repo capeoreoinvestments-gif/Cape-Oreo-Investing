@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "site/js/cape-inline-1.js").read_text()
+WORKER = (ROOT / "worker.js").read_text()
 
 
 class MarketPerformanceWidgetTests(unittest.TestCase):
@@ -39,12 +40,29 @@ class MarketPerformanceWidgetTests(unittest.TestCase):
         self.assertIn("JPY=X", SCRIPT)
         self.assertIn("if(priceMap[id]==null&&px&&isFinite(px))priceMap[id]=px", SCRIPT)
 
-    def test_calendar_panels_embed_the_official_live_forex_factory_calendar(self):
-        self.assertEqual(SCRIPT.count("https://www.forexfactory.com/calendar?embed=true"), 2)
-        self.assertEqual(SCRIPT.count('title:"Forex Factory live economic calendar"'), 2)
-        self.assertIn('loading:"lazy"', SCRIPT)
-        self.assertNotIn("Interest Rate — US", SCRIPT)
-        self.assertNotIn("Inflation — US", SCRIPT)
+    def test_calendar_panels_render_the_official_weekly_export_as_native_events(self):
+        self.assertEqual(SCRIPT.count("renderEconomicCalendar()"), 2)
+        self.assertIn('fetch("/api/market/economic-calendar"', SCRIPT)
+        self.assertIn("const renderEconomicCalendar=()=>", SCRIPT)
+        self.assertIn("setInterval(loadEconomicCalendar,1800000)", SCRIPT)
+        self.assertIn('event.actual||"—"', SCRIPT)
+        self.assertNotIn("calendar?embed=true", SCRIPT)
+        self.assertIn("function handleForexFactoryCalendar(request, url)", WORKER)
+        self.assertIn("https://nfs.faireconomy.media/ff_calendar_thisweek.json", WORKER)
+        self.assertIn('Cache-Control: "public, max-age=3600"', WORKER)
+        self.assertIn("caches.default", WORKER)
+
+    def test_market_coverage_is_based_on_live_tracked_quotes(self):
+        self.assertIn("const renderMarketCoverage=()=>", SCRIPT)
+        self.assertEqual(SCRIPT.count("renderMarketCoverage()"), 2)
+        self.assertIn("const liveRows=Ql.filter(valid)", SCRIPT)
+        self.assertIn("LIVE QUOTES", SCRIPT)
+        self.assertNotIn("Distribution unavailable", SCRIPT)
+
+    def test_performance_footer_uses_one_full_width_grid(self):
+        self.assertIn('className:"mt-4 grid w-full grid-cols-3 gap-2 sm:gap-3"', SCRIPT)
+        self.assertNotIn('className:"mt-4 grid grid-cols-3 gap-3 text-center",children:renderMarketPerformanceStats()', SCRIPT)
+        self.assertIn('l:"LATEST PRICE"', SCRIPT)
 
     def test_historical_chart_has_a_direct_backend_fallback(self):
         self.assertIn('https://cape-oreo-backend-3.onrender.com"+request.path', SCRIPT)
@@ -82,9 +100,9 @@ if (!stale.stale) throw new Error("Stale source state was lost");
     def test_browser_cache_is_bumped_for_the_new_chart_bundle(self):
         index = (ROOT / "site/index.html").read_text()
         sw = (ROOT / "site/sw.js").read_text()
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v3", index)
-        self.assertIn("cape-oreo-v68-shell", sw)
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v3", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v4", index)
+        self.assertIn("cape-oreo-v69-shell", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v4", sw)
 
 
 if __name__ == "__main__":
