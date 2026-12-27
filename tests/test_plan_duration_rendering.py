@@ -16,9 +16,17 @@ class PlanDurationRenderingTests(unittest.TestCase):
         self.assertIn('duration:({Starter:"30 days",Growth:"90 days",Premium:"160 days",Elite:"240 days"})[e.name]||""', APP)
         self.assertGreaterEqual(APP.count('children:"Duration: "+(e.duration||"Not set")'), 4)
 
-    def test_static_homepage_fallback_shows_each_current_duration(self):
-        for duration in ("30 days", "90 days", "160 days", "240 days"):
-            self.assertIn("Duration: " + duration, HOME)
+    def test_static_homepage_fallback_shows_each_duration_in_its_own_card(self):
+        for name, duration in (("Starter", "30 days"), ("Growth", "90 days"), ("Premium", "160 days"), ("Elite", "240 days")):
+            heading = ">" + name + "</h3>"
+            position = HOME.index(heading)
+            start = HOME.rfind('<div class="tilt"><article', 0, position)
+            end = HOME.index("</article></div>", position)
+            card = HOME[start:end]
+            self.assertIn("Duration: " + duration, card, name)
+            for other_name, other_duration in (("Starter", "30 days"), ("Growth", "90 days"), ("Premium", "160 days"), ("Elite", "240 days")):
+                if other_name != name:
+                    self.assertNotIn("Duration: " + other_duration, card, name + " contains " + other_name + " duration")
 
     def test_live_homepage_publisher_uses_editor_saved_duration(self):
         self.assertIn('const duration = String(plan.duration || "").trim();', PUBLISHER)
