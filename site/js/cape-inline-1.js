@@ -1014,11 +1014,12 @@ l("p",{className:"eyebrow",children:"ACCOUNT TIERS"}),
 f("h1",{className:"text-[clamp(38px,6vw,66px)] mt-2",children:["Choose your ",l("span",{className:"gold-text",children:"access level."})]}),
 l("p",{className:"text-white/80 max-w-[760px] mt-3 text-[17px]",children:"These configured tiers are account categories only. They do not represent investment products, managed portfolios, deposits or guaranteed services."}),
 f("div",{className:"grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-7",children:Pl.map((e)=>l(f9,{children:f("article",{className:`p-6 h-full flex flex-col ${e.popular?"light-card ring-2 ring-[#FFD700]":"glass"}`,children:[
-f("div",{className:"flex justify-between items-center gap-2",children:[l("h2",{className:"text-2xl",children:e.name}),e.popular&&l("span",{className:"pill !bg-[#FFD700] !text-black",children:"POPULAR"})]}),
+f("div",{className:"flex justify-between items-center gap-2",children:[l("h2",{className:"text-2xl",children:e.name}),e.popular&&l("span",{className:"pill !bg-[#FFD700] !text-black",children:e.badgeText})]}),
 l("p",{className:"text-2xl serif mt-3",children:e.range}),
-l("p",{className:"text-[13px] text-white/65 mt-2",children:"Configured account-tier reference"}),
-l("ul",{className:"mt-5 space-y-2 text-[14px] text-white/85 flex-1",children:["Market information","Account-ledger view","Risk disclosures","Support contact"].map((x)=>f("li",{className:"flex gap-2",children:[l(Ae,{size:16,className:"text-[#00E5FF] shrink-0"}),x]},x))}),
-l("button",{onClick:()=>jo(e.name,e.min),className:"mt-6 w-full py-3.5 rounded-lg bg-[#020617] text-white font-bold hover:bg-[#FFD700] hover:text-black transition",children:["Choose ",e.name," →"]})
+f("p",{className:"mt-2 text-[15px] font-extrabold text-[#FFD700]",children:e.returnText}),
+l("p",{className:`mt-2 text-[15px] ${e.popular?"text-slate-600":"text-white/80"}`,children:e.desc}),
+l("ul",{className:"mt-5 space-y-2 text-[14px] text-white/85 flex-1",children:e.features.map((feature)=>f("li",{className:"flex gap-2",children:[l(Ae,{size:16,className:"text-[#00E5FF] shrink-0"}),feature]},feature))}),
+l("button",{onClick:()=>jo(e.name,e.min),className:"mt-6 w-full py-3.5 rounded-lg bg-[#020617] text-white font-bold hover:bg-[#FFD700] hover:text-black transition",children:e.buttonText})
 ]})},e.name+e.range))}),
 f("div",{className:"glass p-5 sm:p-6 mt-7",children:[
 l("h2",{className:"text-xl",children:"What selecting a tier does"}),
