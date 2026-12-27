@@ -244,7 +244,11 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
 
-    if (pathname === "/api/market/economic-calendar") {\n      return handleForexFactoryCalendar(request, url);\n    }\n\n    if (pathname === "/api" || pathname.startsWith("/api/")) {
+    if (pathname === "/api/market/economic-calendar") {
+      return handleForexFactoryCalendar(request, url);
+    }
+
+    if (pathname === "/api" || pathname.startsWith("/api/")) {
       return proxyApiRequest(request, url);
     }
 
