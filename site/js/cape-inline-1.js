@@ -565,7 +565,7 @@ const renderMarketCoverage=()=>{
           l("p",{className:"mt-1 text-[10px] tracking-[.14em] font-extrabold text-[#FFD700]",children:g9G.stale?"LAST QUOTES":"LIVE QUOTES"}),
           l("p",{className:"mt-1 text-[10px] text-white/65",children:"of "+Ql.length+" tracked"})
         ]})
-      ])
+      ]})
     ]}),
     l("ul",{className:"mt-4 space-y-3",children:stats.map((item)=>f("li",{className:"min-w-0",children:[
       f("div",{className:"flex items-center justify-between gap-2 text-[12px]",children:[
