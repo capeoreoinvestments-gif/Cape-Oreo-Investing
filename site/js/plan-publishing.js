@@ -80,7 +80,9 @@
         setNodeCopy(payoutsSection.querySelector("h2"), texts.homePayoutsTitle || site.payoutsTitle);
         setNodeCopy(payoutsSection.querySelector("p:not(.eyebrow)"), texts.homePayoutsSubtitle || site.payoutsSubtitle);
       }
-      render(snapshot && snapshot.editorPlans);
+      const publishedPlans = Array.isArray(snapshot && snapshot.editorPlans) ? snapshot.editorPlans : [];
+      window.CO_PUBLISHED_PLANS = publishedPlans;
+      render(publishedPlans);
     })
     .catch(() => { /* Keep the existing published homepage cards as a safe fallback. */ });
 })();
