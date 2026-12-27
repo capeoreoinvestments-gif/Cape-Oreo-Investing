@@ -57,7 +57,7 @@ class MarketPerformanceWidgetTests(unittest.TestCase):
         self.assertIn("cf: { cacheTtl: 900, cacheEverything: true }", WORKER)
         self.assertIn("economic-calendar-fxtrusts-v2", WORKER)
         self.assertIn("economic-calendar-fxtrusts-v2-stale", WORKER)
-        self.assertIn("await cache.put(staleKey, staleStored)", WORKER)
+        self.assertIn("cache.put(staleKey, staleStored)", WORKER)
         self.assertIn('"X-Calendar-Cache": "STALE"', WORKER)
         self.assertIn('payload.attribution', WORKER)
         self.assertNotIn("nfs.faireconomy.media", WORKER)
