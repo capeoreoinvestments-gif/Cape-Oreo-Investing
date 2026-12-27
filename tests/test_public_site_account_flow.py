@@ -176,10 +176,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         index = Path("site/index.html").read_text(encoding="utf-8")
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("mobile-layout.css?v=20261225-home-images-v7", index)
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v6", index)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v7", index)
         self.assertIn("const CACHE = 'cape-oreo-v71-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261227-market-performance-v6'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261227-market-performance-v7'", worker)
 
     def test_login_copy_matches_the_fourteen_day_tab_session(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -429,8 +429,8 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             '"/api/transactions?limit=100"',
         ):
             self.assertIn(retained, homepage + bundle)
-        self.assertIn("20261227-market-performance-v6", homepage)
-        self.assertIn("20261227-market-performance-v6", service_worker)
+        self.assertIn("20261227-market-performance-v7", homepage)
+        self.assertIn("20261227-market-performance-v7", service_worker)
 
     def test_dashboard_drawer_uses_header_close_and_compact_mobile_width(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -534,10 +534,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261225-home-images-v7', homepage)
-        self.assertIn('cape-inline-1.js?v=20261227-market-performance-v6', homepage)
+        self.assertIn('cape-inline-1.js?v=20261227-market-performance-v7', homepage)
         self.assertIn("const CACHE = 'cape-oreo-v71-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261227-market-performance-v6'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261227-market-performance-v7'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
