@@ -416,7 +416,7 @@ function i9(){const userNavigationIntentRef=p.useRef(false);let[A,n]=p.useState(
 p.useEffect(()=>{
   let active=true,busy=false,timer=0;
   const loadPerformance=async()=>{
-    if(busy)return;
+    if(busy||document.visibilityState!=="visible")return;
     busy=true;
     setMarketPerformance((old)=>({...old,loading:!old.points.length,error:""}));
     try{
@@ -460,7 +460,7 @@ p.useEffect(()=>{
     if(active)retryTimer=window.setTimeout(loadEconomicCalendar,retrySeconds*1000);
   };
   const loadEconomicCalendar=async()=>{
-    if(busy||document.visibilityState!=="visible")return;
+    if(busy)return;
     busy=true;
     setEconomicCalendar((old)=>({...old,loading:!old.events.length,error:""}));
     try{
