@@ -27,8 +27,28 @@ class MarketPerformanceWidgetTests(unittest.TestCase):
 
     def test_official_forex_factory_market_and_calendar_links_are_present(self):
         self.assertEqual(SCRIPT.count("https://www.forexfactory.com/market"), 2)
-        self.assertEqual(SCRIPT.count("https://www.forexfactory.com/calendar"), 2)
+        self.assertEqual(SCRIPT.count("https://www.forexfactory.com/calendar"), 4)
         self.assertGreaterEqual(SCRIPT.count('rel:"noopener noreferrer"'), 4)
+
+    def test_market_information_cards_use_refreshed_live_asset_quotes(self):
+        self.assertIn("const renderMarketInformationQuotes=()=>", SCRIPT)
+        self.assertIn("Ql.filter((row)=>group.ids.includes(row.id)", SCRIPT)
+        self.assertIn("Refreshes every 5 minutes", SCRIPT)
+        self.assertIn("EURUSD=X", SCRIPT)
+        self.assertIn("GBPUSD=X", SCRIPT)
+        self.assertIn("JPY=X", SCRIPT)
+        self.assertIn("if(priceMap[id]==null&&px&&isFinite(px))priceMap[id]=px", SCRIPT)
+
+    def test_calendar_panels_embed_the_official_live_forex_factory_calendar(self):
+        self.assertEqual(SCRIPT.count("https://www.forexfactory.com/calendar?embed=true"), 2)
+        self.assertEqual(SCRIPT.count('title:"Forex Factory live economic calendar"'), 2)
+        self.assertIn('loading:"lazy"', SCRIPT)
+        self.assertNotIn("Interest Rate — US", SCRIPT)
+        self.assertNotIn("Inflation — US", SCRIPT)
+
+    def test_historical_chart_has_a_direct_backend_fallback(self):
+        self.assertIn('https://cape-oreo-backend-3.onrender.com"+request.path', SCRIPT)
+        self.assertIn('Worker market route returned ', SCRIPT)
 
     def test_market_series_parser_handles_binance_yahoo_and_last_session(self):
         helpers_start = SCRIPT.index("function coMarketPerformanceRequest")
@@ -62,9 +82,9 @@ if (!stale.stale) throw new Error("Stale source state was lost");
     def test_browser_cache_is_bumped_for_the_new_chart_bundle(self):
         index = (ROOT / "site/index.html").read_text()
         sw = (ROOT / "site/sw.js").read_text()
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v1", index)
-        self.assertIn("cape-oreo-v66-shell", sw)
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v1", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v2", index)
+        self.assertIn("cape-oreo-v67-shell", sw)
+        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v2", sw)
 
 
 if __name__ == "__main__":
