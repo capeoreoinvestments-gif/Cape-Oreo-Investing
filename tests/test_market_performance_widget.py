@@ -49,8 +49,9 @@ class MarketPerformanceWidgetTests(unittest.TestCase):
         self.assertNotIn("calendar?embed=true", SCRIPT)
         self.assertIn("function handleForexFactoryCalendar(request, url)", WORKER)
         self.assertIn("https://nfs.faireconomy.media/ff_calendar_thisweek.json", WORKER)
-        self.assertIn('"Cache-Control": "public, max-age=3600"', WORKER)
-        self.assertIn("caches.default", WORKER)
+        self.assertIn("cf: { cacheTtl: 3600, cacheEverything: true }", WORKER)
+        self.assertNotIn("caches.default", WORKER)
+        self.assertIn('"Accept": "application/json"', WORKER)
 
     def test_market_coverage_is_based_on_live_tracked_quotes(self):
         self.assertIn("const renderMarketCoverage=()=>", SCRIPT)
