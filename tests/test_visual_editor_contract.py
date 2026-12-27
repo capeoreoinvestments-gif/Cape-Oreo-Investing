@@ -21,7 +21,7 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertNotIn('fetch(document.getElementById("backendUrl").value', self.script)
 
     def test_editor_logic_is_loaded_as_same_origin_external_script(self):
-        self.assertIn('<script src="./editor.js" defer></script>', self.html)
+        self.assertIn('<script src="./editor.js?v=20261227-plan-copy-editable-v1" defer></script>', self.html)
         self.assertNotRegex(self.html, r"<script>(?s:.*?)</script>")
 
     def test_editor_uses_existing_signed_owner_authentication(self):
@@ -168,8 +168,9 @@ if (!captured.some((field) => field.key === "buttonCount" && field.value === 3))
                 self.assertIn('path("' + field + '")', self.script)
         self.assertIn('data-value-type="lines"', self.script)
         self.assertIn('data-value-type="boolean"', self.script)
-        self.assertIn("function isSafePlanReturnWording(value)", self.script)
-        self.assertIn("This must remain clear that returns are not promised or guaranteed.", self.script)
+        self.assertNotIn("isSafePlanReturnWording", self.script)
+        self.assertNotIn("This must remain clear that returns are not promised or guaranteed.", self.source)
+        self.assertNotIn("return wording must clearly say", self.script)
 
     def test_plan_card_renderer_uses_every_published_editor_field(self):
         for field in (
@@ -194,7 +195,8 @@ if (!captured.some((field) => field.key === "buttonCount" && field.value === 3))
             'escapeHtml(buttonText)',
             'setCopy("publishedPlansTitle", site.plansTitle)',
             'setCopy("publishedPlansSubtitle", site.plansSubtitle)',
-            'safeReturnNote',
+            'const returnNote = String(plan.roi || "No fixed return promised.").trim()',
+            'escapeHtml(returnNote)',
         ):
             with self.subTest(field=field):
                 self.assertIn(field, self.plan_publishing)
@@ -259,16 +261,35 @@ if (!captured.some((field) => field.key === "buttonCount" && field.value === 3))
         self.assertNotIn('api("/api/plans", { method: "POST"', self.script)
 
     def test_plan_publish_error_identifies_the_fields_that_need_correction(self):
-        self.assertIn('problems.push("return wording must clearly say returns are not promised or guaranteed")', self.script)
+        self.assertNotIn("isSafePlanReturnWording", self.script)
+        self.assertNotIn("return wording must clearly say", self.script)
         self.assertIn('problems.push("add 1–5 feature lines")', self.script)
         self.assertIn('setMessage("Plan " + (invalidPlan + 1) + ": " + problems.join("; ") + ".", "warn")', self.script)
+
+    def test_custom_plan_return_wording_is_preserved_without_a_publisher_policy_gate(self):
+        harness = r"""
+const fs = require("node:fs");
+const vm = require("node:vm");
+const source = fs.readFileSync("site/editor.js", "utf8");
+const start = source.indexOf("  function completePlanRanges(plans) {");
+const end = source.indexOf("  function normalizeSnapshot(input)", start);
+if (start < 0 || end < 0) throw new Error("completePlanRanges function not found");
+const context = {
+  PLAN_RANGE_DEFAULTS: { starter: { min: 1000, max: 4999 } },
+  PLAN_PRESENTATION_DEFAULTS: { starter: { description: "Default", features: ["Feature"], popular: false } }
+};
+vm.runInNewContext(source.slice(start, end) + "\nresult = completePlanRanges([{name:'Starter',min:1000,max:4999,roi:'up to 120% roi',description:'Custom description',features:['Feature'],popular:false,badgeText:'Badge',buttonText:'Choose'}]);", context);
+if (context.result[0].roi !== "up to 120% roi") throw new Error("Custom plan wording was rewritten");
+"""
+        result = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_plan_values_are_validated_before_publishing(self):
         publish = self.script[self.script.index("async function publishChanges()"):self.script.index("function applyRawSnapshot()")]
         self.assertIn('const invalidPlan = (state.snapshot.editorPlans || []).findIndex', publish)
         self.assertIn('minimum <= 0', publish)
         self.assertIn('maximum <= minimum', publish)
-        self.assertIn("isSafePlanReturnWording", publish)
+        self.assertNotIn("isSafePlanReturnWording", publish)
         self.assertIn("features.length > 5", publish)
         self.assertIn('showView("plans")', publish)
 
@@ -303,7 +324,7 @@ if (!captured.some((field) => field.key === "buttonCount" && field.value === 3))
         homepage = Path("site/index.html").read_text(encoding="utf-8")
         renderer = Path("site/js/plan-publishing.js").read_text(encoding="utf-8")
         self.assertIn('id="publishedPlansGrid"', homepage)
-        self.assertIn('<script src="/js/plan-publishing.js?v=20261227"></script>', homepage)
+        self.assertIn('<script src="/js/plan-publishing.js?v=20261227-plan-copy-editable-v1"></script>', homepage)
         self.assertIn('"/api/site/settings"', renderer)
         self.assertIn("snapshot && snapshot.editorPlans", renderer)
         self.assertIn("if (!ready) return", renderer)

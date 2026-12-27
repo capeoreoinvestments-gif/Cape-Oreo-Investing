@@ -29,10 +29,7 @@
       const range = "$" + money(plan.min) + (maximum == null ? "+" : " — $" + money(maximum));
       const description = String(plan.description || "No fixed return promised.");
       const duration = String(plan.duration || "").trim();
-      const rawReturnNote = String(plan.roi || "No fixed return promised.").trim();
-      const safeReturnNote = /(?:no|not|never|without).{0,80}returns?|returns?.{0,80}(?:not|never).{0,50}(?:promised|guaranteed|assured|fixed)/i.test(rawReturnNote) &&
-        !/(?:\d+(?:\.\d+)?\s*%|\broi\b|\b(?:profit|earnings?|income)\b)/i.test(rawReturnNote)
-        ? rawReturnNote : "No fixed return promised.";
+      const returnNote = String(plan.roi || "No fixed return promised.").trim();
       const features = Array.isArray(plan.features) && plan.features.length
         ? plan.features
         : (name.toLowerCase() === "starter"
@@ -45,7 +42,7 @@
         '<div class="flex justify-between items-center"><h3 class="text-2xl">' + escapeHtml(name) + '</h3>' +
         (popular ? '<span class="pill">' + escapeHtml(badgeText) + '</span>' : '') + '</div>' +
         '<p class="text-2xl serif mt-3">' + escapeHtml(range) + '</p>' +
-        '<p class="mt-2 text-[15px] font-extrabold text-[#FFD700]">' + escapeHtml(safeReturnNote) + '</p>' +
+        '<p class="mt-2 text-[15px] font-extrabold text-[#FFD700]">' + escapeHtml(returnNote) + '</p>' +
         '<p class="mt-2 text-[15px] text-white/80">' + escapeHtml(description) + '</p>' +
         (duration ? '<p class="mt-2 text-[14px] text-white/70">Duration: ' + escapeHtml(duration) + '</p>' : '') +
         '<ul class="mt-4 space-y-2 text-[15px]">' + features.map((feature) => '<li>' + escapeHtml(feature) + '</li>').join("") + '</ul>' +
