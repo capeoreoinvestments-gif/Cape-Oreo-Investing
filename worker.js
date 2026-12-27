@@ -17,9 +17,15 @@ const BACKEND_ORIGIN = "https://cape-oreo-backend-3.onrender.com";
 const BACKEND_TRUSTED_ORIGIN = "https://1investor.capeoreoinvestments.workers.dev";
 
 
-const FOREX_FACTORY_CALENDAR_EXPORT = "https://nfs.faireconomy.media/ff_calendar_thisweek.json";
+const FXTRUSTS_CALENDAR_API = "https://fxtrusts.com/api/v1/economic-calendar";
 
-async function handleForexFactoryCalendar(request, url) {
+function coCalendarDate(offsetDays) {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + offsetDays);
+  return date.toISOString().slice(0, 10);
+}
+
+async function handleEconomicCalendar(request, url) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(JSON.stringify({ ok: false, error: "Method not allowed" }), {
       status: 405,
@@ -35,87 +41,157 @@ async function handleForexFactoryCalendar(request, url) {
     });
   }
 
-  const cacheUrl = new URL("/__internal/forex-factory-calendar-v1", url.origin);
-  const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
-  let cached = null;
+  const cache = caches.default;
+  const freshKey = new Request(new URL("/__internal/economic-calendar-fxtrusts-v2", url.origin).toString());
+  const staleKey = new Request(new URL("/__internal/economic-calendar-fxtrusts-v2-stale", url.origin).toString());
+  let staleResponse = null;
   try {
-    cached = await caches.default.match(cacheKey);
+    const fresh = await cache.match(freshKey);
+    if (fresh) {
+      const headers = new Headers(fresh.headers);
+      headers.set("Cache-Control", "no-store");
+      headers.set("X-Calendar-Cache", "HIT");
+      return new Response(request.method === "HEAD" ? null : fresh.body, { status: fresh.status, headers });
+    }
+    staleResponse = await cache.match(staleKey);
   } catch (cacheError) {
-    console.error("Forex Factory calendar cache read failed", String(cacheError && cacheError.message || cacheError));
-  }
-  if (cached) {
-    const headers = new Headers(cached.headers);
-    headers.set("Cache-Control", "no-store");
-    headers.set("X-Calendar-Cache", "HIT");
-    return new Response(request.method === "HEAD" ? null : cached.body, { status: cached.status, headers });
+    console.error("Economic calendar cache read failed", String(cacheError && cacheError.message || cacheError));
   }
 
-  let failureStage = "upstream-fetch";
   let retryAfter = "300";
+  let failureStage = "upstream-fetch";
   try {
-    // Forex Factory refreshes this public weekly export hourly. Cache each
-    // successful response at the edge for one hour so page views do not
-    // repeatedly hit the provider's strict request limit.
-    const upstream = await fetch(FOREX_FACTORY_CALENDAR_EXPORT, {
-      headers: { "Accept": "application/json" },
-      cf: { cacheTtl: 3600, cacheEverything: true }
-    });
-    if (!upstream.ok) {
-      failureStage = "upstream-http-" + upstream.status;
-      if (upstream.status === 429) {
-        retryAfter = upstream.headers.get("Retry-After") || "300";
+    const from = coCalendarDate(0);
+    const to = coCalendarDate(14);
+    const loadImpact = async (impact) => {
+      const endpoint = new URL(FXTRUSTS_CALENDAR_API);
+      endpoint.searchParams.set("from", from);
+      endpoint.searchParams.set("to", to);
+      endpoint.searchParams.set("impact", impact);
+      endpoint.searchParams.set("limit", "100");
+      const response = await fetch(endpoint.toString(), {
+        headers: { "Accept": "application/json" },
+        cf: { cacheTtl: 900, cacheEverything: true }
+      });
+      if (!response.ok) {
+        const error = new Error("FxTrusts calendar returned HTTP " + response.status);
+        error.status = response.status;
+        error.retryAfter = response.headers.get("Retry-After") || "";
+        throw error;
       }
-      throw new Error("Forex Factory weekly export returned " + upstream.status);
-    }
-    failureStage = "upstream-json";
-    const rows = await upstream.json();
-    if (!Array.isArray(rows)) {
-      failureStage = "invalid-json-shape";
-      throw new Error("Forex Factory export did not return an event list");
-    }
-    failureStage = "normalize-events";
-    const events = rows.map((row) => ({
-      title: String(row && row.title || "").slice(0, 220),
-      currency: String(row && (row.country || row.currency) || "").slice(0, 8).toUpperCase(),
-      date: String(row && row.date || ""),
-      impact: String(row && row.impact || "Other").slice(0, 24),
-      actual: String(row && row.actual || "").slice(0, 48),
-      forecast: String(row && row.forecast || "").slice(0, 48),
-      previous: String(row && row.previous || "").slice(0, 48)
-    })).filter((event) => event.title && Number.isFinite(Date.parse(event.date)))
-      .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
-      .slice(0, 300);
+      const payload = await response.json();
+      if (!payload || payload.ok === false || !Array.isArray(payload.events)) {
+        throw new Error("FxTrusts calendar returned an invalid event list");
+      }
+      return payload;
+    };
 
-    failureStage = "serialize-response";
+    failureStage = "upstream-events";
+    const results = await Promise.allSettled([loadImpact("high"), loadImpact("medium")]);
+    const successful = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
+    const failures = results.filter((result) => result.status === "rejected").map((result) => result.reason);
+    for (const error of failures) {
+      if (error && error.retryAfter) retryAfter = error.retryAfter;
+    }
+    if (!successful.length) {
+      const status = failures.find((error) => error && error.status)?.status;
+      failureStage = status ? "upstream-http-" + status : "upstream-unavailable";
+      throw new Error(failures.map((error) => String(error && error.message || error)).join("; ") || "Calendar provider unavailable");
+    }
+
+    failureStage = "normalize-events";
+    const eventsById = new Map();
+    for (const payload of successful) {
+      for (const row of payload.events) {
+        const title = String(row && (row.title || row.name) || "").trim().slice(0, 220);
+        const date = String(row && (row.date || row.announcement_date) || "").slice(0, 32);
+        if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+        const currency = String(row && (row.currency || row.currencyCode) || "").slice(0, 8).toUpperCase();
+        const impact = String(row && row.impact || "").toLowerCase();
+        const id = String(row && (row.id || row.releaseId) || [date, currency, title].join("|")).slice(0, 180);
+        eventsById.set(id, {
+          id,
+          title,
+          date,
+          currency,
+          impact: ["high", "medium"].includes(impact) ? impact : "Other",
+          category: String(row && row.category || "macro").slice(0, 40),
+          source: String(row && row.source || "Official release schedule").slice(0, 100),
+          lastUpdated: String(row && row.lastUpdated || "").slice(0, 48)
+        });
+      }
+    }
+    const impactRank = { high: 0, medium: 1, other: 2 };
+    const events = Array.from(eventsById.values()).sort((a, b) =>
+      a.date.localeCompare(b.date) ||
+      (impactRank[a.impact] ?? 2) - (impactRank[b.impact] ?? 2) ||
+      a.title.localeCompare(b.title)
+    ).slice(0, 200);
+    const updatedValues = successful.map((payload) => payload.updatedAt).filter(Boolean).sort();
+    const attribution = Array.from(new Set(successful.map((payload) => payload.attribution).filter(Boolean))).join(" ");
+    const partial = successful.length < 2;
     const body = JSON.stringify({
       ok: true,
-      source: "Forex Factory weekly export",
-      updatedAt: new Date().toISOString(),
+      source: "FxTrusts public economic calendar",
+      attribution: attribution || "Release schedule aggregated from FRED and U.S. Treasury by FxTrusts.",
+      updatedAt: updatedValues[updatedValues.length - 1] || new Date().toISOString(),
+      partial,
+      retryAfter: partial ? retryAfter : null,
       events
     });
+    const freshTtl = partial ? 60 : 900;
     const stored = new Response(body, {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "public, max-age=" + freshTtl,
+        "X-Content-Type-Options": "nosniff"
+      }
+    });
+    const staleStored = new Response(body, {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=86400",
         "X-Content-Type-Options": "nosniff"
       }
     });
     let cacheStored = false;
     try {
-      await caches.default.put(cacheKey, stored.clone());
+      await Promise.all([cache.put(freshKey, stored.clone()), cache.put(staleKey, staleStored)]);
       cacheStored = true;
     } catch (cacheError) {
-      console.error("Forex Factory calendar cache write failed", String(cacheError && cacheError.message || cacheError));
+      console.error("Economic calendar cache write failed", String(cacheError && cacheError.message || cacheError));
     }
     const headers = new Headers(stored.headers);
     headers.set("Cache-Control", "no-store");
     headers.set("X-Calendar-Cache", cacheStored ? "MISS" : "BYPASS");
+    if (partial) headers.set("Retry-After", retryAfter);
     return new Response(request.method === "HEAD" ? null : body, { status: 200, headers });
   } catch (error) {
-    console.error("Forex Factory calendar request failed at", failureStage, String(error && error.message || error));
+    console.error("Economic calendar request failed at", failureStage, String(error && error.message || error));
+    if (staleResponse) {
+      try {
+        const payload = await staleResponse.json();
+        payload.stale = true;
+        payload.partial = true;
+        payload.retryAfter = retryAfter;
+        const body = JSON.stringify(payload);
+        return new Response(request.method === "HEAD" ? null : body, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Calendar-Cache": "STALE",
+            "Retry-After": retryAfter,
+            "X-Content-Type-Options": "nosniff"
+          }
+        });
+      } catch (staleError) {
+        console.error("Economic calendar stale cache could not be read", String(staleError && staleError.message || staleError));
+      }
+    }
     return new Response(JSON.stringify({
       ok: false,
-      error: "The Forex Factory weekly calendar feed is temporarily rate-limited or unavailable. Please open the full calendar for the latest schedule."
+      error: "Economic calendar data is temporarily unavailable. Please retry shortly."
     }), {
       status: 503,
       headers: {
@@ -275,7 +351,7 @@ export default {
     const pathname = url.pathname;
 
     if (pathname === "/api/market/economic-calendar") {
-      return handleForexFactoryCalendar(request, url);
+      return handleEconomicCalendar(request, url);
     }
 
     if (pathname === "/api" || pathname.startsWith("/api/")) {
