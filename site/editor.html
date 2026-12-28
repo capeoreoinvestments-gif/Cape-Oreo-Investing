@@ -59,10 +59,14 @@
     <div class="card">
       <div class="eyebrow">Owner access</div>
       <h1>Connect to your website</h1>
-      <p>Unlock with your existing owner passcode. The editor then imports the settings currently used by the live 1investor website.</p>
+      <p>Unlock with your owner passcode and authenticator code. Complete authenticator setup in the Owner Portal first if you have not enrolled yet.</p>
       <div class="field">
         <label for="ownerPasscode">Owner passcode</label>
         <input id="ownerPasscode" type="password" autocomplete="current-password" placeholder="Enter owner passcode">
+      </div>
+      <div class="field">
+        <label for="ownerOtp">Authenticator code</label>
+        <input id="ownerOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
       </div>
       <button id="unlockButton" class="btn btn-gold" style="width:100%">Unlock and import live settings</button>
       <div id="loginMessage" class="notice" style="margin-top:13px">Your public website remains unchanged until you explicitly publish an edit.</div>

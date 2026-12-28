@@ -1,12 +1,12 @@
 (() => {
   "use strict";
 
-  const API_ORIGIN = "https://cape-oreo-backend-3.onrender.com";
+  const API_ORIGIN = window.location.origin;
   const DEDICATED_FAQ_TEXT_KEYS = new Set([
     "faqQ1", "faqA1", "faqQ2", "faqA2", "faqQ3", "faqA3", "faqQ4", "faqA4"
   ]);
   const state = {
-    token: "",
+    authenticated: false,
     snapshot: null,
     baseline: null,
     importedAt: null,
@@ -82,7 +82,7 @@
 
   function setDraftDirty(dirty) {
     state.dirty = Boolean(dirty);
-    byId("publishButton").disabled = !state.dirty || !state.snapshot || !state.token;
+    byId("publishButton").disabled = !state.dirty || !state.snapshot || !state.authenticated;
     setStatus("draftStatus", state.dirty ? "Unpublished changes" : "No draft changes", state.dirty ? "warn" : "ok");
     if (state.dirty) setMessage("You have unpublished changes. The public website has not been changed yet.", "warn");
   }
@@ -91,12 +91,13 @@
     const opts = options || {};
     const headers = { "Accept": "application/json" };
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
-    if (state.token) headers["X-Owner-Token"] = state.token;
+
 
     let response;
     try {
       response = await fetch(API_ORIGIN + path, {
         method: opts.method || "GET",
+        credentials: "same-origin",
         headers,
         body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
         cache: "no-store",
@@ -112,11 +113,14 @@
     catch (_) { data = { error: raw.slice(0, 300) || ("HTTP " + response.status) }; }
 
     if (!response.ok || data.ok === false) {
-      if (response.status === 401 && state.token) {
-        state.token = "";
+      if (response.status === 401 && state.authenticated) {
+        state.authenticated = false;
         lockEditor("Your owner session expired. Unlock again to continue.");
       }
-      throw new Error(data.error || data.message || ("Request failed: HTTP " + response.status));
+      const requestError = new Error(data.error || data.message || ("Request failed: HTTP " + response.status));
+      requestError.code = data.code || "";
+      requestError.status = response.status;
+      throw requestError;
     }
     return data;
   }
@@ -396,20 +400,23 @@
     try {
       const result = await api("/api/owner/verify", {
         method: "POST",
-        body: { ownerHash: await sha256Hex(passcode) }
+        body: { ownerHash: await sha256Hex(passcode), otp: (byId("ownerOtp").value || "").trim(), scope: "editor" }
       });
-      if (!result || !result.ok || !result.ownerToken) {
+      if (!result || !result.ok) {
         throw new Error(result && (result.error || result.message) || "Owner authentication failed.");
       }
-      state.token = result.ownerToken;
+      state.authenticated = true;
       byId("ownerPasscode").value = "";
+      byId("ownerOtp").value = "";
       byId("loginGate").classList.add("hidden");
       byId("editorApp").classList.remove("hidden");
       setStatus("connectionStatus", "Owner session active", "ok");
       await importLiveSettings();
     } catch (error) {
-      state.token = "";
-      byId("loginMessage").textContent = error.message;
+      state.authenticated = false;
+      byId("loginMessage").textContent = error.code === "MFA_SETUP_REQUIRED"
+        ? "First open the Owner Portal and complete authenticator setup. Then return here and sign in with your authenticator code."
+        : error.message;
       byId("loginMessage").className = "notice bad";
       byId("loginGate").classList.remove("hidden");
       byId("editorApp").classList.add("hidden");
@@ -420,7 +427,7 @@
   }
 
   async function importLiveSettings() {
-    if (!state.token) throw new Error("Unlock with your owner passcode first.");
+    if (!state.authenticated) throw new Error("Unlock with your owner passcode first.");
     byId("importButton").disabled = true;
     setStatus("importStatus", "Importing live website…", "warn");
     setMessage("Reading the current public website settings. Nothing is being changed.", "warn");
@@ -465,7 +472,7 @@
       setMessage(error.message + " The previous draft has been left untouched.", "bad");
       throw error;
     } finally {
-      byId("importButton").disabled = !state.token;
+      byId("importButton").disabled = !state.authenticated;
     }
   }
 
@@ -798,7 +805,7 @@
   }
 
   async function publishChanges() {
-    if (!state.token || !state.snapshot || !state.importedAt) {
+    if (!state.authenticated || !state.snapshot || !state.importedAt) {
       setMessage("Unlock and import the live site settings before publishing.", "warn");
       return;
     }
@@ -925,8 +932,14 @@
     setDraftDirty(true);
   }
 
-  function lockEditor(message) {
-    state.token = "";
+  async function lockEditor(message) {
+    try {
+      await fetch(API_ORIGIN + "/api/owner/logout", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope: "editor" })
+      });
+    } catch (_) {}
+    state.authenticated = false;
     byId("loginGate").classList.remove("hidden");
     byId("editorApp").classList.add("hidden");
     setStatus("connectionStatus", "Locked", "bad");
@@ -939,6 +952,9 @@
   function bindEvents() {
     byId("unlockButton").addEventListener("click", unlock);
     byId("ownerPasscode").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") unlock();
+    });
+    byId("ownerOtp").addEventListener("keydown", (event) => {
       if (event.key === "Enter") unlock();
     });
     byId("importButton").addEventListener("click", async () => {
@@ -1009,9 +1025,27 @@
       .catch(() => setStatus("connectionStatus", "Backend unavailable", "bad"));
   }
 
+  async function resumeEditorSession() {
+    try {
+      const response = await fetch(API_ORIGIN + "/api/editor/session", {
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+      if (!response.ok) return;
+      state.authenticated = true;
+      byId("loginGate").classList.add("hidden");
+      byId("editorApp").classList.remove("hidden");
+      setStatus("connectionStatus", "Secure editor session restored", "ok");
+      await importLiveSettings();
+    } catch (_) {
+      state.authenticated = false;
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
     checkBackend();
     showView("overview");
+    resumeEditorSession();
   });
 })();

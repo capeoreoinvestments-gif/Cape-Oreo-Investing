@@ -1251,3 +1251,19 @@ class FrontendSmokeEditorScriptContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_offline_cache_allowlist_excludes_customer_and_financial_records():
+    from pathlib import Path
+    source = Path("site/js/cape-inline-0.js").read_text(encoding="utf-8")
+    assert "var CACHEABLE_COLLECTIONS = new Set([" in source
+    allowed = source.split("var CACHEABLE_COLLECTIONS = new Set([", 1)[1].split("]);", 1)[0]
+    for private_name in (
+        "cape-oreo-terminal-accounts",
+        "cape-oreo-transactions",
+        "cape-oreo-deposits",
+        "cape-oreo-withdrawals",
+        "cape-oreo-registrations",
+        "cape-oreo-referrals",
+    ):
+        assert private_name not in allowed

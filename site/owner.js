@@ -1,11 +1,11 @@
 /* Cape Oreo Investing - Owner Portal v1
    OWNER ONLY. Not loaded by index.html. Not linked from main site.
-   Access: open /owner.html directly, enter owner passcode.
+   Access: open /owner.html directly, enter owner passcode and authenticator code.
    Backend enforces short-lived signed owner sessions on every owner endpoint. No external embeds.
-   No PII is stored in browser storage; a short-lived signed owner session token is held in sessionStorage.
+   Owner sessions are Secure, HttpOnly, SameSite cookies. MFA secrets are encrypted server-side.
 */
 (function(){
-  var API = "https://cape-oreo-backend-3.onrender.com";
+  var API = window.location.origin;
   var root = document.getElementById("owner-root");
   if(!root) return;
   function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
@@ -14,24 +14,22 @@
     var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
     return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
   }
-  function getOwnerToken(){ try{ return sessionStorage.getItem("cape-oreo-owner-session") || ""; }catch(e){ return ""; } }
-  function setOwnerToken(h){ try{ sessionStorage.setItem("cape-oreo-owner-session", h); }catch(e){} }
-  function clearOwnerToken(){ try{ sessionStorage.removeItem("cape-oreo-owner-session"); }catch(e){} }
   async function api(path, opts){
     opts = opts || {};
     var ctrl = null, timer = null;
     try{ ctrl = new AbortController(); timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, opts.timeoutMs || 20000); }catch(e){}
     try{
-      var res = await fetch(API + path, {method: opts.method || "GET", headers: {"Content-Type":"application/json", "X-Owner-Token": getOwnerToken()}, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ctrl ? ctrl.signal : undefined});
+      var res = await fetch(API + path, {method: opts.method || "GET", credentials:"same-origin", cache:"no-store", headers: {"Content-Type":"application/json"}, body: opts.body ? JSON.stringify(opts.body) : undefined, signal: ctrl ? ctrl.signal : undefined});
       var j = {}; try{ j = await res.json(); }catch(e){}
       if(!res.ok){
-        if(res.status === 401 && getOwnerToken()){
-          clearOwnerToken();
+        if(res.status === 401 && path !== "/api/owner/verify" && path !== "/api/owner/mfa/enable"){
           renderGate();
-          throw new Error("Owner session expired. Enter your passcode again.");
         }
         if(opts.allowErrorResponses) return {httpStatus:res.status,data:j};
-        throw new Error(j.error || ("Request failed: " + res.status));
+        var requestError = new Error(j.error || ("Request failed: " + res.status));
+        requestError.code = j.code || "";
+        requestError.status = res.status;
+        throw requestError;
       }
       if(opts.allowErrorResponses) return {httpStatus:res.status,data:j};
       return j;
@@ -54,27 +52,81 @@
   function renderGate(){
     root.innerHTML = '<div style="max-width:520px;margin:40px auto;padding:24px;background:#0B1220;border:1px solid #1E293B;border-radius:16px;color:#fff;font-family:system-ui;">'
       + '<h1 style="margin:0 0 8px;font-size:22px;">Cape Oreo — Owner Portal</h1>'
-      + '<p style="opacity:.75;font-size:13px;margin:0 0 16px;">Not linked from the main site. Enter your owner passcode. It is hashed in this browser and never stored as plain text.</p>'
+      + '<p style="opacity:.75;font-size:13px;margin:0 0 16px;">Sign in with your owner passcode and authenticator code. Your session is held in a Secure, HttpOnly browser cookie.</p>'
       + '<label style="display:block;font-size:13px;margin-bottom:6px;">Owner passcode</label>'
       + '<input id="co-owner-pass" type="password" autocomplete="current-password" style="width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;">'
+      + '<label style="display:block;font-size:13px;margin:12px 0 6px;">Authenticator code</label>'
+      + '<input id="co-owner-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code (after setup)" style="width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;">'
       + '<button id="co-owner-go" style="margin-top:12px;width:100%;padding:12px;border:0;border-radius:999px;background:linear-gradient(135deg,#FFD700,#FF2E93);color:#020617;font-weight:800;cursor:pointer;">Unlock Owner Portal</button>'
+      + '<div id="co-owner-mfa-setup" hidden style="margin-top:14px;padding:14px;border:1px solid #334155;border-radius:12px;background:#111827;"></div>'
       + '<p id="co-owner-err" style="color:#FCA5A5;font-size:13px;min-height:18px;"></p>'
-      + '<p style="font-size:12px;opacity:.6;"><a href="/" style="color:#00E5FF;">← Back to main site</a> &nbsp;•&nbsp; This page is noindex, not in sitemap, not in the Help Hub.</p></div>';
+      + '<p style="font-size:12px;opacity:.6;"><a href="/" style="color:#00E5FF;">← Back to main site</a> &nbsp;•&nbsp; Private portal; never share authenticator codes with support.</p></div>';
+    var pendingOwnerHash = "";
+    var errorNode = document.getElementById("co-owner-err");
+    var setupNode = document.getElementById("co-owner-mfa-setup");
+
+    async function enableMfa(){
+      var code = (document.getElementById("co-owner-setup-otp").value || "").trim();
+      if(!/^\d{6}$/.test(code)){
+        errorNode.textContent = "Enter the current 6-digit code from your authenticator app.";
+        return;
+      }
+      try{
+        var result = await api("/api/owner/mfa/enable", {method:"POST", body:{ownerHash:pendingOwnerHash, otp:code, scope:"owner"}});
+        if(!result.ok) throw new Error(result.error || "MFA could not be enabled.");
+        renderShell();
+      }catch(e){ errorNode.textContent = e.message; }
+    }
+
+    async function beginMfaSetup(ownerHash){
+      errorNode.textContent = "Preparing secure authenticator setup…";
+      var setup = await api("/api/owner/mfa/setup", {method:"POST", body:{ownerHash:ownerHash}});
+      setupNode.hidden = false;
+      document.getElementById("co-owner-pass").value = "";
+      setupNode.innerHTML = '<b style="display:block;margin-bottom:8px;">One-time authenticator setup</b>'
+        + '<p style="font-size:13px;margin:0 0 10px;">In your authenticator app, add an account manually using this key. Keep it private.</p>'
+        + '<div style="font-family:ui-monospace,monospace;overflow-wrap:anywhere;padding:10px;background:#020617;border-radius:8px;margin-bottom:10px;">'+esc(setup.secret)+'</div>'
+        + '<p style="font-size:12px;opacity:.7;margin:0 0 10px;">Account: Cape Oreo Investing · Time-based code · 6 digits · 30 seconds</p>'
+        + '<label style="display:block;font-size:13px;margin-bottom:6px;">Enter the code shown by your authenticator app</label>'
+        + '<input id="co-owner-setup-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;box-sizing:border-box;">'
+        + '<button id="co-owner-mfa-enable" style="margin-top:10px;width:100%;padding:11px;border:0;border-radius:999px;background:#00E5FF;color:#020617;font-weight:800;">Enable MFA &amp; unlock</button>';
+      document.getElementById("co-owner-mfa-enable").onclick = enableMfa;
+      errorNode.textContent = "Authenticator setup is ready. Complete verification to unlock the portal.";
+    }
+
     document.getElementById("co-owner-go").onclick = async function(){
       var pass = document.getElementById("co-owner-pass").value || "";
-      var err = document.getElementById("co-owner-err");
-      if(!pass){ err.textContent = "Enter your owner passcode."; return; }
-      err.textContent = "Checking backend availability…";
+      var otp = (document.getElementById("co-owner-otp").value || "").trim();
+      if(!pass){ errorNode.textContent = "Enter your owner passcode."; return; }
+      errorNode.textContent = "Checking owner access…";
       try{
         await wakeBackend();
-        var hash = await sha256Hex(pass);
-        var j = await api("/api/owner/verify", {method:"POST", body:{ownerHash: hash}, timeoutMs: 30000});
-        if(!j.ok || !j.ownerToken) throw new Error("Owner authentication failed. Please try again.");
-        setOwnerToken(j.ownerToken);
+        pendingOwnerHash = await sha256Hex(pass);
+        var result = await api("/api/owner/verify", {
+          method:"POST",
+          body:{ownerHash:pendingOwnerHash, otp:otp, scope:"owner"},
+          timeoutMs:30000
+        });
+        if(!result.ok) throw new Error("Owner authentication failed. Please try again.");
+        document.getElementById("co-owner-pass").value = "";
+        document.getElementById("co-owner-otp").value = "";
         renderShell();
-      }catch(e){ err.textContent = e.message; }
+      }catch(e){
+        if(e.code === "MFA_SETUP_REQUIRED"){
+          try{ await beginMfaSetup(pendingOwnerHash); }catch(setupError){ errorNode.textContent = setupError.message; }
+          return;
+        }
+        if(e.code === "MFA_REQUIRED"){
+          errorNode.textContent = "Enter the current 6-digit code from your authenticator app.";
+          document.getElementById("co-owner-otp").value = "";
+          document.getElementById("co-owner-otp").focus();
+          return;
+        }
+        errorNode.textContent = e.message;
+      }
     };
     document.getElementById("co-owner-pass").addEventListener("keydown", function(e){ if(e.key==="Enter") document.getElementById("co-owner-go").click(); });
+    document.getElementById("co-owner-otp").addEventListener("keydown", function(e){ if(e.key==="Enter") document.getElementById("co-owner-go").click(); });
   }
   function renderShell(){
     root.innerHTML = '<div style="max-width:1080px;margin:0 auto;padding:20px;color:#fff;font-family:system-ui;">'
@@ -82,7 +134,10 @@
       + '<div><button id="co-owner-lock" style="padding:8px 14px;border-radius:999px;border:1px solid #334155;background:#0B1220;color:#fff;cursor:pointer;">Lock</button> <a href="/" style="color:#00E5FF;font-size:13px;">← Main site</a></div></div>'
       + '<div id="co-owner-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;"></div>'
       + '<div id="co-owner-body" style="background:#0B1220;border:1px solid #1E293B;border-radius:16px;padding:18px;"></div></div>';
-    document.getElementById("co-owner-lock").onclick = function(){ clearOwnerToken(); renderGate(); };
+    document.getElementById("co-owner-lock").onclick = async function(){
+      try{ await api("/api/owner/logout", {method:"POST", body:{scope:"owner"}}); }catch(e){}
+      renderGate();
+    };
     var tabsEl = document.getElementById("co-owner-tabs");
     TABS.forEach(function(t){
       var b = document.createElement("button");
@@ -545,7 +600,6 @@
           out.textContent="Checking the verified customer, Fystack Mainnet configuration and any previous wallet request. Duplicate wallet creation is prevented.";
           try{
             var result=await api("/api/owner/fystack/bitcoin-wallets/provision",{method:"POST",timeoutMs:60000,body:{
-              ownerToken:getOwnerToken(),
               customer_email:email,
               customer_referral_code:referralCode,
               customer_relationship_confirmed:true
@@ -593,7 +647,7 @@
                 if(!confirm("Approve this exact "+(items.find(function(x){return x.request_id===requestId;})||{}).amount_btc+" BTC withdrawal and submit the saved request to Fystack? Fystack's own signer threshold must approve before broadcast. Verify the full destination address before continuing."))return;
                 b.disabled=true;b.textContent="Submitting…";
                 try{
-                  var result=await api("/api/owner/fystack/bitcoin-withdrawals/approve",{method:"POST",timeoutMs:45000,body:{ownerToken:getOwnerToken(),request_id:requestId,request_fingerprint:fingerprint}});
+                  var result=await api("/api/owner/fystack/bitcoin-withdrawals/approve",{method:"POST",timeoutMs:45000,body:{request_id:requestId,request_fingerprint:fingerprint}});
                   target.insertAdjacentHTML("afterbegin","<p style='color:#86EFAC;margin:8px 0;'>Fystack status: "+esc(result.provider_status||result.status||"submitted")+". Signer approval is still required before broadcast.</p>");
                   await loadQueue();
                 }catch(err){target.insertAdjacentHTML("afterbegin","<p style='color:#FCA5A5;margin:8px 0;'>"+esc(err.message||"Fystack submission failed.")+"</p>");b.disabled=false;b.textContent="Retry same approved request";}
@@ -603,7 +657,7 @@
               b.onclick=async function(){
                 b.disabled=true;b.textContent="Checking provider…";
                 try{
-                  var result=await api("/api/owner/fystack/bitcoin-withdrawals/sync",{method:"POST",timeoutMs:45000,body:{ownerToken:getOwnerToken(),request_id:b.getAttribute("data-co-fy-sync")}});
+                  var result=await api("/api/owner/fystack/bitcoin-withdrawals/sync",{method:"POST",timeoutMs:45000,body:{request_id:b.getAttribute("data-co-fy-sync")}});
                   target.insertAdjacentHTML("afterbegin","<p style='color:#86EFAC;margin:8px 0;'>Provider status: "+esc(result.provider_status||result.status||"updated")+". Ledger debit: "+(result.ledger_debit_posted?"posted":"not posted")+".</p>");
                   await loadQueue();
                 }catch(err){target.insertAdjacentHTML("afterbegin","<p style='color:#FCA5A5;margin:8px 0;'>"+esc(err.message||"Provider reconciliation failed.")+"</p>");b.disabled=false;b.textContent="Retry reconciliation";}
@@ -684,5 +738,12 @@
       }
     }catch(e){ body.innerHTML = "<p style='color:#FCA5A5;'>" + esc(e.message) + "</p>"; }
   }
-  renderGate();
+  async function startPortal(){
+    try{
+      var response = await fetch(API + "/api/owner/session", {credentials:"same-origin", cache:"no-store"});
+      if(response.ok){ renderShell(); return; }
+    }catch(e){}
+    renderGate();
+  }
+  startPortal();
 })();
