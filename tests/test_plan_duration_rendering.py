@@ -44,11 +44,11 @@ class PlanDurationRenderingTests(unittest.TestCase):
         self.assertIn('path("duration")', EDITOR)
 
     def test_cache_versions_are_bumped_for_all_updated_cards(self):
-        self.assertIn("20261227-market-performance-v10", HOME)
+        self.assertIn("20261228-about-copy-v11", HOME)
         self.assertIn("button-fix.js?v=20261227-tier-duration-v1", HOME)
         self.assertIn("20261227-plan-copy-editable-v2", HOME)
-        self.assertIn("cape-oreo-v75-shell", WORKER)
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v10", WORKER)
+        self.assertIn("cape-oreo-v76-shell", WORKER)
+        self.assertIn("cape-inline-1.js?v=20261228-about-copy-v11", WORKER)
         self.assertIn("plan-publishing.js?v=20261227-plan-copy-editable-v2", WORKER)
 
 

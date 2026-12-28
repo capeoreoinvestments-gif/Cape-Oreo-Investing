@@ -3,6 +3,38 @@ import unittest
 
 
 class PublicAccountFlowCopyTests(unittest.TestCase):
+    def test_about_page_copy_and_visual_editor_fields_are_wired(self):
+        bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
+        expected = (
+            "Smart institutional investing,",
+            "made clear.",
+            "Cape Oreo Investing applies an institutional style framework to gold and digital asset markets: disciplined allocation, controlled risk, regular rebalancing, and clear performance records, all built to pursue consistent growth over time.",
+            "Institutional strategy",
+            "Allocation, position sizing, and rebalancing across gold, crypto, and cash.",
+            "Performance records",
+            "Balances, earnings, deposits, withdrawals, and payout history tracked in one account view.",
+            "Human support",
+            "Real people who can explain your account, your records, and your next step.",
+            "Risk discipline",
+            "Cash reserves, allocation limits, and volatility controls designed to protect capital while markets move.",
+        )
+        for copy in expected:
+            with self.subTest(copy=copy):
+                self.assertIn(copy, bundle)
+
+        for key in (
+            "aboutTitle", "aboutTitleHighlight", "aboutIntro",
+            "about01Title", "about01Text", "about02Title", "about02Text",
+            "about03Title", "about03Text", "about04Title", "about04Text",
+        ):
+            with self.subTest(key=key):
+                self.assertIn(f'{key}:"{key}"', bundle)
+                self.assertIn(f'key:"{key}"', bundle)
+                self.assertIn(f"g.{key}", bundle)
+
+        self.assertIn('{id:"about",title:"About Page",rows:', bundle)
+        self.assertNotIn('children:"Built for people who"', bundle)
+
     def test_homepage_payout_history_copy_and_summary_labels_are_current(self):
         homepage = Path("site/index.html").read_text(encoding="utf-8")
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -176,10 +208,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         index = Path("site/index.html").read_text(encoding="utf-8")
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("mobile-layout.css?v=20261225-home-images-v7", index)
-        self.assertIn("cape-inline-1.js?v=20261227-market-performance-v10", index)
-        self.assertIn("const CACHE = 'cape-oreo-v75-shell';", worker)
+        self.assertIn("cape-inline-1.js?v=20261228-about-copy-v11", index)
+        self.assertIn("const CACHE = 'cape-oreo-v76-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261227-market-performance-v10'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261228-about-copy-v11'", worker)
 
     def test_login_copy_matches_the_fourteen_day_tab_session(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -429,8 +461,8 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             '"/api/transactions?limit=100"',
         ):
             self.assertIn(retained, homepage + bundle)
-        self.assertIn("20261227-market-performance-v10", homepage)
-        self.assertIn("20261227-market-performance-v10", service_worker)
+        self.assertIn("20261228-about-copy-v11", homepage)
+        self.assertIn("20261228-about-copy-v11", service_worker)
 
     def test_dashboard_drawer_uses_header_close_and_compact_mobile_width(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -534,10 +566,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261225-home-images-v7', homepage)
-        self.assertIn('cape-inline-1.js?v=20261227-market-performance-v10', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v75-shell';", worker)
+        self.assertIn('cape-inline-1.js?v=20261228-about-copy-v11', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v76-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261227-market-performance-v10'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261228-about-copy-v11'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -1090,7 +1122,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v75-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v76-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
@@ -1174,8 +1206,8 @@ class EducationalArticleBodyCopyTests(unittest.TestCase):
         for value in preserved:
             with self.subTest(value=value):
                 self.assertIn(value, self.bundle)
-        self.assertIn('cape-inline-1.js?v=20261227-market-performance-v10', self.home)
-        self.assertIn('cape-oreo-v75-shell', self.worker)
+        self.assertIn('cape-inline-1.js?v=20261228-about-copy-v11', self.home)
+        self.assertIn('cape-oreo-v76-shell', self.worker)
 
 
 class FrontendSmokeEditorScriptContractTests(unittest.TestCase):
