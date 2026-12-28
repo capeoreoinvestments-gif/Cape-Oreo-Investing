@@ -1178,5 +1178,41 @@ class EducationalArticleBodyCopyTests(unittest.TestCase):
         self.assertIn('cape-oreo-v75-shell', self.worker)
 
 
+class FrontendSmokeEditorScriptContractTests(unittest.TestCase):
+    def test_editor_script_check_accepts_optional_cache_busting_query_only(self):
+        import re
+
+        pattern = re.compile(
+            rb'<script\\b(?=[^>]*\\bsrc="./editor\\.js(?:\\?[^"]*)?")(?=[^>]*\\bdefer(?:\\s|>))[^>]*>'
+        )
+        valid = (
+            b'<script src="./editor.js" defer></script>',
+            b'<script src="./editor.js?v=20261227-readback-fix" defer></script>',
+            b'<script defer src="./editor.js?v=another-version"></script>',
+        )
+        invalid = (
+            b'<script src="https://example.com/editor.js?v=1" defer></script>',
+            b'<script src="./editor.js.evil" defer></script>',
+            b'<script src="./other-editor.js" defer></script>',
+        )
+        actual_editor = Path("site/editor.html").read_bytes()
+        self.assertIsNotNone(pattern.search(actual_editor))
+        for markup in valid:
+            with self.subTest(markup=markup):
+                self.assertIsNotNone(pattern.search(markup))
+        for markup in invalid:
+            with self.subTest(markup=markup):
+                self.assertIsNone(pattern.search(markup))
+
+    def test_live_frontend_smoke_uses_the_version_tolerant_same_origin_check(self):
+        workflow = Path(".github/workflows/frontend-production-smoke.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("import re", workflow)
+        self.assertIn("re.search(editor_script, body)", workflow)
+        self.assertIn(r'src="./editor\\.js(?:\\?[^"]*)?"', workflow)
+        self.assertNotIn("b'<script src=\"./editor.js\" defer></script>'", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
