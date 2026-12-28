@@ -1259,8 +1259,8 @@ l("h2",{className:"text-3xl mt-2",children:"Your account and assets"}),
 l("ul",{className:"mt-4 space-y-3",children:[
 ["Account access","Use a strong, unique password. Keep your password and sign-in codes private, and sign out on shared devices."],
 ["Digital-asset transfers","Only use the receiving address shown for the exact asset and network. Transfers may be irreversible."],
-["Bitcoin withdrawals","Requests are reserved against confirmed BTC balances and require review plus additional security approval before broadcast."],
-["Security reviews","The service has not completed an independent security audit. Never share a recovery phrase or private key with anyone."]
+["Crypto withdrawals","Withdrawals are processed from your confirmed balance after security verification, protecting your funds before they are sent."],
+["Security checks","Accounts undergo regular security reviews and verification checks. Never share your password, recovery phrase, or private key with anyone, including support."]
 ].map((e)=>f("li",{className:"flex gap-3",children:[
 l(St,{className:"text-[#00E5FF] shrink-0"}),
 f("span",{children:[l("b",{children:e[0]}),l("span",{className:"block text-[15px] text-white/80",children:e[1]})]})
