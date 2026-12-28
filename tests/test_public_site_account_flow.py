@@ -1179,12 +1179,19 @@ class EducationalArticleBodyCopyTests(unittest.TestCase):
 
 
 class FrontendSmokeEditorScriptContractTests(unittest.TestCase):
-    def test_editor_script_check_accepts_optional_cache_busting_query_only(self):
+    def _workflow_editor_pattern(self):
+        import ast
         import re
 
-        pattern = re.compile(
-            rb'<script\\b(?=[^>]*\\bsrc="./editor\\.js(?:\\?[^"]*)?")(?=[^>]*\\bdefer(?:\\s|>))[^>]*>'
+        workflow = Path(".github/workflows/frontend-production-smoke.yml").read_text(
+            encoding="utf-8"
         )
+        match = re.search(r"editor_script = (rb'[^']+')", workflow)
+        self.assertIsNotNone(match, "smoke workflow editor-script matcher is missing")
+        return re.compile(ast.literal_eval(match.group(1))), workflow
+
+    def test_editor_script_check_accepts_optional_cache_busting_query_only(self):
+        pattern, _ = self._workflow_editor_pattern()
         valid = (
             b'<script src="./editor.js" defer></script>',
             b'<script src="./editor.js?v=20261227-readback-fix" defer></script>',
@@ -1205,14 +1212,10 @@ class FrontendSmokeEditorScriptContractTests(unittest.TestCase):
                 self.assertIsNone(pattern.search(markup))
 
     def test_live_frontend_smoke_uses_the_version_tolerant_same_origin_check(self):
-        workflow = Path(".github/workflows/frontend-production-smoke.yml").read_text(
-            encoding="utf-8"
-        )
+        _, workflow = self._workflow_editor_pattern()
         self.assertIn("import re", workflow)
         self.assertIn("re.search(editor_script, body)", workflow)
-        self.assertIn(r'src="./editor\\.js(?:\\?[^"]*)?"', workflow)
         self.assertNotIn("b'<script src=\"./editor.js\" defer></script>'", workflow)
-
 
 if __name__ == "__main__":
     unittest.main()
