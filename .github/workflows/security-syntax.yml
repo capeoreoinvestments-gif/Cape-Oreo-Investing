@@ -13,6 +13,7 @@ on:
       - "tests/test_repository_scope.py"
       - "tests/test_navigation_single_source.py"
       - "tests/test_referral_flow.py"
+      - "tests/test_plan_tier_selection.py"
       - ".github/workflows/security-syntax.yml"
       - ".github/workflows/frontend-production-smoke.yml"
   push:
@@ -28,6 +29,7 @@ on:
       - "tests/test_repository_scope.py"
       - "tests/test_navigation_single_source.py"
       - "tests/test_referral_flow.py"
+      - "tests/test_plan_tier_selection.py"
       - ".github/workflows/security-syntax.yml"
       - ".github/workflows/frontend-production-smoke.yml"
 
@@ -93,5 +95,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p "test_navigation_single_source.py" -v
       - name: Verify customer referral registration and history wiring
         run: python3 -m unittest discover -s tests -p "test_referral_flow.py" -v
+      - name: Verify customer plan selection and dashboard tier
+        run: python3 -m unittest discover -s tests -p "test_plan_tier_selection.py" -v
       - name: Verify repository contains only 1investor project files
         run: python3 -m unittest discover -s tests -p "test_repository_scope.py" -v
