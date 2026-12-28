@@ -24,6 +24,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import os
+          import re
           import time
           import urllib.request
 
@@ -120,7 +121,8 @@ jobs:
                                   raise AssertionError(f"missing CSP directive {directive!r}")
                       if expected.get("editor"):
                           policy = headers.get("Content-Security-Policy") or ""
-                          if b'<script src="./editor.js" defer></script>' not in body:
+                          editor_script = rb'<script\b(?=[^>]*\bsrc="./editor\.js(?:\?[^"]*)?")(?=[^>]*\bdefer(?:\s|>))[^>]*>'
+                          if not re.search(editor_script, body):
                               raise AssertionError("editor does not load its external same-origin script")
                           if "script-src 'self'" not in policy or "script-src-attr 'none'" not in policy:
                               raise AssertionError("editor script policy is not strict")
