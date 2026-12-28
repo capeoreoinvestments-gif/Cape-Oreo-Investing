@@ -27,11 +27,12 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertNotRegex(self.html, r"<script>(?s:.*?)</script>")
 
 
-    def test_editor_restores_valid_scoped_cookie_session(self):
-        self.assertIn('"/api/editor/session"', self.script)
-        self.assertIn('credentials: "same-origin"', self.script)
-        self.assertIn("state.authenticated = true", self.script)
-        self.assertIn("Secure editor session restored", self.script)
+    def test_editor_never_auto_restores_a_cookie_session(self):
+        self.assertNotIn('"/api/editor/session"', self.script)
+        self.assertNotIn("resumeEditorSession", self.script)
+        self.assertIn('byId("loginGate").classList.remove("hidden")', self.script)
+        self.assertIn('byId("editorApp").classList.add("hidden")', self.script)
+        self.assertIn('scope: "editor"', self.script)
 
     def test_editor_uses_mfa_and_http_only_editor_scoped_session(self):
         self.assertIn('"/api/owner/verify"', self.script)

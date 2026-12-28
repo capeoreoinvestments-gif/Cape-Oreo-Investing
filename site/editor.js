@@ -1025,27 +1025,14 @@
       .catch(() => setStatus("connectionStatus", "Backend unavailable", "bad"));
   }
 
-  async function resumeEditorSession() {
-    try {
-      const response = await fetch(API_ORIGIN + "/api/editor/session", {
-        credentials: "same-origin",
-        cache: "no-store"
-      });
-      if (!response.ok) return;
-      state.authenticated = true;
-      byId("loginGate").classList.add("hidden");
-      byId("editorApp").classList.remove("hidden");
-      setStatus("connectionStatus", "Secure editor session restored", "ok");
-      await importLiveSettings();
-    } catch (_) {
-      state.authenticated = false;
-    }
-  }
-
   document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
     checkBackend();
     showView("overview");
-    resumeEditorSession();
+    // Deliberately do not restore a previous cookie session. The Visual
+    // Editor requires a fresh explicit passcode + authenticator check each
+    // time it is opened, even if the Owner Portal is already signed in.
+    byId("loginGate").classList.remove("hidden");
+    byId("editorApp").classList.add("hidden");
   });
 })();
