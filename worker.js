@@ -230,7 +230,14 @@ async function proxyApiRequest(request, url) {
 
   const upstreamUrl = new URL(url.pathname + url.search, BACKEND_ORIGIN);
   const headers = new Headers(request.headers);
-  headers.delete("cookie");
+  // Only the two short-lived, HttpOnly app session cookies may cross the
+  // Worker-to-Render boundary. Never forward unrelated browser cookies.
+  const allowedCookies = (request.headers.get("Cookie") || "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => /^__Host-cape-oreo-(owner|editor)=/.test(part));
+  if (allowedCookies.length) headers.set("Cookie", allowedCookies.join("; "));
+  else headers.delete("cookie");
   headers.delete("host");
   headers.delete("transfer-encoding");
   // This header is set by the Worker after it has verified the browser request
@@ -268,7 +275,11 @@ async function proxyApiRequest(request, url) {
     responseHeaders.set("Cache-Control", "no-store");
     responseHeaders.set("X-Content-Type-Options", "nosniff");
     responseHeaders.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    const upstreamSetCookie = upstream.headers.get("Set-Cookie");
     responseHeaders.delete("Set-Cookie");
+    if (upstreamSetCookie && /^__Host-cape-oreo-(owner|editor)=/.test(upstreamSetCookie)) {
+      responseHeaders.set("Set-Cookie", upstreamSetCookie);
+    }
     return new Response(upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,

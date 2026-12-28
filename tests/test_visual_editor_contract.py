@@ -15,8 +15,10 @@ class VisualEditorContractTests(unittest.TestCase):
         cls.plan_publishing = Path("site/js/plan-publishing.js").read_text(encoding="utf-8")
         cls.homepage_index = Path("site/index.html").read_text(encoding="utf-8")
 
-    def test_editor_uses_fixed_trusted_backend_origin(self):
-        self.assertIn('const API_ORIGIN = "https://cape-oreo-backend-3.onrender.com"', self.script)
+    def test_editor_uses_same_origin_worker_proxy_for_secure_cookies(self):
+        self.assertIn('const API_ORIGIN = window.location.origin', self.script)
+        self.assertIn('credentials: "same-origin"', self.script)
+        self.assertIn('cache: "no-store"', self.script)
         self.assertNotRegex(self.script, r"API_ORIGIN\s*=\s*document")
         self.assertNotIn('fetch(document.getElementById("backendUrl").value', self.script)
 
@@ -24,12 +26,23 @@ class VisualEditorContractTests(unittest.TestCase):
         self.assertIn('<script src="./editor.js?v=20261227-readback-fix" defer></script>', self.html)
         self.assertNotRegex(self.html, r"<script>(?s:.*?)</script>")
 
-    def test_editor_uses_existing_signed_owner_authentication(self):
+
+    def test_editor_restores_valid_scoped_cookie_session(self):
+        self.assertIn('"/api/editor/session"', self.script)
+        self.assertIn('credentials: "same-origin"', self.script)
+        self.assertIn("state.authenticated = true", self.script)
+        self.assertIn("Secure editor session restored", self.script)
+
+    def test_editor_uses_mfa_and_http_only_editor_scoped_session(self):
         self.assertIn('"/api/owner/verify"', self.script)
         self.assertIn("ownerHash: await sha256Hex(passcode)", self.script)
-        self.assertIn('headers["X-Owner-Token"] = state.token', self.script)
-        self.assertNotIn("X-Owner-Hash", self.script)
+        self.assertIn('otp: (byId("ownerOtp").value || "").trim()', self.script)
+        self.assertIn('scope: "editor"', self.script)
+        self.assertIn('state.authenticated = true', self.script)
+        self.assertNotIn('X-Owner-Token', self.script)
+        self.assertNotIn("sessionStorage", self.script)
         self.assertNotIn("localStorage.setItem", self.script)
+        self.assertIn('id="ownerOtp"', self.html)
 
     def test_live_site_settings_are_the_import_source(self):
         self.assertIn('api("/api/site/settings")', self.script)

@@ -52,6 +52,16 @@ class WorkerPrivateRouteMiddlewareTests(unittest.TestCase):
         self.assertIn("frame-ancestors 'none'", worker)
         self.assertIn('headers.set("Cache-Control", "no-store")', worker)
         self.assertIn('headers.set("X-Frame-Options", "DENY")', worker)
+
+    def test_api_proxy_forwards_only_scoped_httponly_session_cookies(self):
+        worker = Path("worker.js").read_text(encoding="utf-8")
+        self.assertIn("const allowedCookies = (request.headers.get(\"Cookie\") || \"\")", worker)
+        self.assertIn("filter((part) => /^__Host-cape-oreo-(owner|editor)=/.test(part))", worker)
+        self.assertIn('if (allowedCookies.length) headers.set("Cookie", allowedCookies.join("; "));', worker)
+        self.assertIn('responseHeaders.delete("Set-Cookie");', worker)
+        self.assertIn('responseHeaders.set("Set-Cookie", upstreamSetCookie);', worker)
+        self.assertIn("/^__Host-cape-oreo-(owner|editor)=/.test(upstreamSetCookie)", worker)
+
     def test_non_private_assets_use_static_asset_handler(self):
         worker = Path("worker.js").read_text(encoding="utf-8")
         self.assertIn("if (!privatePath)", worker)

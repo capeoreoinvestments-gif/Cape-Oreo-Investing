@@ -30,26 +30,52 @@ class OwnerPortalSecurityTests(unittest.TestCase):
 
     def test_owner_session_documentation_matches_signed_session_storage(self):
         source = Path("site/owner.js").read_text(encoding="utf-8")
-        self.assertIn("a short-lived signed owner session token is held in sessionStorage", source)
-        self.assertNotIn("only the session hash is held in sessionStorage", source)
+        self.assertIn("Secure, HttpOnly, SameSite cookies", source)
+        self.assertNotIn("sessionStorage", source)
 
 
 
     def test_owner_api_uses_short_lived_signed_session_not_reusable_hash(self):
         source = Path("site/owner.js").read_text(encoding="utf-8")
-        self.assertIn('sessionStorage.getItem("cape-oreo-owner-session")', source)
-        self.assertIn('"X-Owner-Token": getOwnerToken()', source)
-        self.assertIn('if(!j.ok || !j.ownerToken)', source)
-        self.assertIn('setOwnerToken(j.ownerToken)', source)
+        self.assertIn('credentials:"same-origin"', source)
+        self.assertIn('cache:"no-store"', source)
+        self.assertIn('body:{ownerHash:pendingOwnerHash, otp:otp, scope:"owner"}', source)
+        self.assertNotIn("sessionStorage", source)
+        self.assertNotIn("ownerToken", source)
+        self.assertNotIn('"X-Owner-Token"', source)
         self.assertNotIn('"X-Owner-Hash"', source)
-        self.assertNotIn('sessionStorage.setItem("cape-oreo-owner-hash"', source)
 
     def test_expired_owner_session_is_cleared_and_gate_is_restored(self):
         source = Path("site/owner.js").read_text(encoding="utf-8")
-        self.assertIn('if(res.status === 401 && getOwnerToken())', source)
-        self.assertIn("clearOwnerToken();", source)
+        self.assertIn('if(res.status === 401 && path !== "/api/owner/verify"', source)
         self.assertIn("renderGate();", source)
-        self.assertIn("Owner session expired. Enter your passcode again.", source)
+        self.assertIn('fetch(API + "/api/owner/session"', source)
+        self.assertIn('credentials:"same-origin"', source)
+
+
+    def test_owner_session_token_is_not_exposed_to_javascript_storage(self):
+        source = Path("site/owner.js").read_text(encoding="utf-8")
+        self.assertNotIn("sessionStorage", source)
+        self.assertNotIn("localStorage", source)
+        self.assertIn('credentials:"same-origin"', source)
+        self.assertIn('cache:"no-store"', source)
+        self.assertIn("HttpOnly", source)
+
+    def test_owner_portal_uses_same_origin_worker_api(self):
+        source = Path("site/owner.js").read_text(encoding="utf-8")
+        self.assertIn("var API = window.location.origin;", source)
+        self.assertNotIn("cape-oreo-backend-3.onrender.com", source)
+
+
+    def test_main_help_hub_no_longer_has_legacy_owner_authentication(self):
+        source = Path("site/upgrades.js").read_text(encoding="utf-8")
+        self.assertNotIn("function ownerHash()", source)
+        self.assertNotIn("X-Owner-Hash", source)
+        self.assertNotIn("co-hub-owner-hash", source.replace("sessionStorage.removeItem(\"co-hub-owner-hash\")", ""))
+        self.assertNotIn("/api/admin/overview?ownerHash=", source)
+        self.assertNotIn("ownerHash:h", source)
+        self.assertIn('href="/owner"', source)
+        self.assertIn('href="/editor"', source)
 
     def test_owner_portal_html_escape_encodes_single_quotes(self):
         source = Path("site/owner.js").read_text(encoding="utf-8")

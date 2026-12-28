@@ -18,18 +18,11 @@
     return DEFAULT_API;
   }
   function token(){ try{ return sessionStorage.getItem("cape-oreo-auth-token") || sessionStorage.getItem("co-hub-token") || localStorage.getItem("cape-oreo-token") || ""; }catch(e){ return ""; } }
-  function ownerHash(){ try{ return sessionStorage.getItem("co-hub-owner-hash") || ""; }catch(e){ return ""; } }
-  async function sha256Hex(s){
-    try{
-      var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-      return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
-    }catch(e){ return s; }
-  }
+  try{ sessionStorage.removeItem("co-hub-owner-hash"); }catch(e){}
   async function api(path, opts){
     opts = opts || {};
     var headers = {"Content-Type":"application/json"};
     if(token()) headers["Authorization"] = "Bearer " + token();
-    if(ownerHash()) headers["X-Owner-Hash"] = ownerHash();
     var ctrl = null, timer = null;
     try{ ctrl = new AbortController(); timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, opts.timeoutMs || 25000); }catch(e){}
     var res;
@@ -254,74 +247,15 @@
     html += '<p style="font-size:12px;opacity:.7;">Support response target: '+esc(cfg.support_sla||"Please contact Support for assistance.")+'</p>';
     setBody(html);
   }
-  /* Admin (Upgrade 9) */
+  /* Administration is handled only by the dedicated MFA-protected Owner Portal. */
   function renderAdmin(){
-    setBody('<h2 style="margin:0 0 6px;">Admin — owner only</h2><p style="font-size:13px;opacity:.8;">Enter owner passcode to unlock. It is hashed in this tab and never stored as plain text in localStorage.</p>'
-      + card('<label>Owner passcode</label><input id="co-owner-pass" type="password" style="'+inputStyle()+'"><button id="co-owner-unlock" style="'+btnStyle(true)+'">Unlock admin</button><div id="co-owner-out"></div>')
-      + '<div id="co-admin-body"></div>');
-    document.getElementById("co-owner-unlock").onclick = async function(){
-      var pw=document.getElementById("co-owner-pass").value; if(!pw){ document.getElementById("co-owner-out").textContent="Enter passcode."; return; }
-      var h=await sha256Hex(pw); var r=await api("/api/owner/verify",{method:"POST", body:{ownerHash:h}});
-      if(!r.ok){ document.getElementById("co-owner-out").textContent="Incorrect passcode: "+(r.error||""); return; }
-      sessionStorage.setItem("co-hub-owner-hash", h); document.getElementById("co-owner-out").textContent="Unlocked.";
-      loadAdmin(h);
-    };
-    var existing = ownerHash(); if(existing){ loadAdmin(existing); }
-    async function loadAdmin(h){
-      var ov = await api("/api/admin/overview?ownerHash="+encodeURIComponent(h));
-      if(!ov.ok){ document.getElementById("co-admin-body").innerHTML = "<p>Admin failed: "+esc(ov.error||"")+"</p>"; return; }
-      var o=ov.overview||{};
-      var html = card('<b>Overview</b><br>Users: '+esc(o.users)+' • Pending users: '+esc(o.pending_users)+' • Deposits credited: '+fmtMoney(o.total_deposits_credited)+' • Pending withdrawals: '+esc(o.pending_withdrawals)+' • Open tickets: '+esc(o.open_tickets));
-      html += card('<b>Search users</b><br><input id="co-ad-q" style="'+inputStyle()+'" placeholder="Search by email or name"><select id="co-ad-status" style="'+inputStyle()+'"><option value="">All statuses</option><option>Success</option><option>Pending</option><option>Rejected</option></select><button id="co-ad-search" style="'+btnStyle(true)+'">Search</button><div id="co-ad-users"></div>');
-      html += card('<b>Export (CSV)</b><br><button data-export="users" class="co-export" style="'+btnStyle(false)+'">Export users</button><button data-export="deposits" class="co-export" style="'+btnStyle(false)+'">Export deposits</button><button data-export="withdrawals" class="co-export" style="'+btnStyle(false)+'">Export withdrawals</button><div id="co-ad-export-out" style="font-size:12px;white-space:pre-wrap;max-height:200px;overflow:auto;"></div>');
-      html += card('<b>Audit log (last 200)</b><br><button id="co-ad-audit" style="'+btnStyle(false)+'">Load audit</button><div id="co-ad-audit-out"></div>');
-      html += card('<b>Tickets</b><br><button id="co-ad-tickets" style="'+btnStyle(false)+'">Load open tickets</button><div id="co-ad-tickets-out"></div>');
-      document.getElementById("co-admin-body").innerHTML = html;
-      document.getElementById("co-ad-search").onclick = async function(){
-        var q=document.getElementById("co-ad-q").value.trim(), st=document.getElementById("co-ad-status").value;
-        var r=await api("/api/admin/users?ownerHash="+encodeURIComponent(h)+"&q="+encodeURIComponent(q)+"&status="+encodeURIComponent(st));
-        document.getElementById("co-ad-users").innerHTML = (r.users||[]).map(function(u){ return '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1);">'+esc(u.email)+' • '+esc(u.name||"")+' • '+esc(u.plan)+' • '+esc(u.status)+' • Verified: '+(u.email_verified?"Yes":"No")+'</div>'; }).join("") || "No users.";
-      };
-      document.querySelectorAll(".co-export").forEach(function(b){ b.onclick = async function(){
-        var r=await api("/api/admin/export?ownerHash="+encodeURIComponent(h)+"&kind="+b.getAttribute("data-export"));
-        document.getElementById("co-ad-export-out").textContent = r.ok ? ("Exported "+r.count+" rows ("+r.kind+"):\n"+(r.csv||"").slice(0,3000)) : ("Error: "+(r.error||""));
-      };});
-      document.getElementById("co-ad-audit").onclick = async function(){
-        var r=await api("/api/admin/audit?ownerHash="+encodeURIComponent(h));
-        document.getElementById("co-ad-audit-out").innerHTML = (r.audit||[]).map(function(a){ return '<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px;">'+esc(a.created_at)+' • '+esc(a.actor)+' • '+esc(a.action)+' • '+esc(a.target)+' • '+esc(a.detail)+'</div>'; }).join("") || "No audit entries.";
-      };
-      document.getElementById("co-ad-tickets").onclick = async function(){
-        var r=await api("/api/tickets?ownerHash="+encodeURIComponent(h)+"&status=Open");
-        document.getElementById("co-ad-tickets-out").innerHTML = (r.tickets||[]).map(function(t){ return '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1);"><b>'+esc(t.id)+'</b> • '+esc(t.email)+' • '+esc(t.message)+'<br><input data-tk-reply="'+t.id+'" style="'+inputStyle()+'" placeholder="Reply…"><button data-tk-send="'+t.id+'" style="'+btnStyle(true)+'">Reply</button></div>'; }).join("") || "No open tickets.";
-        document.getElementById("co-ad-tickets-out").querySelectorAll("[data-tk-send]").forEach(function(b){ b.onclick=async function(){ var id=b.getAttribute("data-tk-send"); var msg=document.querySelector('[data-tk-reply="'+id+'"]').value.trim(); if(!msg) return; var rr=await api("/api/tickets/"+id+"/reply",{method:"POST", body:{ownerHash:h, message:msg}}); alert(rr.ok?"Replied":"Error: "+(rr.error||"")); };});
-      };
-    }
+    setBody('<h2 style="margin:0 0 6px;">Owner Portal</h2>'
+      + card('<p>For security, administration is available only in the dedicated Owner Portal with authenticator verification.</p><a href="/owner" style="display:inline-block;padding:11px 18px;border-radius:999px;background:#F5C518;color:#111827;font-weight:800;text-decoration:none;">Open Owner Portal</a>'));
   }
-  /* Editor versions (Upgrade 11) */
+  /* Publishing and rollback are handled by the separate MFA-protected Visual Editor. */
   function renderEditor(){
-    var h = ownerHash();
-    setBody('<h2 style="margin:0 0 6px;">Editor — Versions, Preview, Rollback</h2><p style="font-size:13px;opacity:.8;">Owner only. Publish creates a version snapshot. Rollback restores a version to the live config.</p>'
-      + (h ? '' : '<p style="font-size:13px;">Unlock in Admin tab first, then come back here.</p>')
-      + card('<b>Publish current settings as a new version</b><br><input id="co-ed-note" style="'+inputStyle()+'" placeholder="Version note — e.g. Updated plans"><button id="co-ed-publish" style="'+btnStyle(true)+'">Publish version</button><div id="co-ed-pub-out"></div>')
-      + card('<b>Versions</b><br><button id="co-ed-list" style="'+btnStyle(false)+'">Load versions</button><div id="co-ed-list-out"></div>')
-      + card('<b>Preview (last published)</b><br><button id="co-ed-preview" style="'+btnStyle(false)+'">Load preview</button><div id="co-ed-preview-out" style="font-size:12px;white-space:pre-wrap;max-height:220px;overflow:auto;"></div>'));
-    if(!h) return;
-    document.getElementById("co-ed-publish").onclick = async function(){
-      var note=document.getElementById("co-ed-note").value.trim()||"Publish";
-      // Snapshot is the current backend-config value if available, otherwise a minimal snapshot
-      var snap = {publishedAt: new Date().toISOString(), note: note, frontendUrl: FRONTEND_URL};
-      var r=await api("/api/editor/publish",{method:"POST", body:{ownerHash:h, snapshot:snap, note:note}});
-      document.getElementById("co-ed-pub-out").textContent = r.ok ? "Published as version "+r.version : ("Error: "+(r.error||""));
-    };
-    document.getElementById("co-ed-list").onclick = async function(){
-      var r=await api("/api/editor/versions?ownerHash="+encodeURIComponent(h));
-      document.getElementById("co-ed-list-out").innerHTML = (r.versions||[]).map(function(v){ return '<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1);">v'+esc(v.version)+' • '+esc(v.created_at)+' • '+esc(v.note||"")+' <button data-rollback="'+v.version+'" style="'+btnStyle(true)+'">Rollback to v'+v.version+'</button></div>'; }).join("") || "No versions yet.";
-      document.getElementById("co-ed-list-out").querySelectorAll("[data-rollback]").forEach(function(b){ b.onclick=async function(){ var ver=b.getAttribute("data-rollback"); if(!confirm("Rollback to version "+ver+"?")) return; var rr=await api("/api/editor/rollback",{method:"POST", body:{ownerHash:h, version:Number(ver)}}); alert(rr.ok?"Rolled back to v"+ver:"Error: "+(rr.error||"")); };});
-    };
-    document.getElementById("co-ed-preview").onclick = async function(){
-      var r=await api("/api/editor/preview?ownerHash="+encodeURIComponent(h));
-      document.getElementById("co-ed-preview-out").textContent = r.ok ? (r.preview_note+"\n\nLatest version: "+JSON.stringify(r.latest_version)+"\n\nPublished keys: "+Object.keys(r.published||{}).join(", ")) : ("Error: "+(r.error||""));
-    };
+    setBody('<h2 style="margin:0 0 6px;">Visual Editor</h2>'
+      + card('<p>Publishing, version history and rollback are available in the dedicated Visual Editor with a separate restricted session.</p><a href="/editor" style="display:inline-block;padding:11px 18px;border-radius:999px;background:#00E5FF;color:#111827;font-weight:800;text-decoration:none;">Open Visual Editor</a>'));
   }
   /* Legal (Upgrade 12) */
   async function renderLegal(){
@@ -332,20 +266,21 @@
     html += '<p style="font-size:12px;opacity:.7;">Full legal text is also shown in the site Terms / Privacy / Risk pages. Backend versions are the source of truth for version + effective date.</p>';
     setBody(html);
   }
-  /* Analytics (Upgrade 20) */
+  /* Owner-only analytics live in the dedicated Owner Portal. Keep public uptime available. */
   async function renderAnalytics(){
-    var h = ownerHash();
-    setBody('<h2 style="margin:0 0 6px;">Analytics — privacy-respecting</h2><p style="font-size:13px;opacity:.8;">Anonymous, cookie-free, no PII, no IP stored. Anon ID is a daily hash, not a user ID.</p>'
-      + (h ? '<button id="co-an-load" style="'+btnStyle(true)+'">Load summary (owner)</button><div id="co-an-out"></div>' : '<p style="font-size:13px;">Unlock in Admin tab to see summary.</p>')
+    setBody('<h2 style="margin:0 0 6px;">Service analytics</h2>'
+      + card('<p>Private analytics are available in the MFA-protected Owner Portal.</p><a href="/owner" style="color:#F5C518;font-weight:800;">Open Owner Portal</a>')
       + card('<b>Uptime</b><br><button id="co-up-load" style="'+btnStyle(false)+'">Check uptime</button><div id="co-up-out"></div>'));
-    if(h){ document.getElementById("co-an-load").onclick = async function(){ var r=await api("/api/analytics/summary?ownerHash="+encodeURIComponent(h)); document.getElementById("co-an-out").innerHTML = r.ok ? ('Total events: '+r.total_events+'<br>By event: '+JSON.stringify(r.by_event)+'<br>By page: '+JSON.stringify(r.by_page)) : ("Error: "+(r.error||"")); }; }
-    document.getElementById("co-up-load").onclick = async function(){ var r=await api("/api/uptime"); document.getElementById("co-up-out").textContent = r.ok ? ("Status: "+r.status+" • Latency: "+r.latency_ms+" ms • Checks: "+(r.checks||[]).length) : ("Error: "+(r.error||"")); };
+    document.getElementById("co-up-load").onclick = async function(){
+      var r=await api("/api/uptime");
+      document.getElementById("co-up-out").textContent = r.ok ? ("Status: "+r.status+" • Latency: "+r.latency_ms+" ms • Checks: "+(r.checks||[]).length) : ("Error: "+(r.error||""));
+    };
   }
   /* Security + CAPTCHA (Upgrades 13, 19) */
   async function renderSecurity(){
     setBody('<h2 style="margin:0 0 6px;">Security — Human check + Rotation</h2>'
       + card('<b>Human check (CAPTCHA)</b><br><span style="font-size:13px;opacity:.8;">Solve the addition. It is used for register / login when the backend asks for it. No Google reCAPTCHA, no external embed.</span><br><div id="co-cap-q" style="font-size:18px;font-weight:800;margin:8px 0;">Loading…</div><input id="co-cap-a" style="'+inputStyle()+'" placeholder="Answer"><button id="co-cap-check" style="'+btnStyle(true)+'">Verify</button><div id="co-cap-out"></div>')
-      + card('<b>Secret rotation (owner)</b><br><span style="font-size:13px;opacity:.8;">Rotates the signing key in the backend and logs it. Old tokens remain valid until expiry. After rotation, save the new key to Render JWT_SECRET on your next deploy.</span><br><button id="co-rot-btn" style="'+btnStyle(false)+'">Rotate signing key</button><div id="co-rot-out"></div>')
+      + card('<b>Owner security controls</b><br><span style="font-size:13px;opacity:.8;">Owner authentication, session management and security events are handled in the protected Owner Portal.</span><br><a href="/owner" style="color:#F5C518;font-weight:800;">Open Owner Portal</a>')
       + card('<b>Security headers</b><br><span style="font-size:13px;">Backend sends X-Content-Type-Options, X-Frame-Options, Referrer-Policy, HSTS on every JSON response. Frontend sends CSP, HSTS via _headers. Rate limiting: register 10/hour, login 5/5min. Failed logins are audited.</span>'));
     var cap = await api("/api/captcha");
     document.getElementById("co-cap-q").textContent = cap.question || "Unavailable";
@@ -356,11 +291,6 @@
       if(!ans){ document.getElementById("co-cap-out").textContent="Enter the answer."; return; }
       sessionStorage.setItem("co-hub-captcha-id", capId); sessionStorage.setItem("co-hub-captcha-answer", ans);
       document.getElementById("co-cap-out").textContent = "Saved for your next register/login in this tab. The backend will verify it.";
-    };
-    document.getElementById("co-rot-btn").onclick = async function(){
-      var h=ownerHash(); if(!h){ document.getElementById("co-rot-out").textContent="Unlock in Admin tab first."; return; }
-      var r=await api("/api/security/rotate",{method:"POST", body:{ownerHash:h}});
-      document.getElementById("co-rot-out").textContent = r.ok ? r.message : ("Error: "+(r.error||""));
     };
   }
 
