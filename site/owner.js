@@ -47,7 +47,12 @@
     return false;
   }
   function ownerBody(extra){ var o = {}; for(var k in extra) o[k]=extra[k]; return o; }
-  var TABS = [["overview","Overview"],["users","Users"],["deposits","Deposits"],["withdrawals","Withdrawals"],["wallets","Wallets"],["bank","Bank"],["payouts","Payouts"],["tickets","Tickets"],["markets","Markets"],["settings","Site Settings"],["editor","Editor"],["legal","Legal"],["analytics","Analytics"],["security","Security"],["fystack","Fystack"]];
+  var WELCOME_EMAIL_STYLES = [
+    {id:"signature-gold",name:"Signature Gold",description:"Premium dark navy, warm gold details and a confident editorial feel.",accent:"#D8B66A",background:"#07111F",ink:"#F7F4EC"},
+    {id:"institutional-blue",name:"Institutional Blue",description:"Crisp white and deep navy with cool blue accents and a formal tone.",accent:"#087EAA",background:"#EEF3F8",ink:"#172B43"},
+    {id:"warm-neutral",name:"Warm Neutral",description:"Soft ivory, forest green and restrained champagne accents.",accent:"#A88346",background:"#F4F0E8",ink:"#29382F"}
+  ];
+  var TABS = [["overview","Overview"],["users","Users"],["deposits","Deposits"],["withdrawals","Withdrawals"],["wallets","Wallets"],["bank","Bank"],["payouts","Payouts"],["tickets","Tickets"],["markets","Markets"],["settings","Site Settings"],["welcome-email","Welcome Email"],["editor","Editor"],["legal","Legal"],["analytics","Analytics"],["security","Security"],["fystack","Fystack"]];
   var tab = "overview";
   function renderGate(){
     root.innerHTML = '<div style="max-width:520px;margin:40px auto;padding:24px;background:#0B1220;border:1px solid #1E293B;border-radius:16px;color:#fff;font-family:system-ui;">'
@@ -501,7 +506,73 @@
             out.style.color="#86EFAC";
           }catch(e){out.textContent=e.message;out.style.color="#FCA5A5";}
         };
-} else if(tab==="fystack"){
+      } else if(tab==="welcome-email"){
+        var welcomeSettings = await api("/api/owner/welcome-email");
+        var activeTemplate = welcomeSettings.template_id || "signature-gold";
+        var styleCards = WELCOME_EMAIL_STYLES.map(function(style){
+          var active = welcomeSettings.active && activeTemplate === style.id;
+          return "<article style='display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid " + (active ? style.accent : "#334155") + ";border-radius:14px;background:#101B2B;min-width:0;'>"
+            + "<div style='height:8px;border-radius:8px;background:" + style.accent + ";'></div>"
+            + "<div style='font-weight:800;font-size:16px;'>" + esc(style.name) + (active ? " <span style='font-size:11px;color:#86EFAC;'>(ACTIVE)</span>" : "") + "</div>"
+            + "<p style='font-size:13px;line-height:1.55;color:#CBD5E1;margin:0;flex:1;'>" + esc(style.description) + "</p>"
+            + "<div style='display:flex;gap:8px;flex-wrap:wrap;'>"
+            + "<button type='button' class='co-welcome-preview' data-template='" + esc(style.id) + "' style='padding:9px 13px;border:1px solid #64748B;border-radius:999px;background:#0B1220;color:#fff;font-weight:700;cursor:pointer;'>Preview</button>"
+            + "<button type='button' class='co-welcome-activate' data-template='" + esc(style.id) + "' " + (active ? "disabled" : "") + " style='padding:9px 13px;border:0;border-radius:999px;background:" + (active ? "#166534" : "#D8B66A") + ";color:" + (active ? "#DCFCE7" : "#101A29") + ";font-weight:800;cursor:" + (active ? "default" : "pointer") + ";opacity:" + (active ? ".9" : "1") + ";'>" + (active ? "Active" : "Activate") + "</button>"
+            + "</div></article>";
+        }).join("");
+        body.innerHTML = "<h3 style='margin-top:0;'>Welcome to Cape Oreo Investing</h3>"
+          + card("<b>Registration welcome email</b><p style='margin:7px 0 0;color:#CBD5E1;font-size:13px;line-height:1.6;'>Choose one of the three designs below. The selected welcome email is sent to new users after registration only after you activate it here. The separate account-verification email and its secure verification link remain unchanged.</p><p style='margin:10px 0 0;font-size:13px;color:" + (welcomeSettings.active ? "#86EFAC" : "#FBBF24") + ";font-weight:700;'>" + (welcomeSettings.active ? "Welcome email is active: " + esc((WELCOME_EMAIL_STYLES.find(function(x){return x.id===activeTemplate;})||{}).name || activeTemplate) : "Welcome email is currently inactive. New registrations will not receive it until a style is activated.") + "</p>" + (welcomeSettings.active ? "<button id='co-welcome-deactivate' type='button' style='margin-top:12px;padding:9px 14px;border:1px solid #FCA5A5;border-radius:999px;background:transparent;color:#FCA5A5;font-weight:700;cursor:pointer;'>Deactivate welcome email</button>" : ""))
+          + "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0;'>" + styleCards + "</div>"
+          + card("<b id='co-welcome-preview-title'>Email preview</b><p id='co-welcome-subject' style='margin:7px 0 12px;color:#CBD5E1;font-size:12px;'></p><div id='co-welcome-preview-frame' style='width:100%;height:570px;overflow:hidden;border:1px solid #334155;border-radius:12px;background:#E9EEF5;'><iframe id='co-welcome-frame' title='Welcome email design preview' sandbox='' style='display:block;width:100%;height:100%;border:0;background:transparent;'></iframe></div><p id='co-welcome-status' role='status' aria-live='polite' style='margin:10px 0 0;font-size:13px;color:#A5F3FC;'></p>");
+        async function loadWelcomePreview(templateId){
+          var statusNode = document.getElementById("co-welcome-status");
+          var frame = document.getElementById("co-welcome-frame");
+          statusNode.textContent = "Loading email preview…";
+          try{
+            var preview = await api("/api/owner/welcome-email/preview?template_id=" + encodeURIComponent(templateId));
+            document.getElementById("co-welcome-subject").textContent = "Subject: " + preview.subject;
+            frame.srcdoc = preview.html;
+            statusNode.textContent = "Previewing " + ((WELCOME_EMAIL_STYLES.find(function(x){return x.id===templateId;})||{}).name || templateId) + ".";
+          }catch(e){ statusNode.textContent = e.message; }
+        }
+        document.querySelectorAll(".co-welcome-preview").forEach(function(button){
+          button.onclick = function(){ loadWelcomePreview(button.getAttribute("data-template")); };
+        });
+        var deactivateButton = document.getElementById("co-welcome-deactivate");
+        if(deactivateButton){
+          deactivateButton.onclick = async function(){
+            var statusNode = document.getElementById("co-welcome-status");
+            deactivateButton.disabled = true; deactivateButton.textContent = "Deactivating…";
+            try{
+              var saved = await api("/api/owner/welcome-email", {method:"POST", body:ownerBody({template_id:activeTemplate,active:false})});
+              statusNode.textContent = saved.message || "Welcome emails deactivated.";
+              statusNode.style.color = "#86EFAC";
+              await renderTab();
+            }catch(e){
+              deactivateButton.disabled = false; deactivateButton.textContent = "Deactivate welcome email";
+              statusNode.textContent = e.message; statusNode.style.color = "#FCA5A5";
+            }
+          };
+        }
+        document.querySelectorAll(".co-welcome-activate").forEach(function(button){
+          button.onclick = async function(){
+            var templateId = button.getAttribute("data-template");
+            var statusNode = document.getElementById("co-welcome-status");
+            button.disabled = true; button.textContent = "Activating…";
+            try{
+              var saved = await api("/api/owner/welcome-email", {method:"POST", body:ownerBody({template_id:templateId,active:true})});
+              statusNode.textContent = saved.message || "Welcome email activated.";
+              statusNode.style.color = "#86EFAC";
+              await renderTab();
+              await loadWelcomePreview(templateId);
+            }catch(e){
+              button.disabled = false; button.textContent = "Activate";
+              statusNode.textContent = e.message; statusNode.style.color = "#FCA5A5";
+            }
+          };
+        });
+        await loadWelcomePreview(activeTemplate);
+      } else if(tab==="fystack"){
         body.innerHTML = card("<b>Fystack Production diagnostics</b><p style='font-size:13px;opacity:.82;'>Read-only checks of Production API access, Bitcoin Mainnet catalog, webhook-key match, wallet inventory, webhook inbox and transaction-read permission. These checks do not move funds, credit balances, sign transactions or enable money movement.</p>" + btn("co-fy-run","Run read-only checks") + "<div id='co-fy-out' role='status' aria-live='polite' style='font-size:13px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
           + card("<b>Existing MPC treasury wallet</b><p style='font-size:13px;opacity:.82;'>The existing MPC / general wallet is retained as the treasury vault. It is not assigned to an individual customer and will not be replaced.</p>" + btn("co-fy-wallets","Refresh wallet inventory") + "<div id='co-fy-wallet-list' style='font-size:13px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;'></div>")
           + card("<b>Create a customer Hyper deposit wallet</b><p style='font-size:13px;opacity:.82;'>Creates one dedicated Fystack Hyper (standard / user) wallet for an existing email-verified Cape Oreo customer, then records its Bitcoin Mainnet address against that customer. Repeat requests reuse the same provisioning record. The treasury MPC wallet remains unchanged.</p><label style='display:block;margin:8px 0 4px;'>Verified customer email</label><input id='co-fy-customer-email' type='email' autocomplete='off' placeholder='customer@example.com' style='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:#020617;color:#fff;border:1px solid #475569;'><label style='display:block;margin:8px 0 4px;'>Customer's own active referral code</label>" + btn("co-fy-referral-load","Load customer referral code") + "<input id='co-fy-customer-referral' type='text' readonly autocomplete='off' placeholder='Load code using the customer email above' style='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:#020617;color:#fff;border:1px solid #475569;'><div id='co-fy-referral-status' style='font-size:12px;margin-top:6px;opacity:.8;'>Use the customer's own code, not the inviter's code. This matches the Cape Oreo account; it is not an identity document or referral reward.</div><label style='display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:13px;'><input id='co-fy-customer-confirmed' type='checkbox' style='margin-top:3px;'><span>I confirm this is the customer's own referral code and I have verified the customer relationship with this Cape Oreo account.</span></label>" + btn("co-fy-provision","Create customer Hyper wallet") + "<div id='co-fy-provision-out' role='status' aria-live='polite' style='font-size:13px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;'></div><p style='font-size:12px;opacity:.72;margin-bottom:0;'>After provisioning, the verified customer can open Deposit Addresses. The dashboard refreshes the assets Fystack currently whitelists on supported healthy mainnets for that Hyper wallet, including BTC, ETH and supported tokens on other chains. Confirmed deposits are credited to the matching asset ledger only after provider confirmation and exact wallet, network and address matching. Bitcoin withdrawals require Cape Oreo review and Fystack signer approval. Automatic treasury consolidation uses the configured Fystack sweep task.</p>")
