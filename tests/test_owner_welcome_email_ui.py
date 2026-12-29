@@ -17,6 +17,9 @@ class OwnerWelcomeEmailUiTests(unittest.TestCase):
         self.assertIn('/api/owner/welcome-email/preview?template_id=', self.source)
         self.assertIn('class=\'co-welcome-activate\'', self.source)
         self.assertIn('active:true', self.source)
+        self.assertIn("First sign-in welcome email", self.source)
+        self.assertIn("verifies their email address and completes their first successful sign-in", self.source)
+        self.assertNotIn("sent to new users after registration", self.source)
         self.assertIn('Welcome email is currently inactive', self.source)
 
 
