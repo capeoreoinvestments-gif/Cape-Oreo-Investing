@@ -135,9 +135,9 @@ if (!stale.stale) throw new Error("Stale source state was lost");
     def test_browser_cache_is_bumped_for_the_new_chart_bundle(self):
         index = (ROOT / "site/index.html").read_text()
         sw = (ROOT / "site/sw.js").read_text()
-        self.assertIn("cape-inline-1.js?v=20261228-about-copy-v11", index)
-        self.assertIn("cape-oreo-v76-shell", sw)
-        self.assertIn("cape-inline-1.js?v=20261228-about-copy-v11", sw)
+        self.assertIn("cape-inline-1.js?v=20261229-portfolio-tier-badge-v1", index)
+        self.assertIn("cape-oreo-v78-shell", sw)
+        self.assertIn("cape-inline-1.js?v=20261229-portfolio-tier-badge-v1", sw)
 
 
 if __name__ == "__main__":
