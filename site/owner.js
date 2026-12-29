@@ -48,6 +48,7 @@
   }
   function ownerBody(extra){ var o = {}; for(var k in extra) o[k]=extra[k]; return o; }
   var WELCOME_EMAIL_STYLES = [
+    {id:"future-capital",name:"Future Capital",description:"The approved Cape Oreo site branding with a luminous global globe, cyan feature tiles and digital-wave footer.",accent:"#20DDF4",background:"#050B15",ink:"#F4FBFF"},
     {id:"signature-gold",name:"Signature Gold",description:"Premium dark navy, warm gold details and a confident editorial feel.",accent:"#D8B66A",background:"#07111F",ink:"#F7F4EC"},
     {id:"institutional-blue",name:"Institutional Blue",description:"Crisp white and deep navy with cool blue accents and a formal tone.",accent:"#087EAA",background:"#EEF3F8",ink:"#172B43"},
     {id:"warm-neutral",name:"Warm Neutral",description:"Soft ivory, forest green and restrained champagne accents.",accent:"#A88346",background:"#F4F0E8",ink:"#29382F"}
@@ -508,7 +509,7 @@
         };
       } else if(tab==="welcome-email"){
         var welcomeSettings = await api("/api/owner/welcome-email");
-        var activeTemplate = welcomeSettings.template_id || "signature-gold";
+        var activeTemplate = welcomeSettings.template_id || "future-capital";
         var styleCards = WELCOME_EMAIL_STYLES.map(function(style){
           var active = welcomeSettings.active && activeTemplate === style.id;
           return "<article style='display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid " + (active ? style.accent : "#334155") + ";border-radius:14px;background:#101B2B;min-width:0;'>"
@@ -521,7 +522,7 @@
             + "</div></article>";
         }).join("");
         body.innerHTML = "<h3 style='margin-top:0;'>Welcome to Cape Oreo Investing</h3>"
-          + card("<b>First sign-in welcome email</b><p style='margin:7px 0 0;color:#CBD5E1;font-size:13px;line-height:1.6;'>Choose one of the three designs below. The selected welcome email is sent once after a new user verifies their email address and completes their first successful sign-in. The separate account-verification email is sent immediately after registration and remains unchanged.</p><p style='margin:10px 0 0;font-size:13px;color:" + (welcomeSettings.active ? "#86EFAC" : "#FBBF24") + ";font-weight:700;'>" + (welcomeSettings.active ? "Welcome email is active: " + esc((WELCOME_EMAIL_STYLES.find(function(x){return x.id===activeTemplate;})||{}).name || activeTemplate) : "Welcome email is currently inactive. New users will not receive it after their first verified sign-in until a style is activated.") + "</p>" + (welcomeSettings.active ? "<button id='co-welcome-deactivate' type='button' style='margin-top:12px;padding:9px 14px;border:1px solid #FCA5A5;border-radius:999px;background:transparent;color:#FCA5A5;font-weight:700;cursor:pointer;'>Deactivate welcome email</button>" : ""))
+          + card("<b>First sign-in welcome email</b><p style='margin:7px 0 0;color:#CBD5E1;font-size:13px;line-height:1.6;'>Choose one of the four designs below. The selected welcome email is sent once after a new user verifies their email address and completes their first successful sign-in. The separate account-verification email is sent immediately after registration and remains unchanged.</p><p style='margin:10px 0 0;font-size:13px;color:" + (welcomeSettings.active ? "#86EFAC" : "#FBBF24") + ";font-weight:700;'>" + (welcomeSettings.active ? "Welcome email is active: " + esc((WELCOME_EMAIL_STYLES.find(function(x){return x.id===activeTemplate;})||{}).name || activeTemplate) : "Welcome email is currently inactive. New users will not receive it after their first verified sign-in until a style is activated.") + "</p>" + (welcomeSettings.active ? "<button id='co-welcome-deactivate' type='button' style='margin-top:12px;padding:9px 14px;border:1px solid #FCA5A5;border-radius:999px;background:transparent;color:#FCA5A5;font-weight:700;cursor:pointer;'>Deactivate welcome email</button>" : ""))
           + "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0;'>" + styleCards + "</div>"
           + card("<b id='co-welcome-preview-title'>Email preview</b><p id='co-welcome-subject' style='margin:7px 0 12px;color:#CBD5E1;font-size:12px;'></p><div id='co-welcome-preview-frame' style='width:100%;height:570px;overflow:hidden;border:1px solid #334155;border-radius:12px;background:#E9EEF5;'><iframe id='co-welcome-frame' title='Welcome email design preview' sandbox='' style='display:block;width:100%;height:100%;border:0;background:transparent;'></iframe></div><p id='co-welcome-status' role='status' aria-live='polite' style='margin:10px 0 0;font-size:13px;color:#A5F3FC;'></p>");
         async function loadWelcomePreview(templateId){
