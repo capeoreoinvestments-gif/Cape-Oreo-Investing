@@ -23,10 +23,13 @@ class CustomerPlanTierFlowTests(unittest.TestCase):
         self.assertIn('plan:mj.user.plan||"Growth"', BUNDLE)
         self.assertIn('mj.user.plan||"Growth"', BUNDLE)
 
+    def test_portfolio_tab_displays_the_signed_in_users_saved_tier(self):
+        self.assertIn('children:"Asset-level records posted to your account ledger."}),l("span",{className:"pill !mt-3 inline-flex",children:(K.plan||"Growth")+" Tier"})]})', BUNDLE)
+
     def test_release_uses_a_new_script_url_and_service_worker_shell(self):
-        self.assertIn('20261229-plan-tier-v1', INDEX)
-        self.assertIn('cape-oreo-v77-shell', SERVICE_WORKER)
-        self.assertIn('./js/cape-inline-1.js?v=20261229-plan-tier-v1', SERVICE_WORKER)
+        self.assertIn('20261229-portfolio-tier-badge-v1', INDEX)
+        self.assertIn('cape-oreo-v78-shell', SERVICE_WORKER)
+        self.assertIn('./js/cape-inline-1.js?v=20261229-portfolio-tier-badge-v1', SERVICE_WORKER)
 
 
 if __name__ == "__main__":
