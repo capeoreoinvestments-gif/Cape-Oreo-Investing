@@ -24,12 +24,18 @@ class PortfolioTierCountdownFrontendTests(unittest.TestCase):
 
     def test_countdown_refreshes_without_reloading_the_dashboard(self):
         self.assertIn('[tierCountdownNow,setTierCountdownNow]=p.useState(Date.now())', BUNDLE)
-        self.assertIn('setInterval(()=>setTierCountdownNow(Date.now()),60000)', BUNDLE)
+        self.assertIn('const syncTierCountdown=async()=>', BUNDLE)
+        self.assertIn('capeRawFetch(capeApiBase()+"/api/me",{method:"GET"},12000)', BUNDLE)
+        self.assertIn('setInterval(syncTierCountdown,60000)', BUNDLE)
+        self.assertIn('document.addEventListener("visibilitychange",refresh)', BUNDLE)
+        self.assertIn('window.addEventListener("focus",refresh)', BUNDLE)
+        self.assertIn('In(previous=>{', BUNDLE)
+        self.assertIn('},[K?.email])', BUNDLE)
 
     def test_mobile_cache_refresh_loads_the_new_countdown_bundle(self):
-        self.assertIn('cape-inline-1.js?v=20261229-tier-countdown-v1', INDEX)
-        self.assertIn("const CACHE = 'cape-oreo-v80-shell';", SERVICE_WORKER)
-        self.assertIn('cape-inline-1.js?v=20261229-tier-countdown-v1', SERVICE_WORKER)
+        self.assertIn('cape-inline-1.js?v=20261229-tier-countdown-refresh-v2', INDEX)
+        self.assertIn("const CACHE = 'cape-oreo-v81-shell';", SERVICE_WORKER)
+        self.assertIn('cape-inline-1.js?v=20261229-tier-countdown-refresh-v2', SERVICE_WORKER)
 
 
 if __name__ == "__main__":

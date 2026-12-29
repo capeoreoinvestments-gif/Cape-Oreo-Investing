@@ -66,9 +66,9 @@ class HighlightedCustomerCopyRemovalTests(unittest.TestCase):
     def test_removed_editor_fields_and_cache_versions_are_updated(self):
         self.assertNotIn('plansTierExplainerBody', self.editor)
         self.assertNotIn('footerAbout', self.editor)
-        self.assertIn("const CACHE = 'cape-oreo-v80-shell';", self.worker)
-        self.assertIn('cape-inline-1.js?v=20261229-tier-countdown-v1', self.index)
-        self.assertIn('cape-inline-1.js?v=20261229-tier-countdown-v1', self.worker)
+        self.assertIn("const CACHE = 'cape-oreo-v81-shell';", self.worker)
+        self.assertIn('cape-inline-1.js?v=20261229-tier-countdown-refresh-v2', self.index)
+        self.assertIn('cape-inline-1.js?v=20261229-tier-countdown-refresh-v2', self.worker)
 
 
 if __name__ == "__main__":
