@@ -27,9 +27,9 @@ class CustomerPlanTierFlowTests(unittest.TestCase):
         self.assertIn('children:"Asset-level records posted to your account ledger."}),l("span",{className:"pill !mt-3 inline-flex",children:(K.plan||"Growth")+" Tier"})]})', BUNDLE)
 
     def test_release_uses_a_new_script_url_and_service_worker_shell(self):
-        self.assertIn('20261229-tier-countdown-v1', INDEX)
-        self.assertIn('cape-oreo-v80-shell', SERVICE_WORKER)
-        self.assertIn('./js/cape-inline-1.js?v=20261229-tier-countdown-v1', SERVICE_WORKER)
+        self.assertIn('20261229-tier-countdown-refresh-v2', INDEX)
+        self.assertIn('cape-oreo-v81-shell', SERVICE_WORKER)
+        self.assertIn('./js/cape-inline-1.js?v=20261229-tier-countdown-refresh-v2', SERVICE_WORKER)
 
 
 if __name__ == "__main__":
