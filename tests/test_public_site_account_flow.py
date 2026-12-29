@@ -208,14 +208,16 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         index = Path("site/index.html").read_text(encoding="utf-8")
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         self.assertIn("mobile-layout.css?v=20261225-home-images-v7", index)
-        self.assertIn("cape-inline-1.js?v=20261229-portfolio-tier-badge-v1", index)
-        self.assertIn("const CACHE = 'cape-oreo-v78-shell';", worker)
+        self.assertIn("cape-inline-1.js?v=20261229-remove-highlighted-copy-v1", index)
+        self.assertIn("const CACHE = 'cape-oreo-v79-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261229-portfolio-tier-badge-v1'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261229-remove-highlighted-copy-v1'", worker)
 
-    def test_login_copy_matches_the_fourteen_day_tab_session(self):
+    def test_login_helper_copy_is_removed_without_changing_login_controls(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("Your sign-in can remain active for up to 14 days in this tab and ends when the tab is closed.", bundle)
+        self.assertNotIn("Your sign-in can remain active for up to 14 days in this tab and ends when the tab is closed.", bundle)
+        self.assertIn("Sign In →", bundle)
+        self.assertIn("Forgot password?", bundle)
 
     def test_portfolio_network_name_helper_is_defined_before_use(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -461,8 +463,8 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
             '"/api/transactions?limit=100"',
         ):
             self.assertIn(retained, homepage + bundle)
-        self.assertIn("20261229-portfolio-tier-badge-v1", homepage)
-        self.assertIn("20261229-portfolio-tier-badge-v1", service_worker)
+        self.assertIn("20261229-remove-highlighted-copy-v1", homepage)
+        self.assertIn("20261229-remove-highlighted-copy-v1", service_worker)
 
     def test_dashboard_drawer_uses_header_close_and_compact_mobile_width(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -566,10 +568,10 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
         css = Path("site/mobile-layout.css").read_text(encoding="utf-8")
         self.assertIn('mobile-layout.css?v=20261225-home-images-v7', homepage)
-        self.assertIn('cape-inline-1.js?v=20261229-portfolio-tier-badge-v1', homepage)
-        self.assertIn("const CACHE = 'cape-oreo-v78-shell';", worker)
+        self.assertIn('cape-inline-1.js?v=20261229-remove-highlighted-copy-v1', homepage)
+        self.assertIn("const CACHE = 'cape-oreo-v79-shell';", worker)
         self.assertIn("'./mobile-layout.css?v=20261225-home-images-v7'", worker)
-        self.assertIn("'./js/cape-inline-1.js?v=20261229-portfolio-tier-badge-v1'", worker)
+        self.assertIn("'./js/cape-inline-1.js?v=20261229-remove-highlighted-copy-v1'", worker)
         self.assertIn("flex-direction: column !important", css)
         self.assertIn('button[aria-label="Open dashboard menu"]', css)
         self.assertIn("#root #public-mobile-menu > button", css)
@@ -677,7 +679,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
         self.assertNotIn('checked:xn.remember', bundle)
         self.assertNotIn('remember:!1', bundle)
         self.assertNotIn('g.loginRemember', bundle)
-        self.assertIn("your sign-in can remain active for up to 14 days in this tab and ends when the tab is closed", bundle.lower())
+        self.assertNotIn("your sign-in can remain active for up to 14 days in this tab and ends when the tab is closed", bundle.lower())
 
     def test_registration_error_messages_do_not_expose_backend_payloads(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
@@ -700,7 +702,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_login_session_copy_matches_tab_scoped_storage(self):
         bundle = Path("site/js/cape-inline-1.js").read_text(encoding="utf-8")
-        self.assertIn("Your sign-in can remain active for up to 14 days in this tab and ends when the tab is closed.", bundle)
+        self.assertNotIn("Your sign-in can remain active for up to 14 days in this tab and ends when the tab is closed.", bundle)
         self.assertNotIn("checked:xn.remember", bundle)
         self.assertNotIn("remember:_.remember", bundle)
 
@@ -1122,7 +1124,7 @@ class PublicAccountFlowCopyTests(unittest.TestCase):
 
     def test_service_worker_shell_cache_revision_is_bumped_for_release(self):
         worker = Path("site/sw.js").read_text(encoding="utf-8")
-        self.assertIn("const CACHE = 'cape-oreo-v78-shell';", worker)
+        self.assertIn("const CACHE = 'cape-oreo-v79-shell';", worker)
         self.assertIn("'./mobile-layout.css'", worker)
         self.assertIn("'./js/cape-inline-1.js'", worker)
         self.assertIn("'./js/cape-inline-0.js'", worker)
@@ -1206,8 +1208,8 @@ class EducationalArticleBodyCopyTests(unittest.TestCase):
         for value in preserved:
             with self.subTest(value=value):
                 self.assertIn(value, self.bundle)
-        self.assertIn('cape-inline-1.js?v=20261229-portfolio-tier-badge-v1', self.home)
-        self.assertIn('cape-oreo-v78-shell', self.worker)
+        self.assertIn('cape-inline-1.js?v=20261229-remove-highlighted-copy-v1', self.home)
+        self.assertIn('cape-oreo-v79-shell', self.worker)
 
 
 class FrontendSmokeEditorScriptContractTests(unittest.TestCase):
@@ -1226,7 +1228,7 @@ class FrontendSmokeEditorScriptContractTests(unittest.TestCase):
         pattern, _ = self._workflow_editor_pattern()
         valid = (
             b'<script src="./editor.js" defer></script>',
-            b'<script src="./editor.js?v=20261227-readback-fix" defer></script>',
+            b'<script src="./editor.js?v=20261229-remove-highlighted-copy-v1" defer></script>',
             b'<script defer src="./editor.js?v=another-version"></script>',
         )
         invalid = (
